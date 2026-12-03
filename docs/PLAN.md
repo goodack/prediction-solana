@@ -1,6 +1,8 @@
-# Matchday: Product & Technology Plan (v2)
+# Accana: Product & Technology Plan (v2)
 
-*Working name. Solana Perps & Prediction Markets Hackathon · submit by **Tue 8 Dec 2026, 22:00 CET** · judging to 15 Dec.*
+*Brand: **Accana** (supersedes the working name "Matchday"). Tagline: "The house is open." Brand spec: `brand/BRAND.md`, tokens `brand/tokens.css`, logos `brand/logo/`.*
+
+*Solana Perps & Prediction Markets Hackathon · submit by **Tue 8 Dec 2026, 22:00 CET** · judging to 15 Dec.*
 *v2, 3 Dec 2026: consolidates research (11 agents), technical validation (5 agents + live tests) and today's decisions. Solo founder; Claude writes the code.*
 
 ---
@@ -60,7 +62,7 @@
 **LP:** "Own a share of the house." Profit raises your share price; suspension, bet delay, caps and hedging protect it.
 
 ### A5. Positioning
-| | Bet365 | Betfair | Polymarket / Kalshi | Closer (Solana) | Jupiter Predict | Vantline / Horagon | **Matchday** |
+| | Bet365 | Betfair | Polymarket / Kalshi | Closer (Solana) | Jupiter Predict | Vantline / Horagon | **Accana** |
 |---|---|---|---|---|---|---|---|
 | In-play | ✅ | ✅ | partial | ✅ 5-min windows | ❌ | ✅ pm-AMM | ✅ pm-AMM windows |
 | Suspension on events | ✅ | ✅ | ❌ | freezes before window | ❌ | reprices (Vantline) | ✅ **on-chain on goals** |
@@ -96,7 +98,7 @@
 ### A8. Routing: the bookmaker model
 | Bet type | Where it goes | Liquidity | Money |
 |---|---|---|---|
-| **Standard bets** (match result, over/under) | **Pass-through to Polymarket via Jupiter** | Polymarket's order book | Real, mainnet, user's own wallet (Tier 3) |
+| **Standard bets** (match result, over/under) | **Tier 1: our devnet pm-AMM markets (test money)**; Tier 3 adds pass-through to Polymarket via Jupiter | Pool (devnet); Polymarket's order book (real) | Test money; real via own wallet (Tier 3) |
 | **In-play goal windows** | Our pm-AMM markets, seeded by the pool | Pool | Test money (devnet) |
 | **Locked-odds accas** | Our acca program, backed by the pool | Pool, tail hedged into Polymarket | Test money (devnet) |
 
@@ -128,7 +130,7 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 
 | Tier | Ship by | Items |
 |---|---|---|
-| **1: Core** | **Fri 4 night** | Matchday screen · in-play goal windows with on-chain suspension + bet delay · locked-odds accas (per-leg margin) · community pool (shares, daily epoch, 80/10/10) · burner wallets + gas sponsor · settlement from ESPN result |
+| **1: Core** | **Fri 4 night** | matchday screen with official club + competition logos · **match-result singles (H/D/A, O/U 2.5) on devnet** · in-play goal windows with on-chain suspension + bet delay · locked-odds accas (per-leg margin) · community pool (shares, daily epoch, 80/10/10) · burner wallets + gas sponsor · settlement from ESPN result |
 | **2: Proof** | **Sun 6 night** | TxODDS-verified settlement badge · recorder → replay mode · pool P&L suspension off vs on · hedger in paper mode on live Polymarket books |
 | **3: Reach** | **Mon 7 night** | Jupiter pass-through for standard bets (real) · one real $5 hedge · auto-scheduling UCL + EPL to 15 Dec · Solflare connect · polish + videos |
 | **Cut** | — | NFL, La Liga, NBA, Phoenix, promos, non-sports, native app, real-money in-play/accas |
@@ -150,7 +152,7 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 
 ### B1. Architecture
 
-![Matchday architecture](architecture.png)
+![Accana architecture](architecture.png)
 
 *Source: `docs/architecture.mmd`.*
 
@@ -170,7 +172,7 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 ### B3. Our components
 | Component | What it does | Key rules |
 |---|---|---|
-| **Matchday program** (Anchor; extends deployed `acca_vault` `Hkbng3…qTPU`) | PDA = authority, LP and resolver of every market; **community pool vault** (shares, epochs, profit split, reserve); places and settles **accas**; verifies TxODDS proofs | Only our markets; signed, expiring quotes; exposure caps as % of pool; no double settle; full-time proofs only (`period == 100`); circuit-breaker |
+| **Accana program** (Anchor; extends deployed `acca_vault` `Hkbng3…qTPU`) | PDA = authority, LP and resolver of every market; **community pool vault** (shares, epochs, profit split, reserve); places and settles **accas**; verifies TxODDS proofs | Only our markets; signed, expiring quotes; exposure caps as % of pool; no double settle; full-time proofs only (`period == 100`); circuit-breaker |
 | **Feed ingestor** | ESPN (+ Polymarket score feed) → normalised events | First score change = suspend trigger |
 | **Fair-price engine** | Polymarket (+ Kalshi/Smarkets) → de-vigged probabilities | Recomputed on each tick |
 | **Market manager** | Thin pre-match markets (acca legs) + rolling in-play goal windows | Min life 5 min; about 0.03 SOL rent; small seeds |
@@ -189,7 +191,7 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 sequenceDiagram
   participant ESPN
   participant Loop as Live loop (Vercel)
-  participant Program as Matchday program
+  participant Program as Accana program
   participant AMM as pm-AMM
   participant App
   ESPN->>Loop: score change 1-0
@@ -207,7 +209,7 @@ sequenceDiagram
 sequenceDiagram
   participant App
   participant Loop as Live loop
-  participant Program as Matchday program
+  participant Program as Accana program
   participant PM as Polymarket via Jupiter
   participant TxODDS
   App->>Loop: quote request (legs, stake)
@@ -222,7 +224,7 @@ sequenceDiagram
 ### B5. Tech stack
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js 16, TypeScript, Tailwind, phone-first PWA |
+| Frontend | Next.js 16, TypeScript, Tailwind; responsive: phone-first PWA plus a full desktop layout (fixtures · match centre · persistent bet slip) |
 | Wallets | pm-AMM burner kit + wallet-adapter (Solflare) |
 | Solana client | `@solana/kit` (v1 transactions for TxODDS CPI) + `@pm-amm/sdk` |
 | Program | Anchor 1.2.2 / Rust (installed) |
@@ -291,6 +293,8 @@ sequenceDiagram
 | 3 Dec | Routing: standard bets pass through to Polymarket via Jupiter; pool holds in-play + accas and hedges the tail |
 | 3 Dec | Pool economics: shares, 06:00 CET epochs, 80/10/10, high-water mark, protocol first-loss, circuit-breaker, per-leg acca margin |
 | 3 Dec | Solo; EPL + UCL only; all on Vercel Pro |
+| 3 Dec | Brand: Accana, "The house is open." Floodlight direction (dark-first; Flare/Card/Proof/Stand/Night/Chalk); Big Shoulders Display + IBM Plex Sans; Live-A logo whose ball shows live / suspended / settled |
+| 3 Dec | Founder ground rules: three bet types first-class in Tier 1 (match-result singles, in-play, accas); official club + competition logos throughout (footer disclaimer only); brand at brand/BRAND.md; frontend-design + motion-design skills for a premium feel |
 
 ---
 *Evidence: `.context/research/` (01–11) and `.context/validation/` (01–05, logs, tx links). Workspace-local and gitignored.*
