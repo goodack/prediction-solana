@@ -1,0 +1,11 @@
+vault group FcrftK192fEGC1JSH2krpK1oR1Z4VfcFpA9TKMqaD3Ln
+committed 40/27/33, waiting 60s for commit window to close
+leg nATSu4dr34sckEKcLGvXp4NnXodxZYwNvGdg8xg4HP4 initialPriceBps=4000 lZero=0 authority=YtNYd5iswRBHG6uBG4jZmeULJc77xC82LKjSGW7YvG6
+leg 94KFaFa8YdD8c8Kn7TBix3Gv7B1qaecdk1qFjZFvZYDn initialPriceBps=2700 lZero=0 authority=YtNYd5iswRBHG6uBG4jZmeULJc77xC82LKjSGW7YvG6
+leg G8Qv5wSMzZEGutnvjRpRGmmUnQmkRv52w4J72NntBaJH initialPriceBps=3300 lZero=0 authority=YtNYd5iswRBHG6uBG4jZmeULJc77xC82LKjSGW7YvG6
+after deposits: 40.00% / 27.00% / 33.00% sum 100.00%
+group HoRkxY79FnhGd3hCJwMSgWbq2r4GCnz1DaUdreAktctr authority=YtNYd5iswRBHG6uBG4jZmeULJc77xC82LKjSGW7YvG6 totalSeededBps=10000 endTs=2026-12-05T17:00:01.000Z
+leg 0 YES held by committer: 40
+leg 1 YES held by committer: 27
+leg 2 YES held by committer: 33
+total wall time 67.0s

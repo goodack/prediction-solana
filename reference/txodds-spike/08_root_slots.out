@@ -1,0 +1,7 @@
+2026-11-29 header=3251173615a56db1 filled 240/288 slots: 00:00-07:30, 11:20-11:30, 11:35-12:50, 12:55-24:00
+2026-11-30 header=335111be85ef7e45 filled 89/288 slots: 00:00-04:35, 21:05-21:40, 21:45-24:00
+2026-12-01 header=345171938e999329 filled 174/288 slots: 00:00-06:00, 15:05-19:20, 19:35-19:45, 19:50-20:50, 20:55-24:00
+2026-12-02 header=3551a73fe565a96a filled 82/288 slots: 00:00-06:45, 23:55-24:00
+write tx 2026-12-02T06:45:11.000Z Program log: Instruction: InsertScoresRoot signer 7z4Le9errcNrwBqVMJaSHdadMHRV5YTvXpFZKcmeKrCf
+write tx 2026-12-02T06:40:09.000Z Program log: Instruction: InsertScoresRoot signer 7z4Le9errcNrwBqVMJaSHdadMHRV5YTvXpFZKcmeKrCf
+write tx 2026-12-02T06:35:10.000Z Program log: Instruction: InsertScoresRoot signer 7z4Le9errcNrwBqVMJaSHdadMHRV5YTvXpFZKcmeKrCf

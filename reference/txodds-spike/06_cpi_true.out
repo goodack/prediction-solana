@@ -1,0 +1,38 @@
+
+### worker 10 (value==2, expect TRUE)
+err: {"InstructionError":[2,{"Custom":6078}]} returnData: undefined
+  Program ComputeBudget111111111111111111111111111111 success
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:583. Error Code: InvalidProofPath. Error Number: 6078. Error Message: Invalid proof path.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17be
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17be
+
+### worker 11 (value==2, expect TRUE)
+err: {"InstructionError":[2,{"Custom":6078}]} returnData: undefined
+  Program ComputeBudget111111111111111111111111111111 success
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:583. Error Code: InvalidProofPath. Error Number: 6078. Error Message: Invalid proof path.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17be
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17be
+
+### worker 12 (value==2, expect TRUE)
+err: {"InstructionError":[2,{"Custom":6078}]} returnData: undefined
+  Program ComputeBudget111111111111111111111111111111 success
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:583. Error Code: InvalidProofPath. Error Number: 6078. Error Message: Invalid proof path.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17be
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17be
+
+### worker 13 (value==2, expect TRUE)
+err: {"InstructionError":[2,{"Custom":6078}]} returnData: undefined
+  Program ComputeBudget111111111111111111111111111111 success
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:583. Error Code: InvalidProofPath. Error Number: 6078. Error Message: Invalid proof path.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17be
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17be
+
+fixture_ticket_pda after: {"owner":"8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4","fixture_id":17952170,"validations_remaining":1}

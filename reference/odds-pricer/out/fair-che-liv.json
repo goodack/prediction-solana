@@ -1,0 +1,195 @@
+{
+  "fixture": "che-liv",
+  "title": "Chelsea v Liverpool",
+  "kickoff": "2026-12-05T12:30:00Z",
+  "generatedAt": "2026-12-02T11:15:08.075Z",
+  "outcomes": [
+    "Chelsea",
+    "Draw",
+    "Liverpool"
+  ],
+  "fair": {
+    "home": 0.3056,
+    "draw": 0.2463,
+    "away": 0.4481
+  },
+  "fairDecimalOdds": {
+    "home": 3.272,
+    "draw": 4.061,
+    "away": 2.231
+  },
+  "dispersionPp": 0.46,
+  "sources": [
+    {
+      "source": "polymarket",
+      "kind": "exchange",
+      "devig": "multiplicative",
+      "raw": [
+        0.305,
+        0.245,
+        0.455
+      ],
+      "bidAsk": [
+        [
+          0.3,
+          0.31
+        ],
+        [
+          0.24,
+          0.25
+        ],
+        [
+          0.45,
+          0.46
+        ]
+      ],
+      "meta": {
+        "eventLiquidityUsd": 63557.4893,
+        "volumeUsd": 616.684226
+      },
+      "fetchedMs": 715,
+      "overroundPct": 0.5,
+      "fair": [
+        0.30348258706467657,
+        0.24378109452736316,
+        0.45273631840796014
+      ],
+      "weight": 1
+    },
+    {
+      "source": "kalshi",
+      "kind": "exchange",
+      "devig": "multiplicative",
+      "raw": [
+        0.305,
+        0.245,
+        0.445
+      ],
+      "bidAsk": [
+        [
+          0.3,
+          0.31
+        ],
+        [
+          0.24,
+          0.25
+        ],
+        [
+          0.44,
+          0.45
+        ]
+      ],
+      "meta": {
+        "contractsTraded": 3075.3
+      },
+      "fetchedMs": 836,
+      "overroundPct": -0.5,
+      "fair": [
+        0.30653266331658285,
+        0.24623115577889443,
+        0.44723618090452255
+      ],
+      "weight": 0.6
+    },
+    {
+      "source": "smarkets",
+      "kind": "exchange",
+      "devig": "multiplicative",
+      "raw": [
+        0.3055,
+        0.24564999999999998,
+        0.4485
+      ],
+      "bidAsk": [
+        [
+          0.2985,
+          0.3125
+        ],
+        [
+          0.2381,
+          0.2532
+        ],
+        [
+          0.4425,
+          0.4545
+        ]
+      ],
+      "meta": {
+        "eventId": "45470929",
+        "marketId": "181963756"
+      },
+      "fetchedMs": 1649,
+      "overroundPct": -0.03,
+      "fair": [
+        0.30560696243685287,
+        0.2457360076026609,
+        0.4486570299604862
+      ],
+      "weight": 0.6
+    },
+    {
+      "source": "pinnacle",
+      "kind": "bookmaker",
+      "devig": "shin",
+      "raw": [
+        0.3225806451612903,
+        0.2638522427440633,
+        0.4608294930875576
+      ],
+      "meta": {
+        "matchupId": 1641290944,
+        "american": [
+          {
+            "designation": "home",
+            "price": 210
+          },
+          {
+            "designation": "away",
+            "price": 117
+          },
+          {
+            "designation": "draw",
+            "price": 279
+          }
+        ]
+      },
+      "fetchedMs": 997,
+      "overroundPct": 4.73,
+      "fair": [
+        0.3071254405363291,
+        0.24909733093152167,
+        0.4437772285321491
+      ],
+      "weight": 1
+    }
+  ],
+  "failures": [],
+  "pmAmm": {
+    "binaryMarkets": [
+      {
+        "outcome": "home",
+        "name": "Chelsea v Liverpool: Chelsea to win?",
+        "initialPriceBps": 3056
+      },
+      {
+        "outcome": "draw",
+        "name": "Chelsea v Liverpool: draw?",
+        "initialPriceBps": 2463
+      },
+      {
+        "outcome": "away",
+        "name": "Chelsea v Liverpool: Liverpool to win?",
+        "initialPriceBps": 4481
+      }
+    ],
+    "groupMarket": {
+      "legCount": 3,
+      "forcedSeedBps": 3333,
+      "targetBps": [
+        3056,
+        2463,
+        4481
+      ]
+    }
+  }
+}

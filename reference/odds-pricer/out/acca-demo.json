@@ -1,0 +1,66 @@
+{
+  "accaMargin": {
+    "legs": [
+      {
+        "fixtureId": "che-liv",
+        "selection": "Liverpool (Chelsea v Liverpool)",
+        "fairProb": 0.4481,
+        "fairDecimal": 2.232
+      },
+      {
+        "fixtureId": "tot-ars",
+        "selection": "Arsenal (Tottenham v Arsenal)",
+        "fairProb": 0.4721,
+        "fairDecimal": 2.118
+      },
+      {
+        "fixtureId": "ne-buf",
+        "selection": "Bills (Patriots v Bills)",
+        "fairProb": 0.8116,
+        "fairDecimal": 1.232
+      }
+    ],
+    "fairProb": 0.171692,
+    "fairDecimal": 5.82,
+    "offeredDecimal": 5.54,
+    "offeredProb": 0.180505,
+    "houseEdgePct": 4.88,
+    "stake": 10,
+    "payout": 55.4,
+    "houseLiability": 45.4,
+    "houseEv": 0.4882,
+    "capped": false
+  },
+  "perLegMargin": {
+    "legs": [
+      {
+        "fixtureId": "che-liv",
+        "selection": "Liverpool (Chelsea v Liverpool)",
+        "fairProb": 0.4481,
+        "fairDecimal": 2.232
+      },
+      {
+        "fixtureId": "tot-ars",
+        "selection": "Arsenal (Tottenham v Arsenal)",
+        "fairProb": 0.4721,
+        "fairDecimal": 2.118
+      },
+      {
+        "fixtureId": "ne-buf",
+        "selection": "Bills (Patriots v Bills)",
+        "fairProb": 0.8116,
+        "fairDecimal": 1.232
+      }
+    ],
+    "fairProb": 0.171692,
+    "fairDecimal": 5.82,
+    "offeredDecimal": 5.03,
+    "offeredProb": 0.198807,
+    "houseEdgePct": 13.64,
+    "stake": 10,
+    "payout": 50.3,
+    "houseLiability": 40.3,
+    "houseEv": 1.3639,
+    "capped": false
+  }
+}

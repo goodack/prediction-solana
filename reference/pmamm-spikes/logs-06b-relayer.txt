@@ -1,0 +1,3 @@
+burner CerLsboTdhSuf8LJK86GDa5QgsMVjf5SAUTAfT5FkAGb SOL 0 mUSDC 1000
+relayed burner swap OK 687ms CU=625923 sig=2zE5CLxAjrWJUaYD89C3kaF8zbrm6DN1NRcVfEfyVVEHY4mZ3VguYtHnW6bDujWDGayweHUMG3Rbmf8fHwUMDurT https://solscan.io/tx/2zE5CLxAjrWJUaYD89C3kaF8zbrm6DN1NRcVfEfyVVEHY4mZ3VguYtHnW6bDujWDGayweHUMG3Rbmf8fHwUMDurT?cluster=devnet
+burner after: SOL 0 YES 4.31146

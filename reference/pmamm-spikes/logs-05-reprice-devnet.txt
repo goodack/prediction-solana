@@ -1,0 +1,8 @@
+market PE8KK32ypgQpP62RKU7ManjGpRUqCHceY1KHW6zRc6q
+target 43.0% from 40.00%: usdcToYes 6.049 mUSDC -> 43.000% err -0.00bps | fetch+quote+send+confirm+refetch 1645ms | ws price seen +1647ms | sig 2kvF5QzWevJgXjmKA59FCgFzr5XDh6iZVW2aKFpNWBcdWro9aZMEtzF6UuPqrhJvNUhApDToJwJuibZXKS44V7Lm
+target 38.0% from 43.00%: usdcToNo 14.550 mUSDC -> 38.000% err 0.00bps | fetch+quote+send+confirm+refetch 2728ms | ws price seen +2730ms | sig 5qsFBxs1GEZm1rf8ZntBkE8Vgf1xmPU8Z8oYEHJpF8jiT7ExsRrxmvuVgsCyTvAUoQkGfnwW2kbEEHfNf3eHmHi1
+target 41.0% from 38.00%: usdcToYes 5.829 mUSDC -> 41.000% err 0.00bps | fetch+quote+send+confirm+refetch 1716ms | ws price seen +1715ms | sig 3hnei5Ka5Nr9Rv4Fmumuy2XCLbyENguMQwYQLR7GTkaKjWW4DdzsbsdGvvofSbuoyFQ1xuzx4UXuwbejxLR3vpkE
+target 45.0% from 41.00%: usdcToYes 8.295 mUSDC -> 45.000% err -0.00bps | fetch+quote+send+confirm+refetch 2126ms | ws price seen +2127ms | sig EQi2Ra9rUrji7BsC2gqVkX7TpBE2jw6izWzFfuApyVanMXTV6M8u6MmmW9PwbHKgCG7Tot34oQDfXpS8hjhfDvY
+
+summary: n=4 max|err|=0.001bps median latency 2126ms max 2728ms, ws updates seen 4
+bot inventory after: 47.656 YES / 23.960 NO (repricing by trading = the house takes positions)

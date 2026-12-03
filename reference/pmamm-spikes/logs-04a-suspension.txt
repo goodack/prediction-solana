@@ -1,0 +1,19 @@
+live price 54.47%
+soft suspend (withdraw 99% shares): 510ms
+  price after withdraw 54.47%, L0 83543
+  sniper 50 mUSDC -> 50.731 YES (avg 0.986), price -> 100.00%; with full liquidity he'd have got 84.828 YES
+  deposit while price ~100% -> {"code":6009,"name":"InvalidPrice","msg":"Invalid price: must be in (0, 1)"}
+  yesToUsdc after snipe -> {"code":6015,"name":"InsufficientVault","msg":"Insufficient vault balance"}
+  yesToNo after snipe: OK
+  usdcToNo after snipe: OK
+  => [annotated after run] partially stuck: deposit reverts, YES->USDC reverts, YES->NO / USDC->NO worked this run; in an earlier run on market J5nUkLqGKdnwiuafx9n5KEMNKcb9AD3yitN8wwE9wnE all 5 directions tried reverted InsufficientVault
+whale bought 100 YES on a 100-mUSDC pool -> price 73.54%
+whale bought 300 YES on a 100-mUSDC pool -> price 97.46%
+  counter-trade buy NO 5: OK -> 93.35%
+hard-suspend market live price 54.47%
+hard suspend (withdraw 100%): 514ms totalLpShares=0 lZero=0
+  usdcToYes while suspended -> {"code":6004,"name":"InsufficientLiquidity","msg":"Insufficient liquidity or balance"}
+  yesToUsdc while suspended -> {"code":6004,"name":"InsufficientLiquidity","msg":"Insufficient liquidity or balance"}
+  builder got back 173.118413 YES / 229.399999 NO (redeem_pair the overlap for USDC)
+resume (deposit 200): 501ms price 50.00%  <- snaps back to initial_price_bps seed, NOT last traded price
+  reprice to new fair 80%: usdcToYes 283.514 mUSDC -> 80.00% 418ms

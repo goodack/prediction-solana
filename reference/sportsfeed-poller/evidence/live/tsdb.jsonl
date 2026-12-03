@@ -1,0 +1,7 @@
+{"at":"2026-12-02T11:15:43.583Z","tsdbUpdated":"2026-12-02 11:15:02","id":"2579989","match":"Jeonbuk Hyundai Motors v Gamba Osaka","score":"1-0 2H","progress":"56","prev":null}
+{"at":"2026-12-02T11:15:43.664Z","tsdbUpdated":"2026-12-02 11:15:02","id":"2580323","match":"FC Seoul v Melbourne Victory","score":"2-1 2H","progress":"57","prev":null}
+{"at":"2026-12-02T11:15:43.668Z","tsdbUpdated":"2026-12-02 11:15:02","id":"2598422","match":"Thể Công Viettel v Persib Bandung","score":"0-1 2H","progress":"57","prev":null}
+{"at":"2026-12-02T11:21:14.546Z","tsdbUpdated":"2026-12-02 11:21:02","id":"2580323","match":"FC Seoul v Melbourne Victory","score":"2-2 2H","progress":"63","prev":"2-1 2H"}
+{"at":"2026-12-02T12:02:48.778Z","tsdbUpdated":"2026-12-02 11:59:02","id":"2580323","match":"FC Seoul v Melbourne Victory","score":"2-2 FT","progress":"90","prev":"2-2 2H"}
+{"at":"2026-12-02T12:02:48.785Z","tsdbUpdated":"2026-12-02 11:59:02","id":"2598422","match":"Thể Công Viettel v Persib Bandung","score":"0-1 FT","progress":"90","prev":"0-1 2H"}
+{"at":"2026-12-02T12:02:48.786Z","tsdbUpdated":"2026-12-02 12:01:03","id":"2579989","match":"Jeonbuk Hyundai Motors v Gamba Osaka","score":"1-0 FT","progress":"90","prev":"1-0 2H"}

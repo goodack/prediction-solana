@@ -1,0 +1,14 @@
+[toolchain]
+anchor_version = "1.2.2"
+package_manager = "pnpm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+acca_vault = "Hkbng3DpNq2rMUpK8ep4SBLVZv6PQuxr1Uyj9vL7qTPU"
+
+[provider]
+cluster = "devnet"
+wallet = "keys/deployer.json"

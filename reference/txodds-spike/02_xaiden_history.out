@@ -1,0 +1,11 @@
+whistl txs: 10
+2026-08-09T22:37:03.000Z ok Program log: Instruction: DepositMandate | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-08-08T04:12:48.000Z ok Program log: Instruction: WithdrawMandate | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-08-08T04:11:17.000Z ok Program log: Instruction: InitializeMandate | Program 11111111111111111111111111111111 invoke [2] | Program 11111111111111111111111111111111 invoke [2] | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2] | Program log: Instruction: DepositMandate | Program TokenkegQfeZyiNwAJbNbGKPFXCWuB
+2026-08-08T03:49:24.000Z ok 
+2026-08-08T03:34:07.000Z ok Program 11111111111111111111111111111111 invoke [2]
+2026-07-09T06:27:56.000Z ok Program log: Instruction: AcceptPact | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-07-09T06:27:53.000Z ok Program log: Instruction: CreatePact | Program 11111111111111111111111111111111 invoke [2] | Program 11111111111111111111111111111111 invoke [2] | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2] | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-07-09T06:15:03.000Z ok Program log: Instruction: AcceptPact | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-07-09T06:14:54.000Z ok Program log: Instruction: CreatePact | Program 11111111111111111111111111111111 invoke [2] | Program 11111111111111111111111111111111 invoke [2] | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2] | Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]
+2026-07-09T04:35:30.000Z ok Program 11111111111111111111111111111111 invoke [2]

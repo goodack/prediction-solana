@@ -1,0 +1,20 @@
+live: soccer/all/401912739 (summary 3s, scoreboard 2s)
+11:15:43 goal         30'        away  0-1                                Uilliam  lag=2754.9s
+11:15:43 sub          45'        home  0-1                                Dào Van Nam  lag=749.9s
+11:15:43 sub          45'        home  0-1                                André Luiz  lag=749.9s
+11:15:43 sub          45'        home  0-1                                Hernandes Rodrigues Da Silva  lag=749.9s
+11:19:17 sub          60'        home  0-1                                Nguyen Duc Hoang Minh  lag=82.6s
+11:21:39 sub          63'        away  0-1                                Luka Menalo  lag=54.1s
+11:22:19 sub          63'        away  0-1                                Gakuto Notsuda  lag=82.7s
+11:23:51 card         65'        home  0-1    yellow                      Nguyen Van Tú  lag=82.2s
+12:02:48   observe scoreboard status STATUS_FULL_TIME
+12:02:48 status       90'+5'           0-1    IN_PLAY -> STATUS_FULL_TIM   
+poll error TypeError: fetch failed
+poll error TypeError: fetch failed
+12:19:32 sub          72'        away  0-1                                Patricio Matricardi  lag=2950.1s
+12:19:32 sub          78'        away  0-1                                Marc Klok  lag=2624.1s
+12:19:32 sub          78'        away  0-1                                Balsa Sekulic  lag=2611.1s
+12:19:32 sub          79'        home  0-1                                Trieu Viet Hung  lag=2534.1s
+12:19:32 fulltime                      0-1    STATUS_FULL_TIME             
+12:19:32   observe summary status STATUS_FULL_TIME
+12:19:32 status       FT               0-1    IN_PLAY -> STATUS_FULL_TIM   

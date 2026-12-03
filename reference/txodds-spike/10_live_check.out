@@ -1,0 +1,76 @@
+[spike] Pricing matrix fetched. Manual decoding required for console output
+[spike] No existing JWT. Acquiring new guest session...
+[spike] Creating User Token-2022 Account
+[spike] Account created
+[spike] Subscribing on-chain: Level 1, Duration 4 weeks
+[spike] Transaction confirmed: 51UmrWZjiwUf7tLmEfC491BJqpR4KFjHtHLZ2K4JdY1PCVGZ14ySjA5mQaeKNSaCEVUPTWRTxTBg5DQScHoHKJ81
+[spike] Acquiring API Token via activation endpoint...
+[axios] GET /fixtures-schedule?afterTs=1795123350542&beforeTs=1797379200000 88ms status=200 server=
+
+fixtures-schedule: 108 bookable fixtures; by competition: EPL:50 NFL:58
+
+2-15 Dec EPL/NFL/MLS/UCL/LaLiga fixtures: 58
+  EPL 18146922 2026-12-02T19:30:00Z Chelsea v Crystal Palace state=live odds=true scores=true delay=0s
+  EPL 18147069 2026-12-02T19:30:00Z Manchester City v Leeds state=finished odds=true scores=true delay=0s
+  EPL 18147066 2026-12-02T19:30:00Z Hull City v Nottingham Forest state=live odds=true scores=true delay=0s
+  EPL 18146968 2026-12-02T19:30:00Z Liverpool v Sunderland state=live odds=true scores=true delay=0s
+  EPL 18147065 2026-12-02T20:15:00Z Aston Villa v Everton state=live odds=true scores=true delay=0s
+  EPL 18146971 2026-12-02T20:15:00Z Newcastle v Manchester Utd state=live odds=true scores=true delay=0s
+  EPL 18147063 2026-12-02T20:15:00Z Bournemouth v Brighton state=live odds=true scores=true delay=0s
+  EPL 18146970 2026-12-02T20:15:00Z Brentford v Arsenal state=live odds=true scores=true delay=0s
+  EPL 18146923 2026-12-03T20:00:00Z Tottenham v Fulham state=scheduled odds=true scores=true delay=0s
+  NFL 18041613 2026-12-04T01:15:00Z L.A. Rams v Kansas City Chiefs state=scheduled odds=true scores=true delay=0s
+  EPL 18146972 2026-12-05T12:30:00Z Chelsea v Liverpool state=scheduled odds=true scores=true delay=0s
+  EPL 18147067 2026-12-05T15:00:00Z Aston Villa v Crystal Palace state=scheduled odds=true scores=true delay=0s
+  EPL 18146924 2026-12-05T15:00:00Z Bournemouth v Hull City state=scheduled odds=true scores=true delay=0s
+  EPL 18147068 2026-12-05T15:00:00Z Leeds v Ipswich state=scheduled odds=true scores=true delay=0s
+  EPL 18147072 2026-12-05T15:00:00Z Manchester Utd v Coventry state=scheduled odds=true scores=true delay=0s
+  EPL 18147070 2026-12-05T17:30:00Z Nottingham Forest v Brighton state=scheduled odds=true scores=true delay=0s
+  EPL 18146926 2026-12-05T20:00:00Z Brentford v Manchester City state=scheduled odds=true scores=true delay=0s
+  EPL 18146974 2026-12-06T14:00:00Z Newcastle v Sunderland state=scheduled odds=true scores=true delay=0s
+  EPL 18146925 2026-12-06T14:00:00Z Everton v Fulham state=scheduled odds=true scores=true delay=0s
+  EPL 18147071 2026-12-06T16:30:00Z Tottenham v Arsenal state=scheduled odds=true scores=true delay=0s
+  NFL 18041529 2026-12-06T18:00:00Z Atlanta Falcons v Detroit Lions state=scheduled odds=true scores=true delay=0s
+  NFL 18041530 2026-12-06T18:00:00Z Tampa Bay Buccaneers v L.A. Chargers state=scheduled odds=true scores=true delay=0s
+  NFL 18041658 2026-12-06T18:00:00Z New Orleans Saints v Green Bay Packers state=scheduled odds=true scores=true delay=0s
+  NFL 18041614 2026-12-06T18:00:00Z Chicago Bears v Jacksonville Jaguars state=scheduled odds=true scores=true delay=0s
+  NFL 18041654 2026-12-06T18:00:00Z Cleveland Browns v Cincinnati Bengals state=scheduled odds=true scores=true delay=0s
+  NFL 18041531 2026-12-06T18:00:00Z Tennessee Titans v Washington Commanders state=scheduled odds=true scores=true delay=0s
+  NFL 18041533 2026-12-06T18:00:00Z N.Y. Giants v San Francisco 49ers state=scheduled odds=true scores=true delay=0s
+  NFL 18041655 2026-12-06T21:05:00Z Arizona Cardinals v Philadelphia Eagles state=scheduled odds=true scores=true delay=0s
+  NFL 18041615 2026-12-06T21:05:00Z Denver Broncos v Miami Dolphins state=scheduled odds=true scores=true delay=0s
+  NFL 18041616 2026-12-06T21:25:00Z New England Patriots v Buffalo Bills state=scheduled odds=true scores=true delay=0s
+  NFL 18041656 2026-12-06T21:25:00Z Minnesota Vikings v Carolina Panthers state=scheduled odds=true scores=true delay=0s
+  NFL 18041532 2026-12-07T01:20:00Z Pittsburgh Steelers v Houston Texans state=scheduled odds=true scores=true delay=0s
+  NFL 18041657 2026-12-08T01:15:00Z Seattle Seahawks v Dallas Cowboys state=scheduled odds=true scores=true delay=0s
+  NFL 18041628 2026-12-11T01:15:00Z New England Patriots v Minnesota Vikings state=scheduled odds=true scores=true delay=0s
+  EPL 18146929 2026-12-12T15:00:00Z Liverpool v Leeds state=scheduled odds=true scores=true delay=0s
+  EPL 18146928 2026-12-12T15:00:00Z Fulham v Brentford state=scheduled odds=true scores=true delay=0s
+  EPL 18146977 2026-12-12T15:00:00Z Ipswich v Newcastle state=scheduled odds=true scores=true delay=0s
+  EPL 18147074 2026-12-12T17:30:00Z Manchester City v Chelsea state=scheduled odds=true scores=true delay=0s
+  EPL 18147073 2026-12-13T14:00:00Z Arsenal v Bournemouth state=scheduled odds=true scores=true delay=0s
+  EPL 18146973 2026-12-13T14:00:00Z Brighton v Everton state=scheduled odds=true scores=true delay=0s
+  EPL 18146976 2026-12-13T14:00:00Z Sunderland v Nottingham Forest state=scheduled odds=true scores=true delay=0s
+  EPL 18146927 2026-12-13T16:30:00Z Coventry v Aston Villa state=scheduled odds=true scores=true delay=0s
+  NFL 18041552 2026-12-13T18:00:00Z Philadelphia Eagles v Indianapolis Colts state=scheduled odds=true scores=true delay=0s
+  NFL 18041553 2026-12-13T18:00:00Z Carolina Panthers v New Orleans Saints state=scheduled odds=true scores=true delay=0s
+  NFL 18041629 2026-12-13T18:00:00Z N.Y. Jets v Denver Broncos state=scheduled odds=true scores=true delay=0s
+  NFL 18041630 2026-12-13T18:00:00Z Washington Commanders v Houston Texans state=scheduled odds=true scores=true delay=0s
+  NFL 18041671 2026-12-13T18:00:00Z Detroit Lions v Tennessee Titans state=scheduled odds=true scores=true delay=0s
+  NFL 18041672 2026-12-13T18:00:00Z Cleveland Browns v Atlanta Falcons state=scheduled odds=true scores=true delay=0s
+  NFL 18041673 2026-12-13T18:00:00Z Baltimore Ravens v Tampa Bay Buccaneers state=scheduled odds=true scores=true delay=0s
+  NFL 18041551 2026-12-13T18:00:00Z Miami Dolphins v Chicago Bears state=scheduled odds=true scores=true delay=0s
+  EPL 18146930 2026-12-13T19:00:00Z Crystal Palace v Manchester Utd state=scheduled odds=true scores=true delay=0s
+  NFL 18041631 2026-12-13T21:05:00Z Las Vegas Raiders v L.A. Chargers state=scheduled odds=true scores=true delay=0s
+  NFL 18041675 2026-12-13T21:25:00Z Seattle Seahawks v N.Y. Giants state=scheduled odds=true scores=true delay=0s
+  NFL 18041754 2026-12-13T21:25:00Z Cincinnati Bengals v Kansas City Chiefs state=scheduled odds=true scores=true delay=0s
+  NFL 18041676 2026-12-13T21:25:00Z San Francisco 49ers v L.A. Rams state=scheduled odds=true scores=true delay=0s
+  NFL 18041674 2026-12-14T01:20:00Z Green Bay Packers v Buffalo Bills state=scheduled odds=true scores=true delay=0s
+  EPL 18146975 2026-12-14T20:00:00Z Hull City v Tottenham state=scheduled odds=true scores=true delay=0s
+  NFL 18041632 2026-12-15T01:15:00Z Jacksonville Jaguars v Pittsburgh Steelers state=scheduled odds=true scores=true delay=0s
+
+=== EPL recent fixture 18146921 Coventry v Ipswich 2026-12-01T20:00:00Z
+[axios] GET /scores/historical/18146921 282ms status=200 server=
+TypeError: Cannot read properties of undefined (reading 'slice')
+    at main (/Users/kierangoodacre/conductor/workspaces/prediction-solana/san-jose/.context/spikes/txodds/run/spike/10_live_check.ts:53:105)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)

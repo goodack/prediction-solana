@@ -1,0 +1,23 @@
+live: soccer/all/401912592 (summary 3s, scoreboard 2s)
+11:07:03 kickoff                       0-0                                First Half begins.  lag=3987.6s
+11:07:03 card         12'        away  0-0    yellow                      Shota Fukuoka  lag=3326.6s
+11:07:03 card         13'        home  0-0    yellow                      Cho Wi-Je  lag=3223.6s
+11:07:03 halftime     45'+3'           0-0                                First Half ends, Jeonbuk Motors 0, Gamba Osaka 0.  lag=1147.6s
+11:07:03 sub          45'        home  0-0                                Substitution, Jeonbuk Motors. Kang Sang-Yoon repla  lag=190.6s
+11:07:03 kickoff      45'              0-0    2nd-half                    Second Half begins Jeonbuk Motors 0, Gamba Osaka 0  lag=151.6s
+11:08:32   observe scoreboard score 1-0
+11:08:32 score_change 49'        home  1-0    first seen via scoreboard    
+11:08:36 goal         49'        home  0-1    header                      Bruno Mota  lag=46.0s
+11:08:45   observe summary score 1-0
+11:11:02   observe scoreboard status STATUS_IN_PROGRESS
+11:11:02 status       52'              1-0    STATUS_SECOND_HALF -> STAT   
+11:11:08   observe summary status STATUS_IN_PROGRESS
+11:11:08 status       52'              1-0    STATUS_SECOND_HALF -> STAT   
+11:11:30   observe summary status STATUS_SECOND_HALF
+11:11:30 status       52'              1-0    STATUS_IN_PROGRESS -> STAT   
+11:11:32   observe scoreboard status STATUS_SECOND_HALF
+11:11:32 status       52'              1-0    STATUS_IN_PROGRESS -> STAT   
+11:12:01   observe summary status STATUS_IN_PROGRESS
+11:12:02   observe scoreboard status STATUS_IN_PROGRESS
+11:12:33   observe scoreboard status STATUS_SECOND_HALF
+11:12:40   observe summary status STATUS_SECOND_HALF

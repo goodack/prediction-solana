@@ -1,0 +1,43 @@
+graph LR
+  subgraph USERS["Users - phone-first web app on Vercel"]
+    FAN["Fan<br/>in-play bets + accas"]
+    LP["Liquidity provider<br/>owns pool shares"]
+  end
+
+  subgraph DATA["External data"]
+    ESPN["ESPN<br/>live match events"]
+    PMO["Polymarket<br/>fair odds"]
+    TXO["TxODDS<br/>score proofs"]
+  end
+
+  subgraph LOOP["Live loop - Vercel cron + functions"]
+    FEED["Feed + fair-price engine"]
+    RISK["Market manager<br/>suspension + bet delay"]
+    QUOTE["Acca quoter"]
+    HEDGE["Hedger<br/>tail risk only"]
+    SETTLE["Settler + 06:00 epoch"]
+  end
+
+  subgraph SOL["Solana devnet"]
+    PROG["Matchday program<br/>community pool + accas"]
+    AMM["PREDICT pm-AMM<br/>in-play markets"]
+    TXP["TxODDS verifier"]
+  end
+
+  JUP["Jupiter Prediction API<br/>bridge to Polymarket liquidity"]
+
+  ESPN -->|goals, FT| FEED
+  PMO -->|odds| FEED
+  FEED --> RISK
+  FEED --> QUOTE
+  TXO -->|FT proof| SETTLE
+  FAN -->|in-play bets| AMM
+  FAN -->|accas with signed quote| PROG
+  QUOTE -->|locked odds| FAN
+  LP -->|deposit USDC, get shares| PROG
+  RISK -->|create, suspend, reprice| PROG
+  PROG -->|CPI seed + withdraw| AMM
+  PROG -->|CPI verify| TXP
+  SETTLE -->|resolve, settle, split profit| PROG
+  HEDGE -->|lay off big exposure| JUP
+  FAN -->|standard bets pass-through| JUP

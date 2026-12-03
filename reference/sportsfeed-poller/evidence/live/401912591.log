@@ -1,0 +1,8 @@
+live: soccer/all/401912591 (summary 3s, scoreboard 2s)
+poll error TypeError: fetch failed
+poll error TypeError: fetch failed
+12:19:31   observe scoreboard status IN_PLAY
+12:19:31 status       4'               0-0    STATUS_SCHEDULED -> IN_PLA   
+12:19:32 kickoff                       0-0                                First Half begins.  lag=242.2s
+12:19:32   observe summary status IN_PLAY
+12:19:32 status       4'               0-0    STATUS_SCHEDULED -> IN_PLA   
