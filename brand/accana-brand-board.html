@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accana — Brand Board v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --flare:#FF5A1F; --proof:#2BD687; --card:#FFD23F;
+  --night:#0A0E13; --stand:#18212B; --chalk:#F3EFE6;
+  --chalk-2:rgba(243,239,230,.64); --line:rgba(243,239,230,.12);
+  --display:'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
+  --text:'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--night);color:var(--chalk);font:400 16px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+svg{fill:currentColor;display:inline-block;flex:none}
+.lockup{display:inline-flex;align-items:flex-end}
+.wrap{max-width:1360px;margin:0 auto;padding:0 48px}
+section.wrap{padding:80px 48px;border-top:1px solid var(--line)}
+.kicker{font:600 12.8px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--chalk-2);display:flex;align-items:center;gap:10px;margin-bottom:24px}
+.kicker b{color:var(--flare);font-weight:600}
+h2{font:800 49px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin-bottom:12px}
+.lede{max-width:760px;color:var(--chalk-2);font-size:16px}
+.grid{display:grid;gap:20px}
+.panel{background:var(--stand);border-radius:16px;padding:28px}
+.note{font-size:12.8px;color:var(--chalk-2);line-height:1.45}
+.why{font-size:13.5px;color:var(--chalk-2);margin-top:12px;line-height:1.5}
+.why b{color:var(--chalk);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--text);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:999px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+header{padding:56px 0 64px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:72px}
+.top .meta{font-size:12.8px;color:var(--chalk-2);text-align:right;line-height:1.6}
+.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:end}
+.tagline{font:900 98px/.9 var(--display);text-transform:uppercase;letter-spacing:-.005em;margin-top:40px}
+.tagline span{color:var(--flare)}
+.pos{font-size:20px;line-height:1.45;color:var(--chalk);max-width:560px}
+.pos em{font-style:normal;color:var(--flare)}
+.attrs{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.attr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex:1;min-width:150px}
+.attr b{display:block;font:800 20px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+.attr span{font-size:12.8px;color:var(--chalk-2)}
+.assume{margin-top:20px;font-size:12.8px;color:var(--chalk-2);border-left:2px solid var(--card);padding-left:12px}
+
+/* ---------- directions ---------- */
+.dirs{grid-template-columns:repeat(3,1fr)}
+.dir{border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.dir .prev{height:200px;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.dir .body{padding:20px 22px 24px;background:var(--stand);flex:1}
+.dir h3{font:800 25px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center}
+.dir.rec{border:2px solid var(--flare)}
+.sw{display:flex;gap:6px}.sw i{width:22px;height:22px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.12)}
+
+/* ---------- logo ---------- */
+.logo-main{grid-template-columns:2fr 1fr 1fr}
+.tile{border-radius:16px;min-height:220px;display:flex;align-items:center;justify-content:center;position:relative}
+.tile .cap{position:absolute;left:16px;bottom:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.states{grid-template-columns:repeat(3,1fr)}
+.state{display:flex;gap:18px;align-items:center}
+.state h4{font:800 20px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+.concepts{grid-template-columns:repeat(3,1fr)}
+.concept .stage{height:180px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;background:var(--night)}
+.concept h3{font:800 25px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.test{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.test .chip{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.slip{position:relative;display:inline-flex;align-items:center;height:64px;padding:0 54px 0 22px;background:var(--flare);color:var(--night);border-radius:10px;
+  -webkit-mask:radial-gradient(circle at 0 50%,transparent 9px,#000 9.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,#000 9.5px) right/51% 100% no-repeat;
+          mask:radial-gradient(circle at 0 50%,transparent 9px,#000 9.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,#000 9.5px) right/51% 100% no-repeat}
+.slip::after{content:"";position:absolute;right:30px;top:8px;bottom:8px;border-right:3px dotted var(--night)}
+.cc{display:flex;gap:4px;align-items:baseline}
+
+/* ---------- colour ---------- */
+.colors{grid-template-columns:repeat(6,1fr);gap:12px}
+.color{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--stand)}
+.color .chip{height:150px;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.color .chip b{font:800 25px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.color .chip code{font:500 13px/1 var(--text);letter-spacing:.04em}
+.color .info{padding:14px;font-size:12.8px;color:var(--chalk-2);line-height:1.45}
+.color .info strong{display:block;color:var(--chalk);font-weight:600;margin-bottom:4px;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--chalk-2);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.pass{color:var(--proof);font-weight:600}.fail{color:var(--flare);font-weight:600}
+.pair{display:inline-flex;align-items:center;justify-content:center;width:56px;height:28px;border-radius:6px;font:700 14px/1 var(--text);margin-right:8px;vertical-align:middle}
+
+/* ---------- type ---------- */
+.type{grid-template-columns:1fr 1fr}
+.specimen-d{font:900 120px/.85 var(--display);text-transform:uppercase}
+.specimen-t{font:600 64px/1 var(--text);letter-spacing:-.02em}
+.scale div{display:flex;align-items:baseline;gap:20px;padding:10px 0;border-bottom:1px solid var(--line)}
+.scale code{font:500 12px/1 var(--text);color:var(--chalk-2);width:110px;flex:none}
+.odds-demo{display:flex;gap:10px;margin-top:16px}
+.odds-demo div{background:var(--night);border-radius:10px;padding:10px 14px;font:600 25px/1 var(--text);font-variant-numeric:tabular-nums}
+
+/* ---------- mockups ---------- */
+.site{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--night)}
+.site .bar{height:36px;background:#11171E;display:flex;align-items:center;gap:7px;padding:0 14px}
+.site .bar i{width:11px;height:11px;border-radius:50%;background:rgba(243,239,230,.18)}
+.site .bar span{margin-left:16px;font-size:12px;color:var(--chalk-2);background:rgba(243,239,230,.06);padding:4px 12px;border-radius:6px}
+.site nav{display:flex;align-items:center;justify-content:space-between;padding:22px 44px}
+.site nav .links{display:flex;gap:28px;font-size:14px;color:var(--chalk-2)}
+.site nav .links b{color:var(--chalk);font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--text);padding:14px 20px;border-radius:12px;border:0}
+.btn-p{background:var(--flare);color:var(--night)}
+.btn-g{background:transparent;color:var(--chalk);box-shadow:inset 0 0 0 1.5px rgba(243,239,230,.3)}
+.site .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;padding:24px 44px 0;align-items:center;position:relative;overflow:hidden}
+.site h1{font:900 96px/.88 var(--display);text-transform:uppercase;letter-spacing:-.005em}
+.site h1 span{color:var(--flare)}
+.site .sub{font-size:18px;line-height:1.5;color:var(--chalk-2);max-width:520px;margin:22px 0 28px}
+.proofrow{display:flex;gap:22px;margin-top:34px;padding-bottom:44px;font-size:13px;color:var(--chalk-2)}
+.proofrow b{display:block;font:800 31px/1 var(--display);color:var(--chalk);margin-bottom:4px}
+.stripes{position:absolute;right:-60px;top:-40px;width:520px;height:720px;background:repeating-linear-gradient(-58deg,rgba(243,239,230,.035) 0 22px,transparent 22px 44px);pointer-events:none}
+
+.phone{width:330px;margin:0 auto;background:#05080B;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 1.5px rgba(243,239,230,.12);position:relative;z-index:1;transform:translateY(28px)}
+.screen{background:var(--night);border-radius:34px;overflow:hidden;padding:16px 14px 18px;font-size:13px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 14px}
+.ph-top .bal{font:600 12px/1 var(--text);background:var(--stand);padding:7px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.match{background:var(--stand);border-radius:18px;padding:14px}
+.live{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--text);letter-spacing:.08em;color:var(--flare)}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--flare);box-shadow:0 0 0 4px rgba(255,90,31,.18)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:10px;text-align:center}
+.score .t{font:600 13px/1.2 var(--text)}
+.score .n{font:900 52px/1 var(--display);letter-spacing:.02em;padding:0 10px}
+.susp{margin-top:12px;background:var(--card);color:var(--night);border-radius:14px;padding:11px 12px;display:flex;gap:10px;align-items:center}
+.susp b{font:900 18px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;display:block}
+.susp span{font-size:11.5px;font-weight:500}
+.susp .ico{width:28px;height:28px;border-radius:8px;background:var(--night);display:flex;align-items:center;justify-content:center;gap:3px;flex:none}
+.susp .ico i{width:3px;height:11px;background:var(--card);border-radius:1px}
+.mkt{margin-top:12px}
+.mkt .q{font-weight:600;margin:0 2px 8px;display:flex;justify-content:space-between}
+.mkt .q span{color:var(--chalk-2);font-weight:400;font-size:12px}
+.sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sel div{border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:600;
+  background:repeating-linear-gradient(-45deg,rgba(243,239,230,.06) 0 6px,rgba(243,239,230,.02) 6px 12px);color:var(--chalk-2)}
+.sel div b{font:600 17px/1 var(--text);font-variant-numeric:tabular-nums}
+.acca{margin-top:12px;background:var(--stand);border-radius:16px;padding:12px}
+.acca .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
+.leg{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.leg .d{width:16px;height:16px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.leg .ok{background:var(--proof);color:var(--night)}
+.leg .lv{box-shadow:inset 0 0 0 2px var(--flare)}
+.leg .pd{box-shadow:inset 0 0 0 1.5px rgba(243,239,230,.3)}
+.leg em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;color:var(--chalk-2)}
+.vbadge{display:inline-flex;align-items:center;gap:5px;font:600 10.5px/1 var(--text);color:var(--proof);background:rgba(43,214,135,.12);padding:5px 8px;border-radius:999px}
+.ph-cta{margin-top:12px;display:flex;justify-content:space-between;align-items:center;background:var(--flare);color:var(--night);border-radius:14px;padding:13px 14px;font-weight:700}
+.ph-cta b{font:900 22px/1 var(--display);font-variant-numeric:tabular-nums}
+
+.mock2{grid-template-columns:1.1fr 1fr;margin-top:20px}
+.bcards{display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bcard{width:340px;height:220px;border-radius:12px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.bcard.front{background:var(--night);display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px var(--line)}
+.bcard.back{background:var(--chalk);color:var(--night);display:flex;flex-direction:column;justify-content:space-between}
+.bcard .nm{font:800 25px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.bcard .rl{font-size:12.8px;opacity:.75;margin-top:4px}
+.bcard .ct{font-size:12px;line-height:1.6}
+.bcard .flarebar{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--flare)}
+.social{display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap}
+.avatar{width:160px;height:160px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.xhead{width:100%;max-width:560px;aspect-ratio:3/1;border-radius:14px;background:var(--night);position:relative;overflow:hidden;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 1px var(--line)}
+.xhead h5{font:900 52px/.88 var(--display);text-transform:uppercase}
+.xhead h5 span{color:var(--flare)}
+.xprof{display:flex;align-items:center;gap:14px;margin-top:16px}
+.xprof .avatar{width:72px;height:72px}
+.xprof b{display:block;font-weight:700}
+.xprof span{color:var(--chalk-2);font-size:13.5px}
+
+/* ---------- donts ---------- */
+.donts{grid-template-columns:repeat(4,1fr)}
+.dont .stage{height:130px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;position:relative;overflow:hidden}
+.dont .stage{box-shadow:inset 0 0 0 1px var(--line)}
+.dont .stage::after{content:"\2715  Don\2019t";position:absolute;top:10px;left:10px;font:700 11px/1 var(--text);letter-spacing:.08em;text-transform:uppercase;background:var(--night);color:var(--chalk);padding:6px 9px;border-radius:999px;box-shadow:0 0 0 1px var(--line)}
+.dont h4{font:800 20px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+footer.wrap{padding:40px 48px 64px;border-top:1px solid var(--line);font-size:12.8px;color:var(--chalk-2);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="wm" viewBox="0 0 120.4 33"><path transform="translate(-0.40 32)" d="M0.3950617283950617 0.0 4.780246913580247 -31.604938271604937H14.103703703703703L18.488888888888887 0.0H12.404938271604937L11.733333333333333 -6.59753086419753H7.150617283950617L6.4790123456790125 0.0ZM7.703703703703703 -11.812345679012346H11.180246913580246L10.469135802469136 -18.80493827160494L9.995061728395061 -26.39012345679012H8.88888888888889L8.414814814814815 -18.80493827160494ZM30.241975308641976 0.3950617283950617Q25.77777777777778 0.3950617283950617 23.891358024691357 -1.4419753086419753Q22.00493827160494 -3.2790123456790123 21.906172839506173 -7.545679012345679Q21.886419753086418 -9.185185185185185 21.866666666666667 -11.33827160493827Q21.846913580246913 -13.491358024691358 21.846913580246913 -15.812345679012346Q21.846913580246913 -18.133333333333333 21.866666666666667 -20.296296296296298Q21.886419753086418 -22.45925925925926 21.906172839506173 -24.13827160493827Q21.965432098765433 -27.753086419753085 23.930864197530866 -29.876543209876544Q25.896296296296295 -32.0 30.241975308641976 -32.0Q34.50864197530864 -32.0 36.42469135802469 -30.17283950617284Q38.34074074074074 -28.345679012345677 38.459259259259255 -24.098765432098766Q38.47901234567901 -23.446913580246914 38.47901234567901 -22.68641975308642Q38.47901234567901 -21.925925925925924 38.459259259259255 -21.16543209876543Q38.4395061728395 -20.404938271604937 38.41975308641975 -19.753086419753085H32.49382716049383Q32.51358024691358 -20.48395061728395 32.53333333333333 -21.48148148148148Q32.553086419753086 -22.479012345679013 32.553086419753086 -23.476543209876546Q32.553086419753086 -24.474074074074075 32.53333333333333 -25.204938271604938Q32.51358024691358 -26.153086419753087 31.91111111111111 -26.666666666666664Q31.308641975308642 -27.180246913580245 30.241975308641976 -27.180246913580245Q29.11604938271605 -27.180246913580245 28.49382716049383 -26.666666666666664Q27.871604938271606 -26.153086419753087 27.8320987654321 -25.204938271604938Q27.753086419753085 -23.130864197530865 27.723456790123457 -20.720987654320986Q27.693827160493825 -18.31111111111111 27.693827160493825 -15.802469135802468Q27.693827160493825 -13.293827160493827 27.723456790123457 -10.893827160493828Q27.753086419753085 -8.493827160493828 27.8320987654321 -6.439506172839506Q27.871604938271606 -5.4716049382716045 28.49382716049383 -4.948148148148148Q29.11604938271605 -4.424691358024691 30.241975308641976 -4.424691358024691Q31.407407407407405 -4.424691358024691 32.03950617283951 -4.948148148148148Q32.67160493827161 -5.4716049382716045 32.691358024691354 -6.439506172839506Q32.71111111111111 -7.150617283950617 32.720987654320986 -8.148148148148149Q32.73086419753086 -9.14567901234568 32.720987654320986 -10.14320987654321Q32.71111111111111 -11.14074074074074 32.691358024691354 -11.851851851851851H38.617283950617285Q38.65679012345679 -10.903703703703703 38.65679012345679 -9.698765432098766Q38.65679012345679 -8.493827160493828 38.617283950617285 -7.545679012345679Q38.498765432098764 -3.2790123456790123 36.553086419753086 -1.4419753086419753Q34.60740740740741 0.3950617283950617 30.241975308641976 0.3950617283950617ZM47.6246913580247 0.3950617283950617Q43.1604938271605 0.3950617283950617 41.27407407407408 -1.4419753086419753Q39.38765432098766 -3.2790123456790123 39.28888888888889 -7.545679012345679Q39.269135802469144 -9.185185185185185 39.24938271604939 -11.33827160493827Q39.229629629629635 -13.491358024691358 39.229629629629635 -15.812345679012346Q39.229629629629635 -18.133333333333333 39.24938271604939 -20.296296296296298Q39.269135802469144 -22.45925925925926 39.28888888888889 -24.13827160493827Q39.348148148148155 -27.753086419753085 41.31358024691359 -29.876543209876544Q43.27901234567902 -32.0 47.6246913580247 -32.0Q51.891358024691364 -32.0 53.80740740740741 -30.17283950617284Q55.723456790123464 -28.345679012345677 55.84197530864198 -24.098765432098766Q55.86172839506173 -23.446913580246914 55.86172839506173 -22.68641975308642Q55.86172839506173 -21.925925925925924 55.84197530864198 -21.16543209876543Q55.82222222222222 -20.404938271604937 55.802469135802475 -19.753086419753085H49.87654320987655Q49.8962962962963 -20.48395061728395 49.916049382716054 -21.48148148148148Q49.93580246913581 -22.479012345679013 49.93580246913581 -23.476543209876546Q49.93580246913581 -24.474074074074075 49.916049382716054 -25.204938271604938Q49.8962962962963 -26.153086419753087 49.293827160493834 -26.666666666666664Q48.69135802469137 -27.180246913580245 47.6246913580247 -27.180246913580245Q46.49876543209877 -27.180246913580245 45.876543209876544 -26.666666666666664Q45.254320987654324 -26.153086419753087 45.21481481481482 -25.204938271604938Q45.13580246913581 -23.130864197530865 45.10617283950618 -20.720987654320986Q45.07654320987655 -18.31111111111111 45.07654320987655 -15.802469135802468Q45.07654320987655 -13.293827160493827 45.10617283950618 -10.893827160493828Q45.13580246913581 -8.493827160493828 45.21481481481482 -6.439506172839506Q45.254320987654324 -5.4716049382716045 45.876543209876544 -4.948148148148148Q46.49876543209877 -4.424691358024691 47.6246913580247 -4.424691358024691Q48.79012345679013 -4.424691358024691 49.42222222222223 -4.948148148148148Q50.05432098765433 -5.4716049382716045 50.074074074074076 -6.439506172839506Q50.09382716049383 -7.150617283950617 50.10370370370371 -8.148148148148149Q50.113580246913585 -9.14567901234568 50.10370370370371 -10.14320987654321Q50.09382716049383 -11.14074074074074 50.074074074074076 -11.851851851851851H56.00000000000001Q56.03950617283951 -10.903703703703703 56.03950617283951 -9.698765432098766Q56.03950617283951 -8.493827160493828 56.00000000000001 -7.545679012345679Q55.88148148148149 -3.2790123456790123 53.93580246913581 -1.4419753086419753Q51.99012345679013 0.3950617283950617 47.6246913580247 0.3950617283950617ZM59.180246913580255 0.0 63.56543209876544 -31.604938271604937H72.8888888888889L77.27407407407408 0.0H71.19012345679013L70.51851851851852 -6.59753086419753H65.93580246913581L65.26419753086421 0.0ZM66.4888888888889 -11.812345679012346H69.96543209876543L69.25432098765432 -18.80493827160494L68.78024691358026 -26.39012345679012H67.67407407407408L67.2 -18.80493827160494ZM80.82962962962964 0.0V-31.604938271604937H89.40246913580246L91.77283950617284 -21.530864197530864L93.94567901234568 -5.214814814814814H94.97283950617285L93.86666666666666 -18.05432098765432L93.39259259259259 -31.604938271604937H99.12098765432098V0.0H90.11358024691359L87.7432098765432 -10.350617283950617L86.12345679012346 -26.42962962962963H85.01728395061728L86.04444444444444 -12.128395061728394L86.55802469135803 0.0ZM102.67654320987654 0.0 107.06172839506172 -31.604938271604937H116.38518518518518L120.77037037037036 0.0H114.68641975308641L114.01481481481481 -6.59753086419753H109.4320987654321L108.76049382716049 0.0ZM109.98518518518519 -11.812345679012346H113.46172839506173L112.75061728395062 -18.80493827160494L112.27654320987654 -26.39012345679012H111.17037037037036L110.6962962962963 -18.80493827160494Z"/></symbol><symbol id="mk" viewBox="4 4 56 56"><path d="M32 6 L58 58 L45 58 L32 32 L19 58 L6 58 Z"/><circle cx="32" cy="49.97" r="5" style="fill:var(--ball,currentColor)"/></symbol></defs></svg>
+
+<!-- =========================== HEADER =========================== -->
+<header class="wrap">
+  <div class="top">
+    <div class="kicker" style="margin:0"><b>●</b> Brand board · v1 · 3 Dec 2026</div>
+    <div class="meta">Solana Perps &amp; Prediction Markets Hackathon<br>Supersedes working name “Matchday”</div>
+  </div>
+  <div class="hero-grid">
+    <div>
+      <span class="lockup" style="gap:28px;"><svg class="" style="height:92px;width:92px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;align-self:flex-end;padding-bottom:6.4px"><svg style="height:60.720000000000006px;width:221.5px;" aria-hidden="true"><use href="#wm"/></svg></span></span>
+      <div class="tagline">The house<br>is <span>open.</span></div>
+    </div>
+    <div>
+      <div class="kicker">Positioning</div>
+      <p class="pos">For football fans who bet on matchday, Accana is the <em>decentralised bookmaker</em> that suspends on every goal, settles every acca against a proof, and lets anyone own the house.</p>
+      <div class="attrs">
+        <div class="attr"><b>Provable</b><span>Every acca settles against a score proof. Show the receipt.</span></div>
+        <div class="attr"><b>Electric</b><span>Built for the 67th minute, phone in hand, match on the telly.</span></div>
+        <div class="attr"><b>Open</b><span>The fans are the house. No limits on winners, no closed book.</span></div>
+      </div>
+      <p class="assume"><b>Assumptions (flagged):</b> “Accana” = “acca” + a place-name ending, pronounced <i>ak-KAH-na</i>. Audience: UK/EU football fans aged 28–40 (“Matchday Marc”, PLAN §A2). Dark-first, because the product gets used on a second screen during evening kick-offs. Competitors’ visual turf: Bet365/Paddy Power green, Betfair yellow, Polymarket blue, Kalshi green, Solana purple-teal gradient, Jupiter lime.</p>
+    </div>
+  </div>
+</header>
+
+<!-- =========================== DIRECTIONS =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>01</b> Design directions</div>
+  <h2>Three routes, one pick</h2>
+  <p class="lede">Each route was tested against the positioning sentence. The winner has to make <i>live</i>, <i>provable</i> and <i>open</i> visible at a glance on a phone at 9pm.</p>
+  <div class="grid dirs" style="margin-top:32px">
+    <div class="dir rec">
+      <div class="prev" style="background:#0A0E13">
+        <div style="font:900 52px/.9 var(--display);text-transform:uppercase">Goal.<br><span style="color:var(--flare)">Suspended.</span></div>
+        <div class="sw"><i style="background:#FF5A1F"></i><i style="background:#FFD23F"></i><i style="background:#2BD687"></i><i style="background:#18212B"></i><i style="background:#F3EFE6"></i></div>
+      </div>
+      <div class="body">
+        <h3>A · Floodlight <span class="tag" style="background:var(--flare);color:var(--night)">Recommended</span></h3>
+        <p class="why"><b>Technical dark.</b> A night-time stadium: dark ground, chalk-white type, one flare-orange signal. State colours (yellow = suspended, green = verified) borrow from refereeing and do the UI’s work.</p>
+        <p class="why"><b>Why it wins:</b> it’s the only route where the product’s best moment, the on-chain suspension, can become the brand’s own signature. Orange is free in this market: no big bookie, prediction market or Solana brand owns it.</p>
+      </div>
+    </div>
+    <div class="dir">
+      <div class="prev" style="background:#EFE6D2;color:#1D1A16">
+        <div style="font:700 44px/.95 Georgia,serif;font-style:italic">The matchday<br><span style="color:#C8102E">programme</span></div>
+        <div class="sw"><i style="background:#C8102E"></i><i style="background:#1F4E3D"></i><i style="background:#1D1A16"></i><i style="background:#EFE6D2"></i></div>
+      </div>
+      <div class="body">
+        <h3>B · Programme</h3>
+        <p class="why"><b>Editorial warm.</b> Fanzine paper, ink, terrace red, a serif such as Fraunces. Very unlike crypto and full of nostalgia.</p>
+        <p class="why"><b>Why not:</b> it reads as lifestyle media rather than live and instant. Red is club-tribal (Liverpool, United, Arsenal) and in a betting UI it means “loss”.</p>
+      </div>
+    </div>
+    <div class="dir">
+      <div class="prev" style="background:#FFFFFF;color:#0B0B0B">
+        <div style="font:600 30px/1.1 ui-monospace,Menlo,monospace">proof://<br>CHE 2–1 LIV<br><span style="color:#2F5BFF">period=100 ✓</span></div>
+        <div class="sw"><i style="background:#2F5BFF"></i><i style="background:#0B0B0B"></i><i style="background:#8A8F98"></i><i style="background:#FFFFFF"></i></div>
+      </div>
+      <div class="body">
+        <h3>C · Ledger</h3>
+        <p class="why"><b>Geometric minimal.</b> White, mono type, one electric blue. Gets “provable” across perfectly.</p>
+        <p class="why"><b>Why not:</b> it’s cold and looks like every crypto dashboard. Blue is Polymarket’s colour. Fans don’t feel matchday in a block explorer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== LOGO =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>02</b> Logo</div>
+  <h2>The Live A</h2>
+  <p class="lede">An A without a crossbar, with a ball sitting in the goal mouth. The ball is the live light, and it changes colour with the market. Next to it, the wordmark tightens the two Cs so they read as legs chained together. No chain icon, no football icon.</p>
+
+  <div class="grid logo-main" style="margin-top:32px">
+    <div class="tile" style="background:var(--night);box-shadow:inset 0 0 0 1px var(--line);min-height:260px"><span class="lockup" style="gap:19px;"><svg class="" style="height:64px;width:64px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;align-self:flex-end;padding-bottom:4.5px"><svg style="height:42.24px;width:154.1px;" aria-hidden="true"><use href="#wm"/></svg></span></span><span class="cap">Primary · on Night</span></div>
+    <div class="tile" style="background:var(--chalk);color:var(--night)"><span class="lockup" style="gap:19px;"><svg class="" style="height:64px;width:64px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;align-self:flex-end;padding-bottom:4.5px"><svg style="height:42.24px;width:154.1px;" aria-hidden="true"><use href="#wm"/></svg></span></span><span class="cap">Inverted · on Chalk</span></div>
+    <div class="grid" style="gap:20px">
+      <div class="tile" style="background:var(--flare);color:var(--night);min-height:120px"><span class="lockup" style="gap:19px;"><svg class="" style="height:64px;width:64px;--ball:var(--chalk);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;align-self:flex-end;padding-bottom:4.5px"><svg style="height:42.24px;width:154.1px;" aria-hidden="true"><use href="#wm"/></svg></span></span><span class="cap">On Flare</span></div>
+      <div class="tile" style="background:#fff;color:#000;min-height:120px"><span class="lockup" style="gap:19px;"><svg class="" style="height:64px;width:64px;--ball:currentColor;" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;align-self:flex-end;padding-bottom:4.5px"><svg style="height:42.24px;width:154.1px;" aria-hidden="true"><use href="#wm"/></svg></span></span><span class="cap">One colour</span></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <div class="kicker" style="margin-bottom:20px">The mark has states: it moves with the market</div>
+    <div class="grid states">
+      <div class="state"><svg class="" style="height:72px;width:72px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><div><h4 style="color:var(--flare)">Live</h4><p class="note">Default. The ball is in play: markets are open and taking bets.</p></div></div>
+      <div class="state"><svg class="" style="height:72px;width:72px;--ball:var(--card);" aria-hidden="true"><use href="#mk"/></svg><div><h4 style="color:var(--card)">Suspended</h4><p class="note">A goal is in and the market has been pulled on-chain. Yellow card, play stopped.</p></div></div>
+      <div class="state"><svg class="" style="height:72px;width:72px;--ball:var(--proof);" aria-hidden="true"><use href="#mk"/></svg><div><h4 style="color:var(--proof)">Settled</h4><p class="note">Full time and proof verified. Used on receipts, share cards and the TxODDS badge.</p></div></div>
+    </div>
+  </div>
+
+  <div class="kicker" style="margin:48px 0 20px">Concepts explored</div>
+  <div class="grid concepts">
+    <div class="panel concept" style="box-shadow:inset 0 0 0 2px var(--flare)">
+      <div class="stage"><svg class="" style="height:80px;width:80px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg></div>
+      <h3>A · Live A <span class="tag" style="background:var(--flare);color:var(--night)">Chosen</span></h3>
+      <p class="why"><b>Idea:</b> the A of Accana doubles as a goal frame, with the ball as its live light. It’s a symbol that can carry the product’s signature moment: suspend, reopen, settle.</p>
+      <div class="test">
+        <div class="chip" style="background:var(--night);box-shadow:inset 0 0 0 1px var(--line)"><svg class="" style="height:24px;width:24px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg></div>
+        <div class="chip" style="background:var(--chalk);color:var(--night)"><svg class="" style="height:24px;width:24px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg></div>
+        <div class="chip" style="background:#fff;color:#000"><svg class="" style="height:24px;width:24px;--ball:currentColor;" aria-hidden="true"><use href="#mk"/></svg></div>
+        <div class="chip" style="background:var(--night);box-shadow:inset 0 0 0 1px var(--line)"><svg class="" style="height:16px;width:16px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg></div>
+        <span class="note">24px dark / light / mono · 16px ✓</span>
+      </div>
+    </div>
+    <div class="panel concept">
+      <div class="stage"><span class="slip"><svg style="height:30px;width:109.4px;" aria-hidden="true"><use href="#wm"/></svg></span></div>
+      <h3>B · The Slip</h3>
+      <p class="why"><b>Idea:</b> the wordmark on a bet-slip stub with a tear-off perforation (cash-out). Ownable on Flare and great on stickers and merch.</p>
+      <p class="why"><b>Held back:</b> a ticket is close to a betting cliché, and it turns into a blob at 24px. Kept as a secondary device for share cards and promos.</p>
+    </div>
+    <div class="panel concept">
+      <div class="stage"><svg style="height:52px;width:189.7px;" aria-hidden="true"><use href="#wm"/></svg></div>
+      <h3>C · Wordmark only</h3>
+      <p class="why"><b>Idea:</b> pure type in Big Shoulders 900. The CC pair is kerned −9% so the two letters hook like chained legs, and “ACCA” leads the name.</p>
+      <p class="why"><b>Held back:</b> strong, but it needs a symbol for the favicon, app icon and avatar. It ships as the lockup’s right half.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== COLOUR =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>03</b> Colour</div>
+  <h2>Six colours, six jobs</h2>
+  <p class="lede">One brand signal (Flare) plus a referee’s kit of states. Everything else is ground and chalk. Nothing here is decorative.</p>
+  <div class="grid colors" style="margin-top:32px">
+    <div class="color"><div class="chip" style="background:#FF5A1F;color:var(--night)"><b>Flare</b><code>#FF5A1F</code></div><div class="info"><strong>Primary · signal</strong>Logo ball, primary CTA (“Place bet”), live dot. Night text on it, never Chalk.</div></div>
+    <div class="color"><div class="chip" style="background:#FFD23F;color:var(--night)"><b>Card</b><code>#FFD23F</code></div><div class="info"><strong>Accent · suspended</strong>Reserved for one job: the market is paused. Yellow card means play has stopped.</div></div>
+    <div class="color"><div class="chip" style="background:#2BD687;color:var(--night)"><b>Proof</b><code>#2BD687</code></div><div class="info"><strong>Secondary · verified</strong>Won legs, settled bets, the TxODDS-verified badge, pool profit.</div></div>
+    <div class="color"><div class="chip" style="background:#18212B;box-shadow:inset 0 0 0 1px var(--line)"><b>Stand</b><code>#18212B</code></div><div class="info"><strong>Secondary · surface</strong>Raised layers: match cards, bet slip, panels and sheets on Night.</div></div>
+    <div class="color"><div class="chip" style="background:#0A0E13;box-shadow:inset 0 0 0 1px var(--line)"><b>Night</b><code>#0A0E13</code></div><div class="info"><strong>Neutral · ground</strong>App background, and text on Flare, Card, Proof and Chalk.</div></div>
+    <div class="color"><div class="chip" style="background:#F3EFE6;color:var(--night)"><b>Chalk</b><code>#F3EFE6</code></div><div class="info"><strong>Neutral · ink</strong>Text on dark, light-mode ground. Warm like pitch lines, not clinical white. Secondary text = Chalk at 64%.</div></div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <div class="kicker" style="margin-bottom:8px">Contrast, calculated (WCAG 2.x relative luminance)</div>
+    <table class="tnum">
+      <tr><th>Pair</th><th>Ratio</th><th>Body 4.5:1</th><th>Large 3:1</th><th>Use</th></tr>
+      <tr><td><span class="pair" style="background:#0A0E13;color:#F3EFE6;box-shadow:inset 0 0 0 1px var(--line)">Aa</span>Chalk on Night</td><td>16.86:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>All body text</td></tr>
+      <tr><td><span class="pair" style="background:#18212B;color:#F3EFE6">Aa</span>Chalk on Stand</td><td>14.17:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>Text in cards and the slip</td></tr>
+      <tr><td><span class="pair" style="background:#0A0E13;color:#9F9E9A;box-shadow:inset 0 0 0 1px var(--line)">Aa</span>Chalk 64% on Night / Stand</td><td>7.22 / 6.57:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>Secondary text, meta</td></tr>
+      <tr><td><span class="pair" style="background:#FF5A1F;color:#0A0E13">Aa</span>Night on Flare</td><td>6.21:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>Primary buttons</td></tr>
+      <tr><td><span class="pair" style="background:#0A0E13;color:#FF5A1F;box-shadow:inset 0 0 0 1px var(--line)">Aa</span>Flare on Night / Stand</td><td>6.21 / 5.22:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>LIVE labels, links</td></tr>
+      <tr><td><span class="pair" style="background:#FFD23F;color:#0A0E13">Aa</span>Night on Card</td><td>13.40:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>SUSPENDED banner</td></tr>
+      <tr><td><span class="pair" style="background:#2BD687;color:#0A0E13">Aa</span>Night on Proof / Proof on Night</td><td>10.20:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>Ticks, verified badge</td></tr>
+      <tr><td><span class="pair" style="background:#F3EFE6;color:#0A0E13">Aa</span>Night on Chalk</td><td>16.86:1</td><td class="pass">Pass</td><td class="pass">Pass</td><td>Light mode, print</td></tr>
+      <tr><td><span class="pair" style="background:#FF5A1F;color:#F3EFE6">Aa</span>Chalk on Flare · Flare on Chalk</td><td>2.72:1</td><td class="fail">Fail</td><td class="fail">Fail</td><td><b>Banned for text.</b> On light grounds Flare is graphic only (the logo ball, dots)</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- =========================== TYPE =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>04</b> Typography</div>
+  <h2>Scoreboard + ledger</h2>
+  <div class="grid type" style="margin-top:32px">
+    <div class="panel">
+      <div class="specimen-d">2–1 <span style="color:var(--flare)">67’</span></div>
+      <h3 style="font:800 31px/1 var(--display);text-transform:uppercase;margin-top:18px">Big Shoulders Display</h3>
+      <p class="note" style="margin-top:6px">Headlines, scores, the wordmark · 700/800/900 · SIL Open Font License 1.1 (Google Fonts)<br>Fallback: <code>'Arial Narrow', 'Roboto Condensed', Impact, sans-serif</code></p>
+      <p class="why"><b>Why:</b> a condensed face drawn from Chicago’s stadium and industrial signage. It packs scores and team names into narrow phone columns and feels like a scoreboard, not a bank.</p>
+    </div>
+    <div class="panel">
+      <div class="specimen-t tnum">9.80× <span style="color:var(--proof)">✓</span></div>
+      <h3 style="font:800 31px/1 var(--display);text-transform:uppercase;margin-top:18px">IBM Plex Sans</h3>
+      <p class="note" style="margin-top:6px">UI, body text, odds, hashes · 400/500/600/700 · SIL Open Font License 1.1 (Google Fonts)<br>Fallback: <code>-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif</code></p>
+      <p class="why"><b>Why:</b> engineered and neutral, with true tabular figures, so odds, stakes and share prices line up and don’t jitter when they tick. That’s the “provable” half of the pairing.</p>
+      <div class="odds-demo"><div>2.40</div><div>1.62</div><div>11.00</div><div style="color:var(--proof)">+4.18%</div></div>
+    </div>
+  </div>
+  <div class="panel scale" style="margin-top:20px">
+    <div class="kicker" style="margin-bottom:6px">Scale · base 16px · ratio 1.25 (major third)</div>
+    <div><code>61 · display-xl</code><span style="font:900 61px/1 var(--display);text-transform:uppercase">Every goal stops it</span></div>
+    <div><code>49 · display-l</code><span style="font:800 49px/1 var(--display);text-transform:uppercase">Chelsea 1–1 Liverpool</span></div>
+    <div><code>39 · display-m</code><span style="font:800 39px/1 var(--display);text-transform:uppercase">Saturday acca</span></div>
+    <div><code>31 · heading</code><span style="font:800 31px/1 var(--display);text-transform:uppercase">Own a share of the house</span></div>
+    <div><code>25 · title</code><span style="font:600 25px/1.2 var(--text)">Goal 70–80’? Yes 2.40</span></div>
+    <div><code>20 · lead</code><span style="font:400 20px/1.4 var(--text)">Odds locked at placement, settled against a proof.</span></div>
+    <div><code>16 · body</code><span style="font:400 16px/1.5 var(--text)">Your stake is held by the program until full time, then paid out automatically.</span></div>
+    <div><code>13 · caption</code><span style="font:500 12.8px/1.4 var(--text);color:var(--chalk-2)">TxODDS proof 4Fq…9xK · period 100 · verified 21:58 CET</span></div>
+  </div>
+</section>
+
+<!-- =========================== MOCKUPS =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>05</b> Mockups</div>
+  <h2>In the wild</h2>
+  <p class="lede" style="margin-bottom:32px">Website hero with the live app at the moment that matters, plus business card and social profiles. Every element uses only the six colours and two families above.</p>
+
+  <div class="site">
+    <div class="bar"><i></i><i></i><i></i><span>accana.app · placeholder domain</span></div>
+    <nav>
+      <span class="lockup" style="gap:9px"><svg class="" style="height:26px;width:26px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;padding-bottom:2px"><svg style="height:18px;width:65.7px;" aria-hidden="true"><use href="#wm"/></svg></span></span>
+      <div class="links"><b>Live</b><span>Accas</span><span>Be the house</span><span>Proofs</span></div>
+      <span class="btn btn-p" style="padding:11px 16px;font-size:14px">Open app</span>
+    </nav>
+    <div class="hero">
+      <div class="stripes"></div>
+      <div style="position:relative;z-index:1">
+        <span class="tag" style="background:rgba(255,90,31,.14);color:var(--flare);margin-bottom:22px"><span class="live" style="font-size:11px">LIVE</span>&nbsp;3 matches in play</span>
+        <h1 style="margin-top:18px">Every goal<br><span>stops the market.</span></h1>
+        <p class="sub">Accana is the decentralised bookmaker on Solana. Markets suspend on-chain the instant a goal goes in. Accas settle against a score proof. And anyone can own a share of the house.</p>
+        <div style="display:flex;gap:12px"><span class="btn btn-p">Bet the live match →</span><span class="btn btn-g">Be the house</span></div>
+        <div class="proofrow tnum">
+          <div><b>1.5s</b>to your first bet</div>
+          <div><b>&lt;10min</b>payout after full time</div>
+          <div><b>80%</b>of house profit to the pool</div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="screen">
+          <div class="ph-top"><span class="lockup" style="gap:6px"><svg class="" style="height:20px;width:20px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;padding-bottom:1px"><svg style="height:13px;width:47.4px;" aria-hidden="true"><use href="#wm"/></svg></span></span><span class="bal">142.50 mUSDC</span></div>
+          <div class="match">
+            <div style="display:flex;justify-content:space-between"><span class="live">LIVE 67’</span><span class="note">Premier League</span></div>
+            <div class="score"><span class="t">Chelsea</span><span class="n">1–1</span><span class="t">Liverpool</span></div>
+          </div>
+          <div class="susp"><div class="ico"><i></i><i></i></div><div><b>Suspended</b><span>Goal · Liverpool 66’ · reopens at the new price</span></div></div>
+          <div class="mkt">
+            <div class="q">Goal 70–80’? <span>window 4</span></div>
+            <div class="sel"><div>Yes <b>2.40</b></div><div>No <b>1.62</b></div></div>
+          </div>
+          <div class="acca">
+            <div class="h"><span>Saturday acca · 4 legs</span><span class="vbadge">✓ TxODDS-verified</span></div>
+            <div class="leg"><span class="d ok">✓</span>Arsenal to win<em>1.55</em></div>
+            <div class="leg"><span class="d ok">✓</span>Spurs v Villa · over 2.5<em>1.80</em></div>
+            <div class="leg"><span class="d lv"></span>Chelsea v Liverpool · BTTS<em>1.70</em></div>
+            <div class="leg"><span class="d pd"></span>Newcastle to win<em>2.06</em></div>
+          </div>
+          <div class="ph-cta"><span>Odds locked</span><b>9.80×</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid mock2">
+    <div class="panel">
+      <div class="kicker" style="margin-bottom:20px">Business card · 85 × 55 mm</div>
+      <div class="bcards">
+        <div class="bcard front">
+          <span class="lockup" style="gap:14px"><svg class="" style="height:54px;width:54px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;padding-bottom:4px"><svg style="height:26px;width:94.8px;" aria-hidden="true"><use href="#wm"/></svg></span></span>
+          <div style="font:900 31px/.9 var(--display);text-transform:uppercase">The house<br>is <span style="color:var(--flare)">open.</span></div>
+          <div class="flarebar"></div>
+        </div>
+        <div class="bcard back">
+          <div><div class="nm">Your Name</div><div class="rl">Founder</div></div>
+          <div class="ct">hello@accana.app<br>accana.app · @accana<br><span style="opacity:.6">Placeholder contact details</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="kicker" style="margin-bottom:20px">Social · avatar + X header</div>
+      <div class="social">
+        <div class="avatar" style="background:var(--flare);color:var(--night)"><svg class="" style="height:96px;width:96px;--ball:var(--chalk);" aria-hidden="true"><use href="#mk"/></svg></div>
+        <div class="avatar" style="background:var(--night);box-shadow:inset 0 0 0 1px var(--line)"><svg class="" style="height:96px;width:96px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg></div>
+      </div>
+      <div class="xhead" style="margin:20px auto 0">
+        <div class="stripes" style="right:-200px;top:-200px;width:400px;height:500px"></div>
+        <h5 style="position:relative">Back it. Prove it.<br><span>Own the house.</span></h5>
+        <span class="lockup" style="gap:8px;position:relative;align-self:flex-end"><svg class="" style="height:34px;width:34px;--ball:var(--flare);" aria-hidden="true"><use href="#mk"/></svg><span style="display:inline-flex;padding-bottom:2px"><svg style="height:22px;width:80.2px;" aria-hidden="true"><use href="#wm"/></svg></span></span>
+      </div>
+      <div class="xprof" style="max-width:560px;margin:16px auto 0">
+        <div class="avatar" style="background:var(--flare);color:var(--night)"><svg style="height:44px;width:44px;--ball:var(--chalk)"><use href="#mk"/></svg></div>
+        <div><b>Accana</b><span>@accana · The decentralised bookmaker. Live on Solana.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== DONTS =========================== -->
+<section class="wrap">
+  <div class="kicker"><b>06</b> Don’ts</div>
+  <h2>Three hard rules (+1)</h2>
+  <div class="grid donts" style="margin-top:32px">
+    <div class="dont"><div class="stage" style="background:var(--flare)"><span style="font:700 20px/1 var(--text);color:var(--chalk)">Place bet</span></div><h4>No Chalk on Flare</h4><p class="note">2.72:1 fails WCAG. Flare buttons always get Night text (6.21:1).</p></div>
+    <div class="dont"><div class="stage" style="background:var(--night)"><span style="font:900 26px/1 var(--display);color:var(--card);text-transform:uppercase">Boosted odds!</span></div><h4>Card yellow means suspended</h4><p class="note">Never use it for promos, highlights or warnings. If yellow appears, betting has stopped.</p></div>
+    <div class="dont"><div class="stage" style="background:linear-gradient(135deg,#9945FF,#14F195)"><span style="font:900 26px/1 var(--display);color:#fff;text-transform:uppercase">Accana</span></div><h4>No crypto gradients</h4><p class="note">No Solana purple-teal, no neon, no gold coins, flames or crowns. We are a bookmaker, not a token.</p></div>
+    <div class="dont"><div class="stage" style="background:var(--night)"><svg style="height:64px;width:64px;--ball:var(--flare);transform:scaleX(1.4) rotate(-8deg);filter:drop-shadow(0 0 10px var(--flare))"><use href="#mk"/></svg></div><h4>Don’t distort the mark</h4><p class="note">No stretching, rotating, glows or outlines. Clear space on every side = the ball’s diameter × 2.</p></div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <span>Accana brand board v1 · fonts: Big Shoulders Display &amp; IBM Plex Sans (SIL OFL 1.1) · logo files in <code>brand/logo/</code> · tokens in <code>brand/tokens.css</code></span>
+  <span>Concept stage. Trademark and domain checks pending.</span>
+</footer>
+</body>
+</html>

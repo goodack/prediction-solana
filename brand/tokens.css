@@ -1,0 +1,39 @@
+/* Accana design tokens v1 (3 Dec 2026). Source of truth: brand/BRAND.md */
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Colour: six colours, six jobs */
+  --acc-flare: #FF5A1F;   /* primary: logo ball, primary CTA, live dot. Text on it = night */
+  --acc-card:  #FFD23F;   /* accent: SUSPENDED state only */
+  --acc-proof: #2BD687;   /* secondary: verified / won / settled / pool profit */
+  --acc-stand: #18212B;   /* secondary: raised surfaces on night */
+  --acc-night: #0A0E13;   /* neutral: app ground; text on flare/card/proof/chalk */
+  --acc-chalk: #F3EFE6;   /* neutral: text on dark; light-mode ground */
+
+  --acc-text:        var(--acc-chalk);
+  --acc-text-muted:  rgba(243, 239, 230, .64); /* 7.22:1 on night, 6.57:1 on stand */
+  --acc-line:        rgba(243, 239, 230, .12);
+  --acc-on-signal:   var(--acc-night);         /* text on flare / card / proof */
+
+  /* Type */
+  --acc-font-display: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
+  --acc-font-text:    'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Scale: base 16, ratio 1.25 */
+  --acc-fs-caption: 0.8rem;     /* 12.8 */
+  --acc-fs-body:    1rem;       /* 16 */
+  --acc-fs-lead:    1.25rem;    /* 20 */
+  --acc-fs-title:   1.5625rem;  /* 25 */
+  --acc-fs-h:       1.953rem;   /* 31 */
+  --acc-fs-dm:      2.441rem;   /* 39 */
+  --acc-fs-dl:      3.052rem;   /* 49 */
+  --acc-fs-dxl:     3.815rem;   /* 61 */
+
+  --acc-radius-s: 10px;
+  --acc-radius-m: 14px;
+  --acc-radius-l: 18px;
+}
+
+/* Odds, stakes, share prices: always tabular so they don't jitter on tick */
+.acc-num { font-family: var(--acc-font-text); font-variant-numeric: tabular-nums; }
+.acc-display { font-family: var(--acc-font-display); font-weight: 800; text-transform: uppercase; line-height: .95; }
