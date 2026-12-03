@@ -1,0 +1,51 @@
+rpc=https://api.devnet.solana.com pm-AMM Market accounts (dataSize=443 + discriminator): 3023
+resolved=2262 raw-vs-IDL mismatches=0
+[
+ {
+  "market": "1a5271tnEsfPZpnDzZNH8yo5e6SPc6cwZX46cZ3TU3t",
+  "owner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "authority": "58pFWjLGDDxUv3NHqeD433v4XsLzLf2h32FYbnvPMZdH",
+  "end_ts": 1791016683,
+  "resolved": true,
+  "winning_side": 1,
+  "name": "Will ETH be above $1,000 at 2026-10-03 08:42 UTC?"
+ },
+ {
+  "market": "12Qe8Y8cebNSvTZtdP1hvWZsVD24DK2XKHcoA7rCRq8Q",
+  "owner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "authority": "25Pq6ii9jop8ADZDcrmgbKPNY4SmNn7AsuvaGFfMog7k",
+  "end_ts": 1795026235,
+  "resolved": true,
+  "winning_side": 2,
+  "name": "$JALU above $331K at 18:23 UTC?"
+ },
+ {
+  "market": "131kv6wH4djnKSgVBpsELbW1hhJJ3QFqaLm2FCP3eMpC",
+  "owner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "authority": "EsUMoEMeByfPWXAfUtrPq5WfZNcX1sKcy1SGwB1ifsaK",
+  "end_ts": 1790668393,
+  "resolved": true,
+  "winning_side": 2,
+  "name": "Will the release notes be published?"
+ }
+]
+[
+ {
+  "market": "1VnYtiatnfq97m5MmmZKeKdER9tqB12mtnTtA8HYsUU",
+  "owner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "authority": "AdCJpAaqNjydznfZHbH1vYemQghodvtQk8wW71dk1Evd",
+  "end_ts": 1796193358,
+  "resolved": false,
+  "winning_side": 0,
+  "name": "SOL up or down? 5m round"
+ },
+ {
+  "market": "1cV3BwchMbUg65hRRLTEviAWFRzARz5G4CEAwfiX6a9",
+  "owner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "authority": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3",
+  "end_ts": 1796418000,
+  "resolved": false,
+  "winning_side": 0,
+  "name": "MSFTx above $500 at Dec 4 21:00 UTC?"
+ }
+]

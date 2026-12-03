@@ -1,0 +1,30 @@
+bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
+11:27:15 RPC http://127.0.0.1:18899
+11:27:15 acca_vault program Hkbng3DpNq2rMUpK8ep4SBLVZv6PQuxr1Uyj9vL7qTPU  pm-AMM GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y
+11:27:15 deployer NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR user G4C3TVEDahKHdi4WBqU14hudYAsYEasWyPvPBmB1nbCb quoter CPJ8nPF5mWvsRGUzSNCcrzkdsLy4BJR6EmdG8KV6vEya
+11:27:16 pm-AMM market "Acca spike: Home scores next?" 46fux8NawpJP97FSfCiHxERQMBsvmBdTLhHcDnK3YX2g end_ts=1796211138  https://explorer.solana.com/tx/vhArcteHeGetWq2QpFpVJhtVwB5zoZp6xMVgL96BQf3HzYGgiZ15ydSubaRXCmQeLNDvCwKRMY441oCo2mNXgu4?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:16 pm-AMM market "Acca spike: Goal before HT?" 95VX69SPViNjxeDFcvSxjPBdYTQ48H8NBhvHj2xV5QUB end_ts=1796211138  https://explorer.solana.com/tx/4sfavbFd24uyFo2vsurJNs1fJTHXPssEj5oeU5NhAGya1m1WMrZfyCT9baA8W7Y252y2Gk5Aj843Zpsw4uWTWwtP?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:17 initialize_house AWFkogKgsWH5WJXu1wkF41XWZjRL5e1Bz5sWFbQNntHA vault HcR1oZF8zK4UsqWb6e6uTT11t1dcR79Pxae85hXgYTjF  https://explorer.solana.com/tx/5vHV4QTfpwrrrd7a3ciSAjCNCTosPuCWnjdwJFV2yW8PvTFGBJSJF1QuzTp5aMk5PufyhWahgrANjHmW8muw7QLi?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:17 fund_house +300 mUSDC  https://explorer.solana.com/tx/5BMBpyo3iXN1Yhado8vH6xCjvaodf5quTTHq2j1rg1NApCnT8hMeDVmFfqrZEMrFZe5nKds1tMuAnhVLS5ieSLqb?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:17 house vault=300 mUSDC liability=0 user=1000 mUSDC
+11:27:17   OK (rejected as expected) wrong quoter co-signer -> BadQuoter
+11:27:17   OK (rejected as expected) leg = market from another authority -> UntrustedMarket
+11:27:17   OK (rejected as expected) leg = non-pm-AMM account -> NotPmAmmMarket
+11:27:17   OK (rejected as expected) duplicate leg -> DuplicateLeg
+11:27:17   OK (rejected as expected) payout > max_payout -> ExposureExceeded
+11:27:17   OK (rejected as expected) stale quote -> QuoteExpired
+11:27:18 place_acca #1 (A=YES, B=NO, 50 @ 3.5x)  https://explorer.solana.com/tx/5PGAydteojD6zNCpvhJugZxNtsqkMfdGJKrM55Rz8nhbS2uwRnxaDp4XKvx4sn78ApmLiE4v5ZT2k2MW178figXH?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:18 place_acca #2 (A=YES, B=YES, 20 @ 4x)  https://explorer.solana.com/tx/3D2wops2tbpNFoo8tVyjkZzkSiCAuLhjBoEJ8aESFfbeErHY8jjsR4Yj4H6vUo3qWh5kGSMWKbpxrBXFtAH79DP2?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+11:27:18 house vault=370 liability=255 open=2 user=930
+11:27:18 headroom 115 mUSDC
+11:27:18   OK (rejected as expected) settle before any leg resolved -> NotSettleable
+11:27:18 waiting 304s for markets to expire...
+12:36:43 resolve A=YES  https://explorer.solana.com/tx/33JbJJ2CwVUG375Qf99NGWt4pEuQXj9q3xRhBzoLE1LuzJGuWrNXdZh4xD1xdSY1fBxFDDhDaBzzo89YvVR9rd6k?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+12:36:44 resolve B=NO   https://explorer.solana.com/tx/4NLyFpYNwzEgwc6vz6fUJenRRZJkzvccSK2Sj8eKtppQCT49URVbsbR9ef5yC6zsZcRBYrCf6MegcGfFEMuHEDnS?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+12:36:44 settle_acca #1  https://explorer.solana.com/tx/s8rY6wjzBB7pkmKsEDjm3gt88Hqu9WqcW7JuMZZMikqQf9Kxeekj8qmsgJ9KgdxLxhJK2WToHBGMh5LHuycbf1r?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+12:36:45 settle_acca #2  https://explorer.solana.com/tx/3rEPQqFT69XzT4aEXJVug5fnGjF669wCJMkLktp4mzsQpgqntMSWDfXXspGtZd1EbqeDrAmrrz6YAuQQj1diwQFY?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+12:36:45   OK (rejected as expected) double settle -> AlreadySettled
+12:36:45 ticket #1 status=1 (1=Won)  ticket #2 status=2 (2=Lost)
+12:36:45 user mUSDC 930 -> 1105 (+175, expected +175)
+12:36:45 house vault=195 liability=0 open=0
+12:36:45 E2E PASS

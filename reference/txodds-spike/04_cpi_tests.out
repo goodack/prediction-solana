@@ -1,0 +1,74 @@
+
+### T1 top-level validate_stat_v4, Ed25519 by (patched) backend key
+err: {"InstructionError":[2,{"Custom":6022}]}
+returnData: none
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [1]
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/instructions/merkle/validate_stat_v4.rs:159. Error Code: InvalidFixtureSubTreeProof. Error Number: 6022. Error Message: Invalid sub-tree proof for fixture.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x1786
+
+### T2 CPI via probe (PDA user), Ed25519 by backend key immediately before probe ix
+err: {"InstructionError":[2,{"Custom":6022}]}
+returnData: none
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM invoke [1]
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [2]
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/instructions/merkle/validate_stat_v4.rs:159. Error Code: InvalidFixtureSubTreeProof. Error Number: 6022. Error Message: Invalid sub-tree proof for fixture.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x1786
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x1786
+
+### T3 CPI via probe, SAME fixture_ticket again (validations_remaining was 1)
+err: {"InstructionError":[2,{"Custom":6022}]}
+returnData: none
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM invoke [1]
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [2]
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/instructions/merkle/validate_stat_v4.rs:159. Error Code: InvalidFixtureSubTreeProof. Error Number: 6022. Error Message: Invalid sub-tree proof for fixture.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x1786
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x1786
+
+### T4 CPI via probe, Ed25519 signed by an imposter key
+err: {"InstructionError":[2,{"Custom":6083}]}
+returnData: none
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM invoke [1]
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [2]
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:540. Error Code: InvalidOracleSignature. Error Number: 6083. Error Message: Invalid oracle signature.
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17c3
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17c3
+
+### T5 CPI via probe, no Ed25519 instruction
+err: {"InstructionError":[1,{"Custom":6081}]}
+returnData: none
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM invoke [1]
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [2]
+  Program log: Instruction: ValidateStatV4
+  Program log: AnchorError thrown in programs/txoracle/src/utils.rs:518. Error Code: InvalidSignatureProgram. Error Number: 6081. Error Message: Invalid signature program.
+  Program log: Left:
+  Program log: ComputeBudget111111111111111111111111111111
+  Program log: Right:
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x17c1
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x17c1
+
+### T6 CPI validate_fixture_for_tree with PDA payer (root account absent on localnet)
+err: {"InstructionError":[1,{"Custom":2004}]}
+returnData: none
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM invoke [1]
+  Program log: probe: CPI into 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J as PDA 8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J invoke [2]
+  Program log: Instruction: ValidateFixtureForTree
+  Program 11111111111111111111111111111111 invoke [3]
+  Program 11111111111111111111111111111111 success
+  Program log: AnchorError caused by account: daily_merkle_roots. Error Code: ConstraintOwner. Error Number: 2004. Error Message: An owner constraint was violated.
+  Program log: Left:
+  Program log: 11111111111111111111111111111111
+  Program log: Right:
+  Program log: 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J
+  Program 6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J failed: custom program error: 0x7d4
+  Program Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM failed: custom program error: 0x7d4
+
+fixture_ticket_pda after tests: {"owner":"8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4","fixture_id":17952170,"validations_remaining":1}

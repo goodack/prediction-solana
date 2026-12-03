@@ -1,0 +1,19 @@
+{"note":"race started","t":"2026-12-02T21:22:02.770Z"}
+{"src":"espn","league":"eng.1","id":"401879222","home":"Chelsea","away":"Crystal Palace","from":"0-1","to":"1-1","clock":"90'+6'","goals":[{"clock":"49'","team":"384"}],"t":"2026-12-02T21:22:26.759Z"}
+{"src":"polymarket","league":"epl","id":90114193,"home":"Chelsea FC","away":"Crystal Palace FC","from":"0-1","to":"1-1","period":"2H","status":"InProgress","t":"2026-12-02T21:23:01.518Z"}
+{"src":"espn","league":"eng.1","id":"401879222","home":"Chelsea","away":"Crystal Palace","from":"1-1","to":"2-1","clock":"90'+7'","goals":[{"clock":"49'","team":"384"},{"clock":"90'+4'","team":"363"}],"t":"2026-12-02T21:24:08.789Z"}
+{"src":"polymarket","league":"epl","id":90114193,"home":"Chelsea FC","away":"Crystal Palace FC","from":"1-1","to":"2-1","period":"2H","status":"InProgress","t":"2026-12-02T21:24:26.637Z"}
+{"src":"espn","league":"eng.1","id":"401879219","home":"Liverpool","away":"Sunderland","from":"1-1","to":"2-1","clock":"90'+6'","goals":[{"clock":"9'","team":"364"},{"clock":"33'","team":"366"},{"clock":"90'+5'","team":"364"}],"t":"2026-12-02T21:24:56.810Z"}
+{"src":"polymarket","league":"epl","id":90114190,"home":"Liverpool FC","away":"Sunderland AFC","from":"1-1","to":"2-1","period":"2H","status":"InProgress","t":"2026-12-02T21:26:06.602Z"}
+{"src":"espn","league":"eng.1","id":"401878751","home":"Aston Villa","away":"Everton","from":"0-1","to":"1-1","clock":"61'","goals":[{"clock":"7'","team":"368"},{"clock":"60'","team":"362"}],"t":"2026-12-02T21:35:21.125Z"}
+{"src":"polymarket","league":"epl","id":90114189,"home":"Aston Villa FC","away":"Everton FC","from":"0-1","to":"1-1","period":"2H","status":"InProgress","t":"2026-12-02T21:35:36.987Z"}
+{"src":"espn","league":"esp.1","id":"401882700","home":"Barcelona","away":"Atlético Madrid","from":"1-0","to":"2-0","clock":"51'","goals":[{"clock":"27'","team":"83"},{"clock":"51'","team":"83"}],"t":"2026-12-02T21:42:15.387Z"}
+{"src":"polymarket","league":"lal","id":90117341,"home":"FC Barcelona","away":"Club Atlético de Madrid","from":"1-0","to":"2-0","period":"2H","status":"InProgress","t":"2026-12-02T21:42:32.222Z"}
+{"src":"espn","league":"eng.1","id":"401878751","home":"Aston Villa","away":"Everton","from":"1-1","to":"2-1","clock":"76'","goals":[{"clock":"7'","team":"368"},{"clock":"60'","team":"362"}],"t":"2026-12-02T21:50:24.573Z"}
+{"src":"polymarket","league":"epl","id":90114189,"home":"Aston Villa FC","away":"Everton FC","from":"1-1","to":"2-1","period":"2H","status":"InProgress","t":"2026-12-02T21:50:42.321Z"}
+{"src":"espn","league":"eng.1","id":"401879217","home":"Newcastle United","away":"Manchester United","from":"1-0","to":"2-0","clock":"86'","goals":[{"clock":"30'","team":"361"},{"clock":"85'","team":"361"}],"t":"2026-12-02T21:57:54.855Z"}
+{"src":"polymarket","league":"epl","id":90114192,"home":"Newcastle United FC","away":"Manchester United FC","from":"1-0","to":"2-0","period":"2H","status":"InProgress","t":"2026-12-02T21:59:02.335Z"}
+{"src":"espn","league":"eng.1","id":"401879217","home":"Newcastle United","away":"Manchester United","from":"2-0","to":"2-1","clock":"88'","goals":[{"clock":"30'","team":"361"},{"clock":"85'","team":"361"}],"t":"2026-12-02T22:00:27.938Z"}
+{"src":"polymarket","league":"epl","id":90114192,"home":"Newcastle United FC","away":"Manchester United FC","from":"2-0","to":"2-1","period":"2H","status":"InProgress","t":"2026-12-02T22:00:37.419Z"}
+{"src":"espn","league":"eng.1","id":"401878750","home":"Brentford","away":"Arsenal","from":"0-1","to":"1-1","clock":"90'","goals":[{"clock":"29'","team":"359"},{"clock":"88'","team":"337"}],"t":"2026-12-02T22:02:16.104Z"}
+{"src":"polymarket","league":"epl","id":90114195,"home":"Brentford FC","away":"Arsenal FC","from":"0-1","to":"1-1","period":"2H","status":"InProgress","t":"2026-12-02T22:02:37.379Z"}

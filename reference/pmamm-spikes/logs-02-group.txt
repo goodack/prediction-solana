@@ -1,0 +1,16 @@
+(a) attach custom-seed (4500 bps) leg -> {"code":6009,"name":"InvalidPrice","msg":"Invalid price: must be in (0, 1)"}
+   flow step 1: Create group
+   flow step 2: Setup leg 0
+   flow step 3: Setup leg 1
+   flow step 4: Setup leg 2
+(b) createGroup 1975ms group=AkCRFdkqMTMpiKmCKS2xBmQ2HVCNNR9zLd7UebJCypw5 legIds=249746964939004,250273401966392,218408771454707
+    leg 0 Chelsea = 8Rvgyj2mZ4vYy3m5dtjKGP2xhYcnMqVMzRTSpQCFxdyY
+    leg 1 Draw = GtFtgiV4PF8aKBbN1WctiqggFTntzKWpFQWF9mrHuysr
+    leg 2 Liverpool = APs1ph2S6awvMQxDPpNJ8BqV17hyW3bZhZ7uA9XLJRtj
+    group endTs=2026-12-05T17:00:02.000Z legCount=3 totalSeededBps=9999
+    prices after create: 33.33% / 33.33% / 33.33%  sum=99.99%
+(c) leg 0 33.33% -> target 40.00%: usdcToYes 20.386 mUSDC, got 40.000% (err -0.00 bps) 399ms
+(c) leg 1 33.33% -> target 27.00%: usdcToNo 39.883 mUSDC, got 27.000% (err 0.00 bps) 516ms
+(c) leg 2 33.33% -> target 33.00%: usdcToNo 1.906 mUSDC, got 33.000% (err 0.00 bps) 520ms
+    prices after reprice: 40.00% / 27.00% / 33.00%  sum=100.00% drift=0.000%
+(d) after 50 mUSDC on Chelsea YES: 53.50% / 27.00% / 33.00%  sum=113.50% drift=13.504%

@@ -1,0 +1,8 @@
+
+## /scores/historical/18147069 -> 1 records; keys: 
+first: ""
+last: ""
+
+## /scores/snapshot/18147069?asOf=1796246561835 -> 35 records; keys: FixtureId,GameState,StartTime,IsTeam,FixtureGroupId,CompetitionId,CountryId,SportId,Participant1IsHome,Participant2Id,Participant1Id,Action,Id,Ts,ConnectionId,Seq,StatusId,Type,Clock,Score,Data,Stats,Participant,Possession
+first: {"FixtureId":18147069,"GameState":"live","StartTime":1796239800000,"IsTeam":true,"FixtureGroupId":10128664,"CompetitionId":8,"CountryId":382,"SportId":1,"Participant1IsHome":true,"Participant2Id":2411,"Participant1Id":2519,"Action":"action_amend","Id":701,"Ts":1796245398540,"ConnectionId":51185,"Seq":782,"StatusId":4,"Type":"Soccer","Clock":{"Running":true,"Seconds":4501},"Score":{"Participant1":{"H1":{"Goals":2,"Corners":1},"HT":{"Goals":2,"Corners":1},"H2":{"Corners":1},"Total":{"Goals":2,"Corners":2}},"Participant2":{"H1":{"Corners":1},"HT":{"Corners":1},"H2":{"Corners":3},"Total":{"Corners":4}}},"Data":{"Action":"injury","New":{"Clock":{"Running":true,"Seconds":4465},"Outcome":"NotReturning","PlayerId":10015384},"Previous":{"Clock":{"Running":true,"Seconds":4465},"Outcome":"OnPitch","P
+last: {"FixtureId":18147069,"GameState":"scheduled","StartTime":1796239800000,"IsTeam":true,"FixtureGroupId":10128664,"CompetitionId":8,"CountryId":382,"SportId":1,"Participant1IsHome":true,"Participant2Id":2411,"Participant1Id":2519,"Action":"weather","Id":17,"Ts":1796238280848,"ConnectionId":51083,"Seq":11,"StatusId":1,"Type":"Soccer","Clock":{"Running":false,"Seconds":0},"Data":{"Conditions":["Clear","Night"]},"Stats":{}}

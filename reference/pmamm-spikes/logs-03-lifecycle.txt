@@ -1,0 +1,32 @@
+duration 120s -> {"code":6012,"name":"InvalidDuration","msg":"Invalid duration"}
+duration 299s -> {"code":6012,"name":"InvalidDuration","msg":"Invalid duration"}
+duration 300s -> OK (market 5JZyjQbm1oPpKjYmx9VtwUNCM1aUgWUaoyp7a7BuSztK)
+duration 302s -> OK (market 594WKstNyXTgXr75UP8atXBAtQLTs4nLSgrMZtcZhMoi)
+created 95afzhRD1KpZBv75LWD4qHv8TL59oyZBam7wEcAEDhwC (create+deposit tx CU=776716)
+short group HqbDWvQLLDQbMF79RxvZN1AB6cx48DKnAU2aBPQpTtUW
+player buy YES 10 (1st swap, creates YES/NO ATAs): 502ms CU=636584 fee=5000lamports sig=3gYPoBDMRd6yCPuCzvBWNtrFKFi67KSF3R7ukegdtDEuaELxbqhwSDni4DgvTUF1YGcTCS8Mf4CSnSLh6ZZ3GmNQ
+player buy YES 10 (2nd swap, ATAs exist): 515ms CU=558309 fee=5000lamports sig=5R2q9sPkvedKWydjnvc7XyPdnpMTvxqFJn39fY3RvkpjvhCf1sQuSMfe9HHLysKYbJ8fXM9VTtrEH4rKdPLfHkWg
+player sell 14.656 YES -> USDC: 412ms CU=80857 fee=5000lamports sig=Kc4XUomif5rtK8th5UnyuasGeHYrEzqQQqWy9HuNhZvKggL9bReqzmTfuvBHfVvpWj7iTQKSQWtfbp4egMJX9LQ
+player buy NO 5: 495ms CU=557541 fee=5000lamports sig=55Fq1iH1ucz142kVGRx1Fb91Acr71bm1F31ZpF9jn5EZF7YS5Lp9Cg8RdA4FbMYTYhDzfC7uZAxUUjiWz2BfTKYA
+player YES->NO 1 (fee-free): 514ms CU=171173 fee=5000lamports sig=3uaCYp5vBkTS8CzrKjEwYado9PRXgpsPVsNuAoYaVDtzrJfs69TkrdnPCb9upXLsW5aombSTP834HtWggNfWtuR4
+player buy group leg1 YES 10: 505ms CU=601034 fee=5000lamports sig=5LUu77P2KZ4ahgwEbqzsjuvx13MpjZ93XnSt989FizaDZFHvC2rmiytDA9VWA5ayX5mbUNso25sEqjEeCZQiUFiU
+fees: creator +0.408804 dao +0.408803 | expected each ~0.408804 (total fee 0.817608)
+price now 34.91%
+early resolve -> {"code":6003,"name":"MarketNotExpired","msg":"Market has not expired yet"}
+player resolve -> {"code":6008,"name":"Unauthorized","msg":"Unauthorized"}
+waiting 303s for end_ts...
+post-expiry swap -> {"code":6002,"name":"MarketExpired","msg":"Market has expired"}
+resolve YES (authority): 247ms CU=9075 fee=5000lamports sig=3yT47NkRkarje4w2JRjJ3TijWntuCY5xEZsy1RRQUqbj9S9baGhFrsVz9E2aFk6YxZRhmKcY1giDo8WMB3xpVxYU
+player claimWinnings: 485ms CU=21936 fee=5000lamports sig=2LPRJFaLkxRLY6cpm9kEtTd5f6ArzA8hC3qtjp4LvY3nsgEgd7JVB36d3vjrRz3KKBCZVxQ1CXJeZjJErtZrGrso
+player held 42.968949 YES / 8.268233 NO -> received 42.968949 mUSDC
+LP shares=100000000.000 deposited=100
+builder claimLpResiduals: 405ms CU=46668 fee=5000lamports sig=66JGxMddY9poXpGsJ7GnPbDjxx4QdieDwYPNBzkmxSid2AUmUmDqSzmkX1aZdiJbXJjSWKPKqfKDjn4onuwjTkPQ
+builder claimWinnings: 506ms CU=21949 fee=5000lamports sig=LibCqhNo7G4S2fJYHwwKiVBfRTu4PGHLiGd5iEvMU9ehohTNJ3WHi5zLduyCEsNDnwEkzTKWJWUgVcXMh1uGKTC
+LP residuals 75.650669 YES / 110.351386 NO -> LP got back 75.650669 of 100 deposited; market vault left 0.000003
+market resolved=true winningSide=1 reserves x=0 y=0
+direct resolve of group leg -> {"code":6026,"name":"LegMustCascadeResolve","msg":"Leg attached to a group must resolve via resolve_group_leg"}
+flows.resolveGroup (header + cascade in 1 tx) 506ms
+  leg 0 resolved=true winningSide=2
+  leg 1 resolved=true winningSide=1
+  leg 2 resolved=true winningSide=2
+player claimAllGroupWinnings legs=1 received 24.826711

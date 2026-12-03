@@ -1,0 +1,8 @@
+3Ftad93by8UB… total=626155 pm-AMM ix CU=[599253] Swap
+4NX3CoS5m2b7… total=558204 pm-AMM ix CU=[558054] Swap
+46wgiWocbvK1… total=436201 pm-AMM ix CU=[436051] Swap
+5pHfSqYXZAhd… total=554500 pm-AMM ix CU=[554350] Swap
+5C6CuoboySSD… total=507214 pm-AMM ix CU=[480312] Swap
+2kvF5QzWevJg… total=636312 pm-AMM ix CU=[607910] Swap
+5qsFBxs1GEZm… total=594650 pm-AMM ix CU=[594500] Swap
+4t3a6vDQ6VPP… total=574308 pm-AMM ix CU=[131813,442345] InitializeMarket,DepositLiquidity

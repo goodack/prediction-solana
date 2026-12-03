@@ -1,0 +1,19 @@
+live: soccer/all/401912738 (summary 3s, scoreboard 2s)
+11:15:43 goal         8'         away  0-1                                Guillermo May  lag=4075.9s
+11:15:43 goal         21'        home  1-1                                Yazan Al-Arab  lag=3303.9s
+11:15:43 goal         27'        home  2-1                                Hyeon-Woo Jeong  lag=2939.9s
+11:15:43 card         45'+2'     home  2-1    yellow                      Son Jeong-Beom  lag=1728.9s
+11:15:43 card         55'        home  2-1    yellow                      Leonardo Ruiz  lag=189.9s
+11:15:43 sub          55'        away  2-1                                Matthew Grimaldi  lag=154.9s
+11:18:52 sub          60'        home  2-1                                Park Soo-Il  lag=48.8s
+11:19:57   observe scoreboard score 2-2
+11:19:57 score_change 62'        away  2-2    first seen via scoreboard    
+11:20:22 goal         61'        away  2-2                                Matthew Grimaldi  lag=96.7s
+11:20:22   observe summary score 2-2
+11:28:32 sub          70'        away  2-2                                Michael Ghossaini  lag=53.1s
+11:29:39 sub          71'        home  2-2                                Park Seong-Hoon  lag=77.3s
+11:46:35 sub          84'        home  2-2                                Gbato Samuel  lag=319.9s
+11:46:35 sub          84'        home  2-2                                Sang-Min Lee  lag=317.9s
+11:46:35 sub          88'        away  2-2                                Harrison Sawyer  lag=76.9s
+11:46:35 sub          88'        away  2-2                                Brendan Hamill  lag=69.9s
+poll error TypeError: fetch failed

@@ -1,0 +1,25 @@
+live: soccer/all/401912592 (summary 3s, scoreboard 2s)
+11:15:44 kickoff                       0-0                                First Half begins.  lag=4508.0s
+11:15:44 card         12'        away  0-0    yellow                      Shota Fukuoka  lag=3847.0s
+11:15:44 card         13'        home  0-0    yellow                      Cho Wi-Je  lag=3743.0s
+11:15:44 halftime     45'+3'           0-0                                First Half ends, Jeonbuk Motors 0, Gamba Osaka 0.  lag=1668.0s
+11:15:44 sub          45'        home  0-0                                Substitution, Jeonbuk Motors. Kang Sang-Yoon repla  lag=710.0s
+11:15:44 kickoff      45'              0-0    2nd-half                    Second Half begins Jeonbuk Motors 0, Gamba Osaka 0  lag=671.0s
+11:15:44 goal         49'        home  1-0    header                      Bruno Mota  lag=475.0s
+11:18:04 sub          58'        away  1-0                                Shuto Abe  lag=46.2s
+11:19:35 sub          58'        away  1-0                                Ryoya Yamashita  lag=124.7s
+11:19:35 sub          59'        away  1-0                                Rin Mito  lag=112.7s
+11:27:48 sub          67'        home  1-0                                Kim Tae-Hyun  lag=122.7s
+12:02:48   observe scoreboard status STATUS_FULL_TIME
+12:02:48 status       90'+5'           1-0    IN_PLAY -> STATUS_FULL_TIM   
+poll error TypeError: fetch failed
+poll error TypeError: fetch failed
+12:19:33 sub          71'        away  1-0                                Substitution, Gamba Osaka. Ryotaro Meshino replace  lag=2966.2s
+12:19:33 sub          73'        home  1-0                                Substitution, Jeonbuk Motors. Choi Woo-Jin replace  lag=2838.2s
+12:19:33 sub          73'        home  1-0                                Substitution, Jeonbuk Motors. Tiago Orobó replaces  lag=2831.2s
+12:19:33 sub          82'        away  1-0                                Substitution, Gamba Osaka. Soya Fujiwara replaces   lag=2332.2s
+12:19:33 card         89'        away  1-0    red                         Ryoya Yamashita  lag=1905.2s
+12:19:33 sub          90'        home  1-0                                Substitution, Jeonbuk Motors. Kim Young-Bin replac  lag=1805.2s
+12:19:33 fulltime                      1-0    STATUS_FULL_TIME             
+12:19:33   observe summary status STATUS_FULL_TIME
+12:19:33 status       FT               1-0    IN_PLAY -> STATUS_FULL_TIM   

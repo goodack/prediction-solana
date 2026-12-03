@@ -1,0 +1,4 @@
+
+# 18146921: 1075 records, 38 action types: {"coverage_update":1,"comment":1,"connected":3,"venue":1,"pitch":2,"weather":2,"jersey":2,"lineups":2,"lineup":1,"players_warming_up":1,"players_on_the_pitch":1,"kickoff_team":3,"action_discarded":3,"standby":4,"kickoff":6,"clock_adjustment":6,"status":8,"throw_in":66,"safe_possession":221,"attack_possession":187,"danger_possession":109,"free_kick":50,"possession":151,"high_danger_possession":77,"shot":54,"goal_kick":17,"possible":26,"corner":22,"action_amend":5,"goal":6,"var":4,"var_end":2,"additional_time":4,"halftime_finalised":1,"disconnected":3,"yellow_card":6,"substitution":16,"game_finalised":1}
+halftime_finalised Seq 522 2026-12-01T20:49:01.129Z StatusId 3 stats 1/2: 1 0 1001/1002: 1 0
+game_finalised Seq 1073 2026-12-01T21:57:32.695Z StatusId 100 stats 1/2: 2 0 1001/1002: 1 0

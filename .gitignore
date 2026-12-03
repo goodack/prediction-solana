@@ -1,0 +1,18 @@
+# secrets — real copies live in ~/.config/matchday (outside the repo)
+*.env
+.env*
+**/keys/
+**/_keys/
+*wallet*.json
+*keypair*.json
+# build / deps
+node_modules/
+target/
+.anchor/
+test-ledger/
+.next/
+.vercel/
+# local tooling
+.context/
+.gstack/
+.DS_Store

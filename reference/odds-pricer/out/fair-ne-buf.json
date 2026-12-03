@@ -1,0 +1,132 @@
+{
+  "fixture": "ne-buf",
+  "title": "Patriots v Bills",
+  "kickoff": "2026-12-06T21:25:00Z",
+  "generatedAt": "2026-12-02T11:15:25.481Z",
+  "outcomes": [
+    "Patriots",
+    "Bills"
+  ],
+  "fair": {
+    "home": 0.1884,
+    "away": 0.8116
+  },
+  "fairDecimalOdds": {
+    "home": 5.307,
+    "away": 1.232
+  },
+  "dispersionPp": 0.55,
+  "sources": [
+    {
+      "source": "polymarket",
+      "kind": "exchange",
+      "devig": "multiplicative",
+      "raw": [
+        0.18500000000000005,
+        0.815
+      ],
+      "bidAsk": [
+        [
+          0.18000000000000005,
+          0.18999999999999995
+        ],
+        [
+          0.81,
+          0.82
+        ]
+      ],
+      "meta": {
+        "eventLiquidityUsd": 946696.28406,
+        "volumeUsd": 33003.233173
+      },
+      "fetchedMs": 1064,
+      "overroundPct": 0,
+      "fair": [
+        0.18500000000000005,
+        0.815
+      ],
+      "weight": 1
+    },
+    {
+      "source": "kalshi",
+      "kind": "exchange",
+      "devig": "multiplicative",
+      "raw": [
+        0.185,
+        0.815
+      ],
+      "bidAsk": [
+        [
+          0.18,
+          0.19
+        ],
+        [
+          0.81,
+          0.82
+        ]
+      ],
+      "meta": {
+        "contractsTraded": 170425.81
+      },
+      "fetchedMs": 762,
+      "overroundPct": 0,
+      "fair": [
+        0.185,
+        0.815
+      ],
+      "weight": 0.6
+    },
+    {
+      "source": "pinnacle",
+      "kind": "bookmaker",
+      "devig": "shin",
+      "raw": [
+        0.2127659574468085,
+        0.8248686514886165
+      ],
+      "meta": {
+        "matchupId": 1640822662,
+        "american": [
+          {
+            "designation": "home",
+            "price": 370
+          },
+          {
+            "designation": "away",
+            "price": -471
+          }
+        ]
+      },
+      "fetchedMs": 852,
+      "overroundPct": 3.76,
+      "fair": [
+        0.1939486529790961,
+        0.8060513470209038
+      ],
+      "weight": 1
+    }
+  ],
+  "failures": [],
+  "pmAmm": {
+    "binaryMarkets": [
+      {
+        "outcome": "home",
+        "name": "Patriots v Bills: Patriots to win?",
+        "initialPriceBps": 1884
+      },
+      {
+        "outcome": "away",
+        "name": "Patriots v Bills: Bills to win?",
+        "initialPriceBps": 8116
+      }
+    ],
+    "groupMarket": {
+      "legCount": 2,
+      "forcedSeedBps": 5000,
+      "targetBps": [
+        1884,
+        8116
+      ]
+    }
+  }
+}

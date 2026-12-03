@@ -1,0 +1,8 @@
+seq 412 leaves [{"key":1,"value":2,"period":2},{"key":2,"value":0,"period":2}] version v2
+seq 479 leaves [{"key":1,"value":2,"period":3},{"key":2,"value":0,"period":3}] version v2
+seq 968 leaves [{"key":1,"value":2,"period":100},{"key":2,"value":0,"period":100}] version v2
+wallet fixture_ticket HMBJp8Qcu3V6dDMqAgL9r3x7JHX7YvFogKmWXHMVp5YN {"owner":"JCTTb17t4QK1qmwFoftSnmkWHPvjCw8ZDyFfSCt4W42y","fixture_id":18147069,"validations_remaining":1}
+resolverPDA fixture_ticket 91r5QpaEz1vcU89mRp97rRbjg9gaVpSAmC1pGjR5c8ao {"owner":"8rR5mey21PmWfAL6i6JHE8eZ1Fk5RG1BXLR4tCeYPtf4","fixture_id":18147069,"validations_remaining":1}
+ERR undefined At path: version -- Expected the value to satisfy a union of `literal | literal`, but received: 1
+version 1 CU 344230 fee 10000 tx bytes 1519 returnData {'data': ['AQ==', 'base64'], 'programId': 'Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM'}
+version 1 CU 337129 fee 10000 tx bytes 1453 returnData {'data': ['AQ==', 'base64'], 'programId': '6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J'}

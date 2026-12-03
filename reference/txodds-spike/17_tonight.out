@@ -1,0 +1,9 @@
+now 2026-12-02T21:27:04.564Z
+18147069 FINAL seq=968 ts=2026-12-02T21:21:59.033Z 2-0
+18146922 not final; last attack_possession 2026-12-02T21:24:54.347Z clock 5866 2-1
+18147066 not final; last attack_possession 2026-12-02T21:24:52.403Z clock 5267 1-1
+18146968 not final; last standby 2026-12-02T21:24:44.816Z clock 5687 2-1
+18147065 not final; last danger_possession 2026-12-02T21:24:46.950Z clock 2978 0-1
+18146971 not final; last free_kick 2026-12-02T21:24:54.969Z clock 3130 1-0
+18147063 not final; last attack_possession 2026-12-02T21:24:57.746Z clock 3204 0-0
+18146970 not final; last throw_in 2026-12-02T21:24:20.621Z clock 3078 0-1

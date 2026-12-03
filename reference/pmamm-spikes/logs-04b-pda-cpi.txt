@@ -1,0 +1,12 @@
+house PDA E2wQPaUebCvDMdJSxDXR792ni4dUZHJ6QiEQcH6ZCjxR bump 255 (derived from proxy program iHfYu9zmxKBsq2REajC633T85qtjTmPNJZAmyJ2jLqE)
+fund PDA 2 SOL: OK CU=300 sig=2rLMjLhcgUCWreXB5tsXCaSLEE4KTU4JPzXgMH8XH8uC2fXC2BToYzfVVs8vZKXo8EBe1s3TBaiQgsABD9XsVy9V
+CPI initialize_market (authority=PDA): OK CU=143598 sig=48Mwk9HGnyXKeHiL8WPBK3L3592ChJxH8jxLVSjxw21psncbyNqqQ3C3JppmtPvCNGXKs27TNKNyiRZGrpG4awBz
+  market.authority = E2wQPaUebCvDMdJSxDXR792ni4dUZHJ6QiEQcH6ZCjxR (== PDA)
+CPI deposit_liquidity 100 (LP=PDA): OK CU=623634 sig=29Gdh1ohzqCCqU8sF5RdMRfEQmuhN42ufGYYyCxQzeEKgm2cWtE6EfUczB658DX4aWuLDPeE9vPNkCAmgcnJqcF5
+  price 30.00%
+  player swap 20 -> creator(PDA) fee received 0.200000 (expect 0.2)
+  composed tx [CU budget, system transfer, ix.swap] OK sig=4FSGTaFh7uAswi8hwLbCvMH7G9zzNg7eYiFhSzcnre7GGStqCLWkRmEvafvAvndzYRZJ65SNfNTL26QLtWw9eHqb CU=175226
+waiting 305s for expiry...
+CPI resolve_market NO (signer=PDA): OK CU=12809 sig=3AQ2dJbpwpc2Kk75u9eGycit7aBVRmnL2jp63HbcCA1yGGbiBteBBXjykEUyMqoDfFwYHf6QxUYJZ9p4BVPuWUHG
+CPI claim_lp_residuals + claim_winnings (PDA): OK CU=78724 sig=21GCdrNbzc82art81Gtw58tyVnUX51bzWAK2YAZ8dMTDmyYzoMYyo4cVJbH1C8WaZvdNBH1d2U2JDzoTi55YkAAL
+  PDA LP recovered 115.898939 mUSDC of 100 deposited (player lost on YES)

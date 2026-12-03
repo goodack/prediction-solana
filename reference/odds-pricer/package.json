@@ -1,0 +1,11 @@
+{
+  "name": "odds-spike",
+  "private": true,
+  "type": "module",
+  "description": "Reference odds -> de-vigged fair 1X2 -> pm-AMM initialPriceBps, plus acca pricer. Zero deps, Node >= 23.6 (native TS type stripping).",
+  "scripts": {
+    "fair": "node src/main.ts",
+    "acca": "node src/acca-demo.ts",
+    "test": "node src/selftest.ts"
+  }
+}

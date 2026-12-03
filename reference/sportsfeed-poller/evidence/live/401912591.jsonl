@@ -1,0 +1,5 @@
+{"observe":{"via":"scoreboard","kind":"status","value":"IN_PLAY","at":"2026-12-02T12:19:31.444Z"}}
+{"id":"espn:401912591:scoreboard:status:IN_PLAY","matchId":"espn:401912591","sport":"soccer","type":"status","minute":"4'","score":{"home":0,"away":0},"detail":"STATUS_SCHEDULED -> IN_PLAY (scoreboard)","seenAt":"2026-12-02T12:19:31.444Z","source":"espn"}
+{"id":"espn:soccer:401912591:55970169","matchId":"espn:401912591","sport":"soccer","type":"kickoff","period":1,"score":{"home":0,"away":0},"text":"First Half begins.","sourceTs":"2026-12-02T12:15:30Z","seenAt":"2026-12-02T12:19:32.195Z","source":"espn","lagMs":242195}
+{"observe":{"via":"summary","kind":"status","value":"IN_PLAY","at":"2026-12-02T12:19:32.197Z"}}
+{"id":"espn:401912591:summary:status:IN_PLAY","matchId":"espn:401912591","sport":"soccer","type":"status","minute":"4'","score":{"home":0,"away":0},"detail":"STATUS_SCHEDULED -> IN_PLAY (summary)","seenAt":"2026-12-02T12:19:32.197Z","source":"espn"}

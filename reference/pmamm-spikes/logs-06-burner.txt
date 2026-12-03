@@ -1,0 +1,5 @@
+burner CerLsboTdhSuf8LJK86GDa5QgsMVjf5SAUTAfT5FkAGb
+ensureFunded 2344ms -> {"balances":{"sol":0,"usdc":1000},"fund":{"funded":true,"signature":"5ncdQCCe2rAVUBF57gZ75suckW5U1s1xdboHSXUKgCfXicgKVjYiV3mQ1dSnuhscPbNXA3GHnNEfEWJEhAjF1rMx","usdc":1000,"sol":0}}
+balances {"sol":0,"usdc":1000}
+burner swap FAILED: Simulation failed. 
+balances after {"sol":0,"usdc":1000}
