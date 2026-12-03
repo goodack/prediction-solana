@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
+/* Accana design tokens (source of truth: brand/tokens.css). Six colours, six jobs. */
+@theme {
+  --color-flare: #ff5a1f;   /* primary: CTA, LIVE dot, logo ball, selected price. Night text on it */
+  --color-card: #ffd23f;    /* SUSPENDED only */
+  --color-proof: #2bd687;   /* verified / won / settled / pool profit */
+  --color-stand: #18212b;   /* raised surfaces */
+  --color-night: #0a0e13;   /* ground; text on signals */
+  --color-chalk: #f3efe6;   /* text on dark */
+  --color-muted: rgb(243 239 230 / 0.64);
+  --color-line: rgb(243 239 230 / 0.12);
+  --color-faint: rgb(243 239 230 / 0.06);
+
+  --font-display: var(--font-shoulders), "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --font-sans: var(--font-plex), -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --text-caption: 0.8rem;
+  --text-lead: 1.25rem;
+  --text-title: 1.5625rem;
+  --text-h: 1.953rem;
+  --text-dm: 2.441rem;
+  --text-dl: 3.052rem;
+  --text-dxl: 3.815rem;
+
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
+
+/* Display cut of Big Shoulders (optical size 72) */
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Odds tick: a short flash on the price when it moves */
+@keyframes tick-up {
+  0% { color: var(--color-proof); }
+  100% { color: inherit; }
+}
+@keyframes tick-down {
+  0% { color: var(--color-muted); transform: translateY(1px); }
+  100% { color: inherit; transform: none; }
+}
+.tick-up { animation: tick-up 900ms ease-out; }
+.tick-down { animation: tick-down 900ms ease-out; }
+
+/* Live dot */
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+
+/* Suspension: the strip flips to Card yellow */
+@keyframes flip-in {
+  0% { transform: perspective(600px) rotateX(-80deg); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+.flip-in { animation: flip-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top; }
+
+/* Acca leg settling green */
+@keyframes settle {
+  0% { background: rgb(43 214 135 / 0.35); }
+  100% { background: transparent; }
+}
+.settle { animation: settle 1.2s ease-out; }
+
+/* Bottom sheet */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.sheet-up { animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tick-up, .tick-down, .live-dot, .flip-in, .settle, .sheet-up { animation: none !important; }
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }

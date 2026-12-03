@@ -198,7 +198,7 @@ export async function fetchAccasByOwner(conn: Connection, owner: PublicKey) {
 /** Market addresses that have been wound down (close_market marker exists). */
 export async function fetchClosedMarkets(conn: Connection): Promise<Set<string>> {
   const { accana } = programs(conn);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const rows = await accana.account.closedMarket.all();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return new Set(rows.map((r: any) => r.account.market.toBase58()));

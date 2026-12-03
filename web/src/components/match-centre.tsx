@@ -1,0 +1,230 @@
+"use client";
+import type { FixtureView, MarketView } from "@/lib/state-types";
+import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
+import { useApp } from "./store";
+import { ballState, isLive, kickoffTime, dayLabel, marketsOf, windowRange } from "./fixture-utils";
+
+const BALL_TEXT = { live: "Markets live", suspended: "Suspended", settled: "All settled", idle: "Pre-match" } as const;
+
+function Scoreboard({ f }: { f: FixtureView }) {
+  const state = ballState(f);
+  const live = isLive(f);
+  return (
+    <header className="relative overflow-hidden rounded-l bg-stand">
+      <div className="flex items-center justify-between px-4 pt-3 text-sm text-muted sm:px-6">
+        <span className="flex items-center gap-2">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-chalk">
+            <Crest src={f.leagueLogo} alt={f.leagueName} size={16} />
+          </span>
+          {f.leagueName}
+          {f.replay && <span className="rounded-full border border-line px-2 text-xs">Replay</span>}
+        </span>
+        <span className={`flex items-center gap-1.5 ${state === "suspended" ? "text-card" : state === "settled" ? "text-proof" : ""}`}>
+          <LogoBall state={state} size={20} />
+          {BALL_TEXT[state]}
+        </span>
+      </div>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-5 pt-4 sm:gap-6 sm:px-6">
+        <Side name={f.home.short} logo={f.home.logo} align="end" />
+        <div className="flex min-w-28 flex-col items-center">
+          {f.phase === "pre" ? (
+            <>
+              <span className="font-display text-dl num">{kickoffTime(f.kickoff)}</span>
+              <span className="mt-1 text-sm text-muted">{dayLabel(f.kickoff)}</span>
+            </>
+          ) : (
+            <>
+              <span className="font-display num text-dxl leading-none sm:text-[4.768rem]" aria-label={`Score ${f.score.home} ${f.score.away}`}>
+                {f.score.home}
+                <span className="mx-2 text-muted">–</span>
+                {f.score.away}
+              </span>
+              <span className={`mt-2 flex items-center gap-1.5 text-sm ${live && f.phase !== "HT" ? "font-semibold text-flare" : "text-muted"}`}>
+                {live && f.phase !== "HT" && <LiveDot />}
+                {f.phase === "HT" ? "Half-time" : f.phase === "FT" ? "Full time" : f.clock}
+              </span>
+            </>
+          )}
+        </div>
+        <Side name={f.away.short} logo={f.away.logo} align="start" />
+      </div>
+      {f.phase !== "pre" && <MinuteTrack f={f} />}
+    </header>
+  );
+}
+
+function Side({ name, logo, align }: { name: string; logo: string; align: "start" | "end" }) {
+  return (
+    <div className={`flex min-w-0 flex-col items-center gap-2 sm:flex-row ${align === "end" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
+      <Crest src={logo} alt={name} size={56} className="sm:h-16 sm:w-16" />
+      <span className="font-display line-clamp-2 text-center text-title sm:text-left sm:text-h">{name}</span>
+    </div>
+  );
+}
+
+/** 0–90 minute track: elapsed time, goals, and the current goal window. */
+function MinuteTrack({ f }: { f: FixtureView }) {
+  const { current, windows } = marketsOf(f);
+  const pos = (m: number) => `${Math.min(100, Math.max(0, (m / 90) * 100))}%`;
+  const elapsed = f.phase === "FT" ? 90 : f.minute;
+  return (
+    <div className="px-4 pb-4 sm:px-6" aria-label="Match timeline">
+      <div className="relative h-7">
+        <div className="absolute inset-x-0 top-3 h-1 rounded-full bg-faint" />
+        <div className="absolute left-0 top-3 h-1 rounded-full bg-line" style={{ width: pos(elapsed) }} />
+        <div className="absolute top-1.5 h-4 w-px bg-line" style={{ left: "50%" }} title="Half-time" />
+        {windows
+          .filter((w) => w.status === "settled" && w.winningSide === 1 && w.window)
+          .map((w) => (
+            <div key={w.address} className="absolute top-3 h-1 rounded-full bg-proof/40" style={{ left: pos(w.window!.start), width: `calc(${pos(w.window!.end)} - ${pos(w.window!.start)})` }} />
+          ))}
+        {current?.window && (
+          <div
+            key={current.address + current.status}
+            className={`flip-in absolute top-2 h-3 rounded-full ${current.status === "suspended" ? "bg-card" : "bg-flare"}`}
+            style={{ left: pos(current.window.start), width: `calc(${pos(Math.min(current.window.end, 90))} - ${pos(current.window.start)})` }}
+            title={`Goal window ${windowRange(current)}`}
+          />
+        )}
+        {f.goals.map((g, i) => (
+          <div key={i} className="absolute top-0" style={{ left: pos(g.minute) }}>
+            <div className="-ml-[7px] grid h-[14px] w-[14px] place-items-center rounded-full border-2 border-stand bg-chalk" title={`${g.display} ${g.player ?? ""}`} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-muted num">
+        <span>0&apos;</span>
+        <span>45&apos;</span>
+        <span>90&apos;</span>
+      </div>
+      {f.goals.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+          {f.goals.map((g, i) => (
+            <li key={i} className="flex items-center gap-1.5">
+              <Crest src={g.side === "home" ? f.home.logo : f.away.logo} alt={g.side} size={14} />
+              <span className="num text-chalk">{g.display}</span>
+              {g.player}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The in-play goal window: open → suspended (on a goal) → the next window opens. */
+function GoalWindow({ f }: { f: FixtureView }) {
+  const { current, windows } = marketsOf(f);
+  const live = f.phase === "1H" || f.phase === "2H";
+  const settled = windows.filter((w) => w.status === "settled").slice(-6);
+  let body: React.ReactNode;
+  if (current?.status === "suspended") {
+    const lastGoal = f.goals[f.goals.length - 1];
+    body = (
+      <div key={`s-${current.address}`} className="flip-in rounded-m bg-card p-4 text-night">
+        <div className="flex items-center gap-2">
+          <LogoBall state="suspended" size={22} />
+          <span className="font-display text-h">Suspended</span>
+        </div>
+        <p className="mt-1 text-sm font-medium">
+          {lastGoal ? `Goal: ${lastGoal.side === "home" ? f.home.short : f.away.short} ${lastGoal.display}. ` : ""}
+          Betting is paused on-chain while the market reprices. The next window opens in a moment.
+        </p>
+      </div>
+    );
+  } else if (current?.status === "open") {
+    body = (
+      <div key={`o-${current.address}`} className="flip-in rounded-m bg-night/40 p-4 ring-1 ring-flare/50">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-display text-title">Goal {windowRange(current)}?</h3>
+          <span className="text-xs text-muted">5 s bet delay</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <OddsButton fixture={f} market={current} side="yes" />
+          <OddsButton fixture={f} market={current} side="no" />
+        </div>
+      </div>
+    );
+  } else if (live) {
+    body = <p className="rounded-m bg-night/40 p-4 text-sm text-muted">The next goal window opens shortly.</p>;
+  } else if (f.phase === "HT") {
+    body = <p className="rounded-m bg-night/40 p-4 text-sm text-muted">Half-time. Goal windows reopen when the second half kicks off.</p>;
+  } else if (f.phase === "pre") {
+    body = <p className="rounded-m bg-night/40 p-4 text-sm text-muted">In play from kick-off: rolling 10-minute goal windows that suspend on every goal.</p>;
+  } else {
+    body = null;
+  }
+  if (!body && settled.length === 0) return null;
+  return (
+    <section aria-labelledby="gw" className="rounded-l bg-stand p-4 sm:p-5">
+      <h2 id="gw" className="mb-3 flex items-center gap-2 font-display text-lead">
+        {live && <LiveDot />} In play
+      </h2>
+      {body}
+      {settled.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Earlier windows">
+          {settled.map((w) => (
+            <li key={w.address} className={`rounded-full px-2.5 py-1 text-xs num ${w.winningSide === 1 ? "bg-proof/15 text-proof" : "bg-faint text-muted"}`}>
+              {windowRange(w)} {w.winningSide === 1 ? "goal" : "no goal"}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function MarketBlock({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-l bg-stand p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lead">{title}</h2>
+        {note && <span className="text-right text-xs text-muted">{note}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | undefined {
+  const present = ms.filter(Boolean) as MarketView[];
+  if (present.length === 0) return f.phase === "pre" ? "Opens 30 hours before kick-off" : undefined;
+  if (present.every((m) => m.status === "settled")) return "Settled";
+  if (f.phase !== "pre") return "Closed at kick-off. Settles at full time";
+  return "Odds lock when you place";
+}
+
+export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
+  const { state } = useApp();
+  if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
+  const f = state.fixtures.find((x) => x.id === fixtureId) ?? state.fixtures.find((x) => isLive(x) && x.markets.length > 0) ?? state.fixtures.find(isLive) ?? state.fixtures.find((x) => x.phase === "pre" && x.markets.some((m) => m.status === "open")) ?? state.fixtures.find((x) => x.phase === "pre") ?? state.fixtures[0];
+  if (!f) return <p className="text-muted">No fixtures right now.</p>;
+  const { home, draw, away, ou } = marketsOf(f);
+  return (
+    <article className="space-y-3" aria-label={`${f.home.name} v ${f.away.name}`}>
+      <Scoreboard f={f} />
+      <GoalWindow f={f} />
+      <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])}>
+        <div className="grid grid-cols-3 gap-2">
+          <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
+          <OddsButton fixture={f} market={draw} side="yes" label="Draw" />
+          <OddsButton fixture={f} market={away} side="yes" label={f.away.short} />
+        </div>
+      </MarketBlock>
+      <MarketBlock title="Total goals" note={closedNote(f, [ou])}>
+        <div className="grid grid-cols-2 gap-2">
+          <OddsButton fixture={f} market={ou} side="yes" label="Over 2.5" />
+          <OddsButton fixture={f} market={ou} side="no" label="Under 2.5" />
+        </div>
+      </MarketBlock>
+      {f.markets.length > 0 && (
+        <p className="px-1 text-xs text-muted">
+          Every price is a PREDICT pm-AMM market on Solana devnet, created and backed by the community pool.{" "}
+          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${f.markets[0].address}?cluster=devnet`} target="_blank" rel="noreferrer">
+            See it on-chain
+          </a>
+        </p>
+      )}
+    </article>
+  );
+}

@@ -1,0 +1,202 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Keypair } from "@solana/web3.js";
+import type { FixtureView, MarketView, MeView, StateView } from "@/lib/state-types";
+import { fundBurner, loadBurner } from "@/lib/client/wallet";
+
+export interface Selection {
+  id: string;
+  market: string;
+  side: "yes" | "no";
+  fixtureId: string;
+  fixtureName: string;
+  label: string;
+  kind: string;
+  inPlay: boolean;
+}
+
+export interface Receipt {
+  id: string;
+  title: string;
+  detail: string;
+  sig?: string;
+  ok: boolean;
+  at: number;
+}
+
+export type View = { tab: "match"; fixtureId?: string } | { tab: "bets" } | { tab: "house" };
+
+interface Ctx {
+  state: StateView | null;
+  me: MeView | null;
+  burner: Keypair | null;
+  selections: Selection[];
+  toggleSelection: (a: { fixture: FixtureView; market: MarketView; side: "yes" | "no"; label: string }) => void;
+  removeSelection: (id: string) => void;
+  clearSelections: () => void;
+  receipts: Receipt[];
+  pushReceipt: (r: Omit<Receipt, "id" | "at">) => void;
+  refreshMe: () => void;
+  view: View;
+  setView: (v: View) => void;
+  slipOpen: boolean;
+  setSlipOpen: (b: boolean) => void;
+  funding: boolean;
+  topUp: () => Promise<void>;
+  stale: boolean;
+}
+
+const AppCtx = createContext<Ctx | null>(null);
+export const selectionId = (market: string, side: string) => `${market}:${side}`;
+
+export function useApp(): Ctx {
+  const c = useContext(AppCtx);
+  if (!c) throw new Error("no AppProvider");
+  return c;
+}
+
+function parseHash(): View {
+  if (typeof window === "undefined") return { tab: "match" };
+  const h = window.location.hash.slice(1);
+  if (h === "bets") return { tab: "bets" };
+  if (h === "house") return { tab: "house" };
+  const m = h.match(/^m=(.+)$/);
+  return { tab: "match", fixtureId: m ? decodeURIComponent(m[1]) : undefined };
+}
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<StateView | null>(null);
+  const [me, setMe] = useState<MeView | null>(null);
+  const [burner, setBurner] = useState<Keypair | null>(null);
+  const [selections, setSelections] = useState<Selection[]>([]);
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [view, setViewState] = useState<View>({ tab: "match" });
+  const [slipOpen, setSlipOpen] = useState(false);
+  const [funding, setFunding] = useState(false);
+  const [stale, setStale] = useState(false);
+  const fundedOnce = useRef(false);
+
+  useEffect(() => {
+    setBurner(loadBurner());
+    setViewState(parseHash());
+    const onHash = () => setViewState(parseHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const setView = useCallback((v: View) => {
+    const hash = v.tab === "bets" ? "#bets" : v.tab === "house" ? "#house" : v.fixtureId ? `#m=${encodeURIComponent(v.fixtureId)}` : "#";
+    window.history.replaceState(null, "", hash === "#" ? window.location.pathname : hash);
+    setViewState(v);
+  }, []);
+
+  // live state: every 2.5 s
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const r = await fetch("/api/state", { cache: "no-store" });
+        if (!r.ok) throw new Error();
+        const j = (await r.json()) as StateView;
+        if (alive) {
+          setState(j);
+          setStale(false);
+        }
+      } catch {
+        if (alive) setStale(true);
+      }
+    };
+    load();
+    const t = setInterval(load, 2_500);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  const refreshMe = useCallback(async () => {
+    if (!burner) return;
+    try {
+      const r = await fetch(`/api/me?w=${burner.publicKey.toBase58()}`, { cache: "no-store" });
+      if (r.ok) setMe(await r.json());
+    } catch {
+      /* keep last */
+    }
+  }, [burner]);
+
+  useEffect(() => {
+    if (!burner) return;
+    refreshMe();
+    const t = setInterval(refreshMe, 5_000);
+    return () => clearInterval(t);
+  }, [burner, refreshMe]);
+
+  const pushReceipt = useCallback((r: Omit<Receipt, "id" | "at">) => {
+    setReceipts((xs) => [{ ...r, id: Math.random().toString(36).slice(2), at: Date.now() }, ...xs].slice(0, 6));
+  }, []);
+
+  const topUp = useCallback(async () => {
+    if (!burner) return;
+    setFunding(true);
+    try {
+      const r = await fundBurner(burner.publicKey.toBase58());
+      pushReceipt({ title: `Added ${r.amount} test mUSDC`, detail: r.via === "faucet" ? "From the devnet faucet" : "From the house", ok: true });
+      setTimeout(refreshMe, 2_000);
+    } catch (e) {
+      pushReceipt({ title: "Couldn't add test money", detail: (e as Error).message, ok: false });
+    } finally {
+      setFunding(false);
+    }
+  }, [burner, pushReceipt, refreshMe]);
+
+  // first visit: fund the burner automatically
+  useEffect(() => {
+    if (!me || fundedOnce.current) return;
+    fundedOnce.current = true;
+    if (me.usdc < 1 && !localStorage.getItem("accana-funded")) {
+      localStorage.setItem("accana-funded", "1");
+      topUp();
+    }
+  }, [me, topUp]);
+
+  const toggleSelection = useCallback((a: { fixture: FixtureView; market: MarketView; side: "yes" | "no"; label: string }) => {
+    const id = selectionId(a.market.address, a.side);
+    setSelections((xs) => {
+      if (xs.some((x) => x.id === id)) return xs.filter((x) => x.id !== id);
+      // one selection per market
+      const rest = xs.filter((x) => x.market !== a.market.address);
+      return [
+        ...rest,
+        {
+          id,
+          market: a.market.address,
+          side: a.side,
+          fixtureId: a.fixture.id,
+          fixtureName: `${a.fixture.home.short} v ${a.fixture.away.short}`,
+          label: a.label,
+          kind: a.market.kind,
+          inPlay: a.market.kind.startsWith("GW:"),
+        },
+      ].slice(-8);
+    });
+  }, []);
+
+  const removeSelection = useCallback((id: string) => setSelections((xs) => xs.filter((x) => x.id !== id)), []);
+  const clearSelections = useCallback(() => setSelections([]), []);
+
+  const value = useMemo(
+    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale }),
+    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale],
+  );
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+}
+
+/** Find a market by address across fixtures. */
+export function findMarket(state: StateView | null, address: string): { fixture: FixtureView; market: MarketView } | null {
+  if (!state) return null;
+  for (const f of state.fixtures) {
+    const m = f.markets.find((x) => x.address === address);
+    if (m) return { fixture: f, market: m };
+  }
+  return null;
+}

@@ -51,6 +51,7 @@ export function marketView(m: MarketState, now: number): MarketView {
     endTs: m.endTs,
     window: kind.startsWith("GW:") ? parseWindowLabel(m.parsed!.label) ?? undefined : undefined,
     suspendedAt: m.suspended ? m.lastAccrualTs : undefined,
+    amm: m.suspended ? undefined : { x: m.reserveYes, y: m.reserveNo, lEff: m.lZero * Math.sqrt(Math.max(m.endTs - m.lastAccrualTs, 1)) },
   };
 }
 

@@ -31,6 +31,8 @@ export class TxError extends Error {
 
 /** Send a signed tx and wait for confirmation; throws TxError with logs on failure. */
 export async function sendSigned(conn: Connection, tx: Transaction): Promise<string> {
+  // A tx rebuilt from bytes has no lastValidBlockHeight: a blockhash lives ~150 blocks.
+  if (!tx.lastValidBlockHeight) tx.lastValidBlockHeight = (await conn.getBlockHeight("confirmed")) + 140;
   const raw = tx.serialize();
   let sig: string;
   try {

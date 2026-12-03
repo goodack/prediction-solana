@@ -14,6 +14,7 @@ export interface MarketView {
   endTs: number;
   window?: { start: number; end: number; home: number; away: number };
   suspendedAt?: number; // unix secs (last accrual when suspended)
+  amm?: { x: number; y: number; lEff: number }; // reserves (base units) for return estimates
 }
 
 export interface FixtureView extends Fixture {

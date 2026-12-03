@@ -1,0 +1,212 @@
+"use client";
+import { useEffect, useState } from "react";
+import { usd } from "@/lib/client/odds";
+import { exportBurner } from "@/lib/client/wallet";
+import { BetSlip } from "./bet-slip";
+import { FixtureList } from "./fixture-list";
+import { House } from "./house";
+import { MatchCentre } from "./match-centre";
+import { MyBets } from "./my-bets";
+import { AppProvider, useApp, type View } from "./store";
+
+const TABS: { tab: View["tab"]; label: string }[] = [
+  { tab: "match", label: "Matchday" },
+  { tab: "bets", label: "My bets" },
+  { tab: "house", label: "Own the house" },
+];
+
+function Wallet() {
+  const { me, burner, topUp, funding } = useApp();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-10 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40">
+        <span className="num font-semibold">{me ? usd(me.usdc) : "–"}</span>
+        <span className="text-muted">mUSDC</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-12 z-50 w-72 rounded-l bg-stand p-4 text-sm shadow-2xl ring-1 ring-line">
+          <p className="text-muted">A wallet in this browser on Solana devnet, with test money only. The house pays the network fees.</p>
+          {burner && (
+            <a className="mt-2 block truncate text-xs underline decoration-line underline-offset-2" href={`https://solscan.io/account/${burner.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
+              {burner.publicKey.toBase58()}
+            </a>
+          )}
+          <button onClick={() => topUp()} disabled={funding} className="mt-3 h-10 w-full rounded-m bg-flare font-semibold text-night disabled:opacity-60">
+            {funding ? "Adding test money" : "Add test mUSDC"}
+          </button>
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(exportBurner());
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="mt-2 h-10 w-full rounded-m bg-faint ring-1 ring-line"
+          >
+            {copied ? "Key copied" : "Copy wallet key (to use another device)"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Header() {
+  const { view, setView, stale } = useApp();
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-night/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-6 px-4 lg:px-6">
+        <button onClick={() => setView({ tab: "match" })} aria-label="Accana home" className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/accana-lockup-dark.svg" alt="Accana" className="h-9 w-auto" />
+        </button>
+        <nav className="hidden gap-1 lg:flex" aria-label="Main">
+          {TABS.map((t) => (
+            <button
+              key={t.tab}
+              onClick={() => setView(t.tab === "match" ? { tab: "match", fixtureId: view.tab === "match" ? view.fixtureId : undefined } : ({ tab: t.tab } as View))}
+              aria-current={view.tab === t.tab ? "page" : undefined}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${view.tab === t.tab ? "bg-stand text-chalk" : "text-muted hover:text-chalk"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-3">
+          {stale && <span className="text-xs text-muted">Reconnecting</span>}
+          <Wallet />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-line px-4 py-4 text-center text-xs text-muted">
+      Unofficial demo. Not affiliated with or endorsed by the Premier League, UEFA or any club. Logos are trademarks of their owners.
+    </footer>
+  );
+}
+
+function Centre() {
+  const { view } = useApp();
+  if (view.tab === "bets") return <MyBets />;
+  if (view.tab === "house") return <House />;
+  return <MatchCentre fixtureId={view.fixtureId} />;
+}
+
+/** Phone: the latest receipt as a short-lived toast (the slip sheet closes after placing). */
+function Toast() {
+  const { receipts } = useApp();
+  const latest = receipts[0];
+  const [visible, setVisible] = useState<string | null>(null);
+  useEffect(() => {
+    if (!latest || Date.now() - latest.at > 3000) return;
+    setVisible(latest.id);
+    const t = setTimeout(() => setVisible(null), 4500);
+    return () => clearTimeout(t);
+  }, [latest]);
+  if (!latest || visible !== latest.id) return null;
+  return (
+    <div role="status" className="fixed inset-x-3 top-[72px] z-50 lg:hidden">
+      <div className={`sheet-up rounded-m border-l-4 bg-stand px-4 py-3 shadow-2xl ring-1 ring-line ${latest.ok ? "border-proof" : "border-chalk"}`}>
+        <div className="font-medium">{latest.title}</div>
+        <div className="text-xs text-muted">{latest.detail}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Phone: bottom tabs, a docked slip bar, and the slip as a sheet. */
+function PhoneChrome() {
+  const { view, setView, selections, slipOpen, setSlipOpen } = useApp();
+  useEffect(() => {
+    if (selections.length === 0) setSlipOpen(false);
+  }, [selections.length, setSlipOpen]);
+  return (
+    <div className="lg:hidden">
+      {selections.length > 0 && !slipOpen && (
+        <button onClick={() => setSlipOpen(true)} className="fixed inset-x-3 bottom-[76px] z-40 flex h-12 items-center justify-between rounded-m bg-flare px-4 font-semibold text-night shadow-xl">
+          <span>Bet slip</span>
+          <span className="grid h-7 min-w-7 place-items-center rounded-full bg-night px-2 text-sm text-chalk num">{selections.length}</span>
+        </button>
+      )}
+      {slipOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-night/70" onClick={() => setSlipOpen(false)}>
+          <div role="dialog" aria-label="Bet slip" className="sheet-up max-h-[88dvh] overflow-y-auto rounded-t-[22px] bg-stand p-4 pb-8" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-display text-title">Bet slip</h2>
+              <button onClick={() => setSlipOpen(false)} className="h-9 rounded-full px-3 text-sm text-muted ring-1 ring-line">
+                Close
+              </button>
+            </div>
+            <BetSlip onDone={() => setSlipOpen(false)} />
+          </div>
+        </div>
+      )}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-3 border-t border-line bg-night/95 backdrop-blur">
+        {TABS.map((t) => {
+          const active = view.tab === t.tab && !(t.tab === "match" && view.tab === "match" && view.fixtureId);
+          const activeAny = view.tab === t.tab;
+          return (
+            <button
+              key={t.tab}
+              onClick={() => setView(t.tab === "match" ? { tab: "match" } : ({ tab: t.tab } as View))}
+              aria-current={activeAny ? "page" : undefined}
+              className={`text-sm font-medium ${activeAny ? "text-chalk" : "text-muted"}`}
+            >
+              <span className={`mx-auto mb-1 block h-0.5 w-6 rounded-full ${activeAny ? "bg-flare" : "bg-transparent"} ${active ? "" : ""}`} />
+              {t.label}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+function Layout() {
+  const { view, setView } = useApp();
+  const phoneShowsList = view.tab === "match" && !view.fixtureId;
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Header />
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 pb-36 pt-4 lg:grid lg:grid-cols-[340px_minmax(0,1fr)_380px] lg:gap-6 lg:px-6 lg:pb-8">
+        {/* Fixtures rail (desktop) / list screen (phone) */}
+        <aside className={`${phoneShowsList ? "block" : "hidden"} lg:block lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto scrollbar-thin`}>
+          <p className="mb-4 hidden px-3 font-display text-h lg:block">The house is open.</p>
+          <FixtureList />
+        </aside>
+        {/* Match centre / my bets / house */}
+        <section className={`${phoneShowsList ? "hidden lg:block" : "block"} min-w-0`}>
+          {view.tab === "match" && view.fixtureId && (
+            <button onClick={() => setView({ tab: "match" })} className="mb-3 text-sm text-muted hover:text-chalk lg:hidden">
+              ‹ All matches
+            </button>
+          )}
+          <Centre />
+        </section>
+        {/* Persistent bet slip (desktop) */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-l bg-stand p-4 scrollbar-thin">
+            <h2 className="mb-3 font-display text-title">Bet slip</h2>
+            <BetSlip />
+          </div>
+        </aside>
+      </main>
+      <Footer />
+      <PhoneChrome />
+      <Toast />
+    </div>
+  );
+}
+
+export function AppShell() {
+  return (
+    <AppProvider>
+      <Layout />
+    </AppProvider>
+  );
+}
