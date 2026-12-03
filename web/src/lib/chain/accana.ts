@@ -1,0 +1,198 @@
+/** Accana program instruction builders + account fetchers. */
+import { Connection, PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
+import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { MUSDC, PM_AMM_ID } from "./config";
+import * as P from "./pda";
+import { bn, programs } from "./programs";
+
+export interface PoolConfig {
+  operator: PublicKey;
+  quoter: PublicKey;
+  maxLegs: number;
+  ticketCapBps: number;
+  totalCapBps: number;
+  drawdownBps: number;
+  epochIntervalSecs: number;
+}
+
+export async function ixInitializePool(conn: Connection, admin: PublicKey, c: PoolConfig) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .initializePool(c.operator, c.quoter, c.maxLegs, c.ticketCapBps, c.totalCapBps, c.drawdownBps, bn(c.epochIntervalSecs))
+    .accountsPartial({
+      admin,
+      pool: P.poolPda(),
+      authority: P.authorityPda(),
+      mint: MUSDC,
+      vault: P.vaultAta(),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}
+
+export async function ixSetConfig(conn: Connection, admin: PublicKey, c: PoolConfig & { paused: boolean }) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .setConfig(c.operator, c.quoter, c.maxLegs, c.ticketCapBps, c.totalCapBps, c.drawdownBps, bn(c.epochIntervalSecs), c.paused)
+    .accountsPartial({ admin, pool: P.poolPda() })
+    .instruction();
+}
+
+export async function ixKillSwitch(conn: Connection, operator: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.methods.killSwitch().accountsPartial({ operator, pool: P.poolPda() }).instruction();
+}
+
+export async function ixFundReserve(conn: Connection, funder: PublicKey, amount: bigint | number) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .fundReserve(bn(amount))
+    .accountsPartial({ funder, pool: P.poolPda(), vault: P.vaultAta(), funderToken: P.ata(MUSDC, funder), tokenProgram: TOKEN_PROGRAM_ID })
+    .instruction();
+}
+
+export async function ixLpDeposit(conn: Connection, user: PublicKey, payer: PublicKey, amount: bigint | number) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .lpDeposit(bn(amount))
+    .accountsPartial({
+      user,
+      payer,
+      pool: P.poolPda(),
+      lp: P.lpPda(user),
+      vault: P.vaultAta(),
+      userToken: P.ata(MUSDC, user),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}
+
+export async function ixLpWithdraw(conn: Connection, user: PublicKey, shares: bigint) {
+  const { accana } = programs(conn);
+  return accana.methods.lpWithdraw(bn(shares)).accountsPartial({ user, pool: P.poolPda(), lp: P.lpPda(user) }).instruction();
+}
+
+export async function ixLpSettle(conn: Connection, owner: PublicKey, epoch: bigint | number) {
+  const { accana } = programs(conn);
+  return accana.methods.lpSettle().accountsPartial({ lp: P.lpPda(owner), epochRecord: P.epochPda(epoch) }).instruction();
+}
+
+export async function ixLpClaim(conn: Connection, user: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .lpClaim()
+    .accountsPartial({
+      user,
+      pool: P.poolPda(),
+      authority: P.authorityPda(),
+      lp: P.lpPda(user),
+      vault: P.vaultAta(),
+      userToken: P.ata(MUSDC, user),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}
+
+export async function ixProcessEpoch(conn: Connection, payer: PublicKey, epoch: bigint | number) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .processEpoch()
+    .accountsPartial({ payer, pool: P.poolPda(), vault: P.vaultAta(), epochRecord: P.epochPda(epoch), systemProgram: SystemProgram.programId })
+    .instruction();
+}
+
+/** Wrap a pm-AMM instruction (built with signer/authority = authority PDA) in market_cpi. */
+export async function wrapMarketCpi(conn: Connection, operator: PublicKey, inner: TransactionInstruction) {
+  if (!inner.programId.equals(PM_AMM_ID)) throw new Error("market_cpi only forwards pm-AMM instructions");
+  const { accana } = programs(conn);
+  const authority = P.authorityPda();
+  const ix: TransactionInstruction = await accana.methods
+    .marketCpi(Buffer.from(inner.data))
+    .accountsPartial({ operator, pool: P.poolPda(), authority, pmAmmProgram: PM_AMM_ID })
+    .instruction();
+  // The PDA must not be a signer at the outer level (nobody holds its key); the program signs.
+  ix.keys.push(...inner.keys.map((k) => ({ ...k, isSigner: k.pubkey.equals(authority) ? false : k.isSigner })));
+  return ix;
+}
+
+export async function ixCloseMarket(conn: Connection, operator: PublicKey, market: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.methods.closeMarket().accountsPartial({ operator, pool: P.poolPda(), market }).instruction();
+}
+
+export async function ixPlaceAcca(
+  conn: Connection,
+  a: {
+    user: PublicKey;
+    payer: PublicKey;
+    quoter: PublicKey;
+    nonce: bigint;
+    stake: bigint | number;
+    legs: { market: PublicKey; side: 1 | 2 }[];
+    multiplierBps: bigint | number;
+    quoteExpiry: number;
+  },
+) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .placeAcca(bn(a.nonce), bn(a.stake), Buffer.from(a.legs.map((l) => l.side)), bn(a.multiplierBps), bn(a.quoteExpiry))
+    .accountsPartial({
+      user: a.user,
+      payer: a.payer,
+      quoter: a.quoter,
+      pool: P.poolPda(),
+      vault: P.vaultAta(),
+      userToken: P.ata(MUSDC, a.user),
+      acca: P.accaPda(a.user, a.nonce),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .remainingAccounts(a.legs.map((l) => ({ pubkey: l.market, isSigner: false, isWritable: false })))
+    .instruction();
+}
+
+export async function ixSettleAcca(conn: Connection, acca: PublicKey, owner: PublicKey, legs: PublicKey[]) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .settleAcca()
+    .accountsPartial({
+      pool: P.poolPda(),
+      authority: P.authorityPda(),
+      vault: P.vaultAta(),
+      acca,
+      ownerToken: P.ata(MUSDC, owner),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .remainingAccounts(legs.map((m) => ({ pubkey: m, isSigner: false, isWritable: false })))
+    .instruction();
+}
+
+// ------------------------------------------------------------------ fetchers
+
+export async function fetchPool(conn: Connection) {
+  const { accana } = programs(conn);
+  return accana.account.pool.fetchNullable(P.poolPda());
+}
+
+export async function fetchLpPosition(conn: Connection, owner: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.account.lpPosition.fetchNullable(P.lpPda(owner));
+}
+
+export async function fetchEpoch(conn: Connection, epoch: bigint | number) {
+  const { accana } = programs(conn);
+  return accana.account.epochRecord.fetchNullable(P.epochPda(epoch));
+}
+
+export async function fetchAccasByOwner(conn: Connection, owner: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.account.acca.all([{ memcmp: { offset: 8, bytes: owner.toBase58() } }]);
+}
+
+export async function fetchAllAccas(conn: Connection) {
+  const { accana } = programs(conn);
+  return accana.account.acca.all();
+}

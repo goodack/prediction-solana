@@ -1,0 +1,17 @@
+[toolchain]
+anchor_version = "1.2.2"
+package_manager = "pnpm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+accana = "Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R"
+
+[programs.devnet]
+accana = "Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/matchday/keys/deployer-NTvf.json"
