@@ -5,11 +5,12 @@ Start here in the build workspace. The plan is `docs/PLAN.md` (v2).
 ## What's in the repo
 | Path | What |
 |---|---|
+| `brand/` | **Accana brand kit v1**: `BRAND.md` (spec), `tokens.css` (design tokens), `logo/` (SVG lockups, stateful symbol, favicon), `accana-brand-board.html` (visual board) |
 | `docs/PLAN.md` | Product + technology plan (v2): positioning, pool economics, routing, tiers, day plan |
 | `docs/architecture.{mmd,png,svg,excalidraw}` | Architecture diagram |
 | `docs/research/01–11` | Market research: ecosystem, competitors (Closer, Vantline, Horagon), judges, prior art for the community pool |
 | `docs/validation/00–05` | Technical validation: pm-AMM, TxODDS, sports feeds, odds/liquidity, acca program + plumbing |
-| `reference/acca-vault-program/` | **Deployed** Anchor program `acca_vault` (devnet `Hkbng3DpNq2rMUpK8ep4SBLVZv6PQuxr1Uyj9vL7qTPU`): house vault, place/settle accas, reads pm-AMM markets, 7 guards; e2e passed on devnet. **Starting point for the Matchday program** (add pool shares/epochs, PDA market authority, suspension, TxODDS CPI) |
+| `reference/acca-vault-program/` | **Deployed** Anchor program `acca_vault` (devnet `Hkbng3DpNq2rMUpK8ep4SBLVZv6PQuxr1Uyj9vL7qTPU`): house vault, place/settle accas, reads pm-AMM markets, 7 guards; e2e passed on devnet. **Starting point for the Accana program** (add pool shares/epochs, PDA market authority, suspension, TxODDS CPI) |
 | `reference/pmamm-spikes/` | pm-AMM scripts: quickstart, 1X2, short-market lifecycle, suspension (100% withdraw), PDA-authority CPI (`cpi-proxy/`), reprice bot, burner + relayer |
 | `reference/txodds-spike/`, `reference/txodds-cpi-probe/` | TxODDS live check, real proof verification (direct + CPI, devnet test program `Wgp3fuJDAUTCzjMBhnLTspJFAqqasZmD18noN7QstYM`) |
 | `reference/sportsfeed-poller/` | ESPN poller → normalised match events |
