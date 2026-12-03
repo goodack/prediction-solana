@@ -124,3 +124,24 @@ describe("replayed match through the planner", () => {
     expect(a1.map((a) => a.type === "create" && a.kind)).toEqual(a2.map((a) => a.type === "create" && a.kind));
   });
 });
+
+describe("repricer", () => {
+  const f = { ...source, id: "P1", phase: "pre" as const, minute: 0, clock: "", score: { home: 0, away: 0 }, goals: [], kickoff: "2030-01-01T15:00:00Z" };
+  const now = Math.floor(new Date(f.kickoff).getTime() / 1000) - 7200;
+  const mk = (kind: string, price: number, lastAccrualTs: number): MarketState => ({
+    address: kind, marketId: "0", authority: "pda", name: "", parsed: { eventId: "P1", kind, label: "" }, startTs: 0, endTs: now + 9999,
+    lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 4500, price, suspended: false,
+  });
+  const fairNow = new Map([["P1", { home: 0.45, draw: 0.27, away: 0.28, over25: 0.55, source: "polymarket" as const }]]);
+  const fairSeed = new Map([["P1", fairNow.get("P1")!]]);
+  it("pulls a drifted, quiet market back to fair and leaves busy or close ones alone", () => {
+    const markets = [mk("1X2:H", 0.56, now - 600), mk("1X2:D", 0.29, now - 600), mk("1X2:A", 0.18, now - 30), mk("OU25", 0.55, now - 600)];
+    const acts = plan({ now, fixtures: [f], markets, closed: new Set(), fair: fairSeed, fairNow }).filter((a) => a.type === "reprice");
+    expect(acts.map((a) => "market" in a && a.market)).toEqual(["1X2:H"]);
+  });
+  it("never reprices on model prices", () => {
+    const model = new Map([["P1", { ...fairNow.get("P1")!, source: "model" as const }]]);
+    const acts = plan({ now, fixtures: [f], markets: [mk("1X2:H", 0.7, now - 600)], closed: new Set(), fair: fairSeed, fairNow: model });
+    expect(acts.some((a) => a.type === "reprice")).toBe(false);
+  });
+});

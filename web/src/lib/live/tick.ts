@@ -24,6 +24,7 @@ export interface TickCtx {
 }
 
 const fairCache = new Map<string, { at: number; fair: FairPrices }>();
+const liveFairCache = new Map<string, { at: number; fair: FairPrices }>();
 
 async function fairFor(f: Fixture, markets: MarketState[]): Promise<FairPrices> {
   // If the pre-match markets exist, their seed prices are the fair prices we opened at.
@@ -51,8 +52,19 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     const relevant = f.phase === "1H" || f.phase === "2H" || (f.phase === "pre" && ko - now < 31 * 3600);
     if (relevant) fair.set(f.id, await fairFor(f, markets));
   }
+  const fairNow = new Map<string, FairPrices>();
+  for (const f of fixtures) {
+    if (f.phase !== "pre" || f.replay || !markets.some((m) => m.parsed?.eventId === f.id && !m.resolved)) continue;
+    const hit = liveFairCache.get(f.id);
+    if (hit && Date.now() - hit.at < 5 * 60_000) fairNow.set(f.id, hit.fair);
+    else {
+      const fr = await fairPrices(f);
+      liveFairCache.set(f.id, { at: Date.now(), fair: fr });
+      fairNow.set(f.id, fr);
+    }
+  }
   const speed = (f: Fixture) => f.replay?.speed ?? 1;
-  const actions = plan({ now, fixtures, markets, closed, fair, speed });
+  const actions = plan({ now, fixtures, markets, closed, fair, fairNow, speed });
   const errors: string[] = [];
   if (ctx.dryRun) return { actions, errors };
 
@@ -70,6 +82,9 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
       } else if (a.type === "resolve") {
         const sigs = await H.resolveAndWindDown(h, new PublicKey(a.market), a.side);
         log(`RESOLVE ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} → ${a.side.toUpperCase()} (${a.why}) ${sigs.length} txs`);
+      } else if (a.type === "reprice") {
+        const sig = await H.repriceTo(h, new PublicKey(a.market), a.target);
+        log(`REPRICE ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} ${(a.from * 100).toFixed(1)}% → ${(a.target * 100).toFixed(1)}% ${sig ?? "noop"}`);
       } else if (a.type === "winddown") {
         const m = byAddr.get(a.market)!;
         const sigs = await H.resolveAndWindDown(h, new PublicKey(a.market), m.winningSide === 1 ? "yes" : "no");

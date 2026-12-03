@@ -23,13 +23,16 @@ export const CFG = {
   windowMins: 10,
   cooldownSecs: Number(process.env.WINDOW_COOLDOWN ?? 30),
   orphanGraceSecs: 3_600,
+  repriceBand: 0.05, // reprice when a pre-match price is > 5 points from fair
+  repriceQuietSecs: 120, // ...and nobody has traded it for 2 minutes
 };
 
 export type Action =
   | { type: "suspend"; market: string; fixtureId: string; reason: "goal" | "window-end" | "kick-off" | "half-time" | "full-time" }
   | { type: "create"; fixtureId: string; kind: MarketKind; label: string; endTs: number; priceBps: number; seed: bigint; why: string }
   | { type: "resolve"; market: string; fixtureId: string; side: "yes" | "no"; why: string }
-  | { type: "winddown"; market: string; fixtureId: string };
+  | { type: "winddown"; market: string; fixtureId: string }
+  | { type: "reprice"; market: string; fixtureId: string; target: number; from: number };
 
 export interface WindowLabel {
   start: number;
@@ -74,7 +77,8 @@ export interface PlanInput {
   fixtures: Fixture[];
   markets: MarketState[]; // our markets (authority = PDA)
   closed: Set<string>; // wound-down market addresses
-  fair: Map<string, FairPrices>; // by fixture id
+  fair: Map<string, FairPrices>; // by fixture id (prices markets opened at)
+  fairNow?: Map<string, FairPrices>; // fresh Polymarket prices for pre-match repricing
   speed?: (f: Fixture) => number; // replay acceleration (1 for live)
 }
 
@@ -109,6 +113,19 @@ export function plan(i: PlanInput): Action[] {
       ];
       for (const [kind, label, p] of want) {
         if (!has(kind)) out.push({ type: "create", fixtureId: f.id, kind, label, endTs, priceBps: bps(p), seed: CFG.prematchSeed, why: "pre-match" });
+      }
+    }
+
+    // ---- pre-match: pull drifted prices back to the live fair price (Polymarket only)
+    const now = i.fairNow?.get(f.id);
+    if (f.phase === "pre" && now?.source === "polymarket") {
+      const target: Record<string, number> = { "1X2:H": now.home, "1X2:D": now.draw, "1X2:A": now.away, OU25: now.over25 };
+      for (const m of ms) {
+        const t = target[m.parsed!.kind];
+        if (t == null || m.resolved || m.suspended || m.price == null) continue;
+        if (Math.abs(m.price - t) > CFG.repriceBand && i.now - m.lastAccrualTs > CFG.repriceQuietSecs && ko - i.now > 300) {
+          out.push({ type: "reprice", market: m.address, fixtureId: f.id, target: t, from: m.price });
+        }
       }
     }
 
@@ -151,7 +168,7 @@ export function plan(i: PlanInput): Action[] {
     const openWindow = windows.find((x) => !x.m.resolved && !x.m.suspended);
     const willSuspend = openWindow && out.some((a) => a.type === "suspend" && a.market === openWindow.m.address);
     if (live && (!openWindow || willSuspend)) {
-      const coolingDown = latest && latest.m.suspended && i.now - latest.m.lastAccrualTs < CFG.cooldownSecs / Math.min(speed, 3);
+      const coolingDown = latest && latest.m.suspended && i.now - latest.m.lastAccrualTs < CFG.cooldownSecs;
       const start = Math.max(f.minute + 1, f.phase === "2H" ? 46 : 1);
       const end = Math.min(start + CFG.windowMins, halfEnd(start));
       const sameMinute = latest && latest.opened === Math.floor(i.now / 60);
@@ -184,6 +201,6 @@ export function plan(i: PlanInput): Action[] {
     }
   }
 
-  const order = { suspend: 0, resolve: 1, winddown: 2, create: 3 } as const;
+  const order = { suspend: 0, resolve: 1, winddown: 2, create: 3, reprice: 4 } as const;
   return out.sort((a, b) => order[a.type] - order[b.type]);
 }
