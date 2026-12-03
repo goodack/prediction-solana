@@ -55,3 +55,23 @@ Solana CLI 4.4.2 (`~/.local/share/solana/install/active_release/bin`, not on PAT
 
 ## Open founder actions
 Vercel Pro account; 10–30 testers for Sat 5 Dec; faucet SOL every 8 h; optional TxODDS email; ask PREDICT whether devnet usage counts.
+
+---
+
+## Build state (updated by the build loop, 4 Dec 2026)
+| Thing | Value |
+|---|---|
+| Live app | https://accana.vercel.app (Vercel `kg-d9fb/accana`, deployed from the CLI in `web/`) |
+| Accana program (devnet) | `Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R` (upgrade authority = deployer `NTvf…`) |
+| Pool PDA / authority PDA / vault | `CqhHAptAt4ynrMSDysHCN45PHa2PShfoiMj7FrbRtjR8` / `Dj2gnp2NQcGPrKGZeToJFrPwy8fwz7bQag4pn4UvXJyr` / `3Fcc1at3S7gL7Yn2wp9QUajRfAJqb1ties62tDauUeBk` |
+| Operator (market_cpi, kill switch) | `6RxPYTkq1wmguLL2kEVnjQNNHkCbuxPwf863rY4ydRDk` (`keys/operator.json`) |
+| Sponsor (relay fee payer, epoch crank, mUSDC fallback drip) | `99k1dMao2Qgrd8wjyfAcScbuRCnqHUfz7TZziJSPvJEC` (`keys/sponsor.json`) |
+| Quoter | `CPJ8nPF5mWvsRGUzSNCcrzkdsLy4BJR6EmdG8KV6vEya` (`keys/quoter.json`) |
+
+New secrets (not in git): `keys/accana-program.json`, `keys/operator.json`, `keys/sponsor.json`, `vercel-secrets.env` (RELAY_SECRET, CRON_SECRET, ADMIN_TOKEN). Vercel env vars: `RPC_URL, OPERATOR_KEY, SPONSOR_KEY, QUOTER_KEY, RELAY_SECRET, CRON_SECRET, ADMIN_TOKEN` (production + preview). The admin/upgrade key never leaves this Mac.
+
+### Operating
+- `cd web && CLUSTER=devnet npx tsx scripts/<x>.ts`: `ops-init` (pool bootstrap, idempotent), `tick --dry|--loop SECS` (live loop from this Mac), `replay <espnId> [startsInMin] [speed]` (schedule a replay on-chain), `balances`, `smoke [url] [out] [--inplay]` (Playwright 390 + 1440), `shots`.
+- Replay via API: `POST /api/admin/replay {espnId, startsInMin, speed}` with `Authorization: Bearer $ADMIN_TOKEN`.
+- Local e2e against real pm-AMM: `ops/local-validator.sh` then `npx tsx scripts/e2e.ts`. **Kill the validator afterwards: its ledger fills the disk.**
+- Gotchas: ESPN scoreboard no longer accepts date ranges (per-day calls); Polymarket Gamma pages >50 need `accept-encoding: gzip`; pm-AMM `end_ts` must be > chain-now + 300 s (chain clock runs ahead, use ≥330 s); txs rebuilt from bytes need `lastValidBlockHeight` set before confirming.

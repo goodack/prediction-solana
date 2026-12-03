@@ -18,8 +18,8 @@ import type { MarketKind } from "../chain/names";
 
 export const CFG = {
   prematchHours: Number(process.env.PREMATCH_HOURS ?? 30),
-  prematchSeed: BigInt(process.env.PREMATCH_SEED ?? 100) * 1_000_000n,
-  windowSeed: BigInt(process.env.WINDOW_SEED ?? 60) * 1_000_000n,
+  prematchSeed: BigInt(process.env.PREMATCH_SEED ?? 120) * 1_000_000n,
+  windowSeed: BigInt(process.env.WINDOW_SEED ?? 100) * 1_000_000n,
   windowMins: 10,
   cooldownSecs: Number(process.env.WINDOW_COOLDOWN ?? 30),
   orphanGraceSecs: 3_600,
@@ -166,7 +166,7 @@ export function plan(i: PlanInput): Action[] {
           fixtureId: f.id,
           kind,
           label: windowLabel({ start, end, home: f.score.home, away: f.score.away }),
-          endTs: i.now + Math.max(310, realSecs),
+          endTs: i.now + Math.max(330, realSecs),
           priceBps: bps(p),
           seed: CFG.windowSeed,
           why: `window ${start}-${end}'`,

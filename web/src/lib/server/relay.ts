@@ -19,7 +19,7 @@ import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-t
 import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
 
-export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 50);
+export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
 export const MAX_ACCA_STAKE = Number(process.env.MAX_ACCA_STAKE ?? 25);
 export const BET_DELAY_MS = Number(process.env.BET_DELAY_MS ?? 5_000);
 const U = 1e6;

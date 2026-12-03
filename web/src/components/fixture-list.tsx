@@ -2,7 +2,7 @@
 import type { FixtureView } from "@/lib/state-types";
 import { Crest, LiveDot, OddsButton } from "./primitives";
 import { useApp } from "./store";
-import { dayLabel, isLive, marketsOf, sortFixtures, statusText } from "./fixture-utils";
+import { dayLabel, isLive, marketsOf, sortFixtures, statusText, windowRange } from "./fixture-utils";
 
 function opensAt(kickoff: string): string {
   const t = new Date(new Date(kickoff).getTime() - 30 * 3600_000);
@@ -10,7 +10,7 @@ function opensAt(kickoff: string): string {
 }
 
 function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelect: () => void }) {
-  const { home, draw, away } = marketsOf(f);
+  const { home, draw, away, current } = marketsOf(f);
   const live = isLive(f);
   const showScore = f.phase !== "pre";
   return (
@@ -30,7 +30,18 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
           </div>
         ))}
       </div>
-      {home || draw || away ? (
+      {live && current ? (
+        <div className="relative z-10 flex items-center gap-2">
+          <span className="pointer-events-none text-right text-xs leading-tight text-muted">
+            Goal
+            <br />
+            {windowRange(current)}
+          </span>
+          <OddsButton fixture={f} market={current} side="yes" compact />
+        </div>
+      ) : live && f.phase !== "HT" ? (
+        <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Next window shortly</span>
+      ) : home || draw || away ? (
         <div className="relative z-10 grid grid-cols-3 gap-1">
           <OddsButton fixture={f} market={home} side="yes" compact />
           <OddsButton fixture={f} market={draw} side="yes" compact />

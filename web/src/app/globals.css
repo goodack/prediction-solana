@@ -59,48 +59,67 @@ body {
   border-radius: 6px;
 }
 
-/* Odds tick: a short flash on the price when it moves */
+/* Motion identity: one signature curve, three durations (150 / 300 / 600 ms).
+   Entrances use the emphasised decelerate; nothing important is opacity-only. */
+:root {
+  --ease-sig: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+/* Odds tick: the price nudges in the direction it moved and flashes, then settles */
 @keyframes tick-up {
-  0% { color: var(--color-proof); }
+  0% { color: var(--color-proof); transform: translateY(3px); }
+  40% { color: var(--color-proof); transform: none; }
   100% { color: inherit; }
 }
 @keyframes tick-down {
-  0% { color: var(--color-muted); transform: translateY(1px); }
-  100% { color: inherit; transform: none; }
+  0% { color: var(--color-muted); transform: translateY(-3px); }
+  40% { transform: none; }
+  100% { color: inherit; }
 }
-.tick-up { animation: tick-up 900ms ease-out; }
-.tick-down { animation: tick-down 900ms ease-out; }
+.tick-up, .tick-down { display: inline-block; }
+.tick-up { animation: tick-up 600ms var(--ease-sig); }
+.tick-down { animation: tick-down 600ms var(--ease-sig); }
 
-/* Live dot */
+/* Live dot: slow sine breathing (ambient layer) */
 @keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
 }
 .live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
 
-/* Suspension: the strip flips to Card yellow */
+/* Market state change (live → suspended → next window): the panel flips down like a
+   scoreboard card, so the change reads even in peripheral vision */
 @keyframes flip-in {
-  0% { transform: perspective(600px) rotateX(-80deg); opacity: 0; }
+  0% { transform: perspective(700px) rotateX(-70deg) translateY(-4px); opacity: 0; }
+  60% { opacity: 1; }
   100% { transform: none; opacity: 1; }
 }
-.flip-in { animation: flip-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top; }
+.flip-in { animation: flip-in 300ms var(--ease-enter); transform-origin: top center; backface-visibility: hidden; }
 
-/* Acca leg settling green */
+/* Acca leg / receipt settling green: a Proof wash that fades out */
 @keyframes settle {
-  0% { background: rgb(43 214 135 / 0.35); }
-  100% { background: transparent; }
+  0% { background-color: rgb(43 214 135 / 0.32); }
+  100% { background-color: transparent; }
 }
-.settle { animation: settle 1.2s ease-out; }
+.settle { animation: settle 1.2s var(--ease-sig); }
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 300ms var(--ease-sig); }
 
-/* Bottom sheet */
+/* Bottom sheet: rises with the emphasised decelerate */
 @keyframes sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: none; }
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
-.sheet-up { animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet-up { animation: sheet-up 300ms var(--ease-enter); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tick-up, .tick-down, .live-dot, .flip-in, .settle, .sheet-up { animation: none !important; }
+  .tick-up, .tick-down, .live-dot, .flip-in, .settle, .sheet-up, .pop { animation: none !important; }
+  * { transition-duration: 0ms !important; }
 }
 
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }

@@ -86,7 +86,7 @@ function AccaCard({ a }: { a: AccaView }) {
             <li key={l.market} className={`flex items-center gap-2 rounded-s px-2 py-1.5 text-sm ${l.result === "won" ? "settle" : ""}`}>
               <span
                 aria-label={l.result}
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${l.result === "won" ? "bg-proof" : l.result === "lost" ? "bg-muted" : "border border-muted"}`}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${l.result === "won" ? "pop bg-proof" : l.result === "lost" ? "bg-muted" : "border border-muted"}`}
               />
               <span className="min-w-0 flex-1 truncate">{pick}</span>
               <span className="truncate text-xs text-muted">{name}</span>
