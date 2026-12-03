@@ -178,7 +178,7 @@ async function main() {
   log("E2E PASSED");
 }
 
-main().catch((e) => {
+main().then(() => process.exit(0)).catch((e) => {
   console.error("E2E FAILED:", e?.message ?? e);
   if (e?.logs) console.error(e.logs.slice(-15).join("\n"));
   process.exit(1);

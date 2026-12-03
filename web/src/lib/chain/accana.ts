@@ -120,7 +120,10 @@ export async function wrapMarketCpi(conn: Connection, operator: PublicKey, inner
 
 export async function ixCloseMarket(conn: Connection, operator: PublicKey, market: PublicKey) {
   const { accana } = programs(conn);
-  return accana.methods.closeMarket().accountsPartial({ operator, pool: P.poolPda(), market }).instruction();
+  return accana.methods
+    .closeMarket()
+    .accountsPartial({ operator, pool: P.poolPda(), market, closed: P.closedPda(market), systemProgram: SystemProgram.programId })
+    .instruction();
 }
 
 export async function ixPlaceAcca(
@@ -190,6 +193,20 @@ export async function fetchEpoch(conn: Connection, epoch: bigint | number) {
 export async function fetchAccasByOwner(conn: Connection, owner: PublicKey) {
   const { accana } = programs(conn);
   return accana.account.acca.all([{ memcmp: { offset: 8, bytes: owner.toBase58() } }]);
+}
+
+/** Market addresses that have been wound down (close_market marker exists). */
+export async function fetchClosedMarkets(conn: Connection): Promise<Set<string>> {
+  const { accana } = programs(conn);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows = await accana.account.closedMarket.all();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return new Set(rows.map((r: any) => r.account.market.toBase58()));
+}
+
+export async function fetchAllLps(conn: Connection) {
+  const { accana } = programs(conn);
+  return accana.account.lpPosition.all();
 }
 
 export async function fetchAllAccas(conn: Connection) {

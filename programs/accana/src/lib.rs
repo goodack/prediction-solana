@@ -34,6 +34,7 @@ pub const AUTHORITY_SEED: &[u8] = b"authority";
 pub const LP_SEED: &[u8] = b"lp";
 pub const EPOCH_SEED: &[u8] = b"epoch";
 pub const ACCA_SEED: &[u8] = b"acca";
+pub const CLOSED_SEED: &[u8] = b"closed";
 
 /// pm-AMM instruction discriminators the operator may forward (from the pm-AMM IDL).
 pub mod pm_ix {
@@ -391,11 +392,16 @@ pub mod accana {
     }
 
     /// Operator marks one of our markets as fully wound down (resolved and claimed), so the
-    /// epoch can run. Requires the market to be resolved.
+    /// epoch can run. Requires the market to be resolved; the `closed` marker PDA makes it
+    /// idempotent (a second call fails because the marker already exists).
     pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
         let m = read_pm_market(&ctx.accounts.market)?;
         require_keys_eq!(m.authority, ctx.accounts.pool.authority, AccanaError::UntrustedMarket);
         require!(m.resolved, AccanaError::LegClosed);
+        let c = &mut ctx.accounts.closed;
+        c.market = ctx.accounts.market.key();
+        c.winning_side = m.winning_side;
+        c.ts = Clock::get()?.unix_timestamp;
         let p = &mut ctx.accounts.pool;
         p.open_markets = p.open_markets.saturating_sub(1);
         Ok(())
@@ -716,11 +722,18 @@ pub struct MarketCpi<'info> {
 
 #[derive(Accounts)]
 pub struct CloseMarket<'info> {
+    #[account(mut)]
     pub operator: Signer<'info>,
     #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = operator @ AccanaError::Unauthorized)]
     pub pool: Account<'info, Pool>,
     /// CHECK: parsed + validated by read_pm_market.
     pub market: UncheckedAccount<'info>,
+    #[account(
+        init, payer = operator, space = 8 + ClosedMarket::INIT_SPACE,
+        seeds = [CLOSED_SEED, market.key().as_ref()], bump,
+    )]
+    pub closed: Account<'info, ClosedMarket>,
+    pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
@@ -833,6 +846,15 @@ pub struct EpochRecord {
     pub protocol_fees: u64,
     pub total_shares: u128,
     pub bump: u8,
+}
+
+/// Marker: this market has been wound down and removed from `open_markets`.
+#[account]
+#[derive(InitSpace)]
+pub struct ClosedMarket {
+    pub market: Pubkey,
+    pub winning_side: u8,
+    pub ts: i64,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace, PartialEq, Eq)]

@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import type { MarketState } from "../chain/pmamm";
+import type { Fixture } from "../feeds/types";
+import { replayAt, replayDurationSecs, type ReplayId } from "../feeds/replay";
+import { goalInWindow, parseWindowLabel, plan, type Action } from "./plan";
+
+const team = (id: string, name: string) => ({ id, name, short: name, abbr: name.slice(0, 3).toUpperCase(), logo: "" });
+
+// A finished match: Chelsea 2-1 Liverpool, goals 23' (H), 45'+1' (A), 67' (H)
+const source: Fixture = {
+  id: "401879213",
+  espnId: "401879213",
+  league: "eng.1",
+  leagueName: "Premier League",
+  leagueLogo: "",
+  kickoff: "2026-11-28T15:00:00Z",
+  home: team("363", "Chelsea"),
+  away: team("364", "Liverpool"),
+  phase: "FT",
+  minute: 90,
+  clock: "FT",
+  score: { home: 2, away: 1 },
+  goals: [
+    { minute: 23, display: "23'", side: "home" },
+    { minute: 45, display: "45'+1'", side: "away" },
+    { minute: 67, display: "67'", side: "home" },
+  ],
+};
+
+const fair = new Map([["X", { home: 0.45, draw: 0.27, away: 0.28, over25: 0.55, source: "model" as const }]]);
+
+/** Fake chain: applies actions to an in-memory market list. */
+function simulate(r: ReplayId, step = 5) {
+  const markets: MarketState[] = [];
+  const closed = new Set<string>();
+  const log: { t: number; minute: number; a: Action }[] = [];
+  let n = 0;
+  const end = r.startUnix + replayDurationSecs(r.speed) + 900;
+  for (let now = r.startUnix - 1800; now < end; now += step) {
+    const f = replayAt(source, r, now);
+    fair.set(f.id, fair.get("X")!);
+    const actions = plan({ now, fixtures: [f], markets, closed, fair, speed: () => r.speed });
+    for (const a of actions) {
+      log.push({ t: now, minute: f.minute, a });
+      if (a.type === "create") {
+        markets.push({
+          address: `m${n++}`, marketId: "0", authority: "pda", name: "", parsed: { eventId: a.fixtureId, kind: a.kind, label: a.label },
+          startTs: now, endTs: a.endTs, lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: now, totalLpShares: "1",
+          resolved: false, winningSide: 0, initialPriceBps: a.priceBps, price: a.priceBps / 10_000, suspended: false,
+        });
+      } else {
+        const m = markets.find((x) => x.address === a.market)!;
+        if (a.type === "suspend") Object.assign(m, { suspended: true, lastAccrualTs: now, price: null });
+        if (a.type === "resolve") Object.assign(m, { resolved: true, winningSide: a.side === "yes" ? 1 : 2 });
+        if (a.type === "winddown") closed.add(m.address);
+      }
+    }
+  }
+  return { markets, log, closed };
+}
+
+describe("goal windows", () => {
+  it("windows that contain a goal resolve YES (incl. added time)", () => {
+    const g = source.goals;
+    expect(goalInWindow(g, { start: 20, end: 30, home: 0, away: 0 })).toBe(true);
+    expect(goalInWindow(g, { start: 24, end: 34, home: 1, away: 0 })).toBe(false);
+    expect(goalInWindow(g, { start: 40, end: 45, home: 1, away: 0 })).toBe(true); // 45'+1'
+    expect(goalInWindow(g, { start: 46, end: 56, home: 1, away: 1 })).toBe(false);
+  });
+});
+
+describe("replayed match through the planner", () => {
+  const r: ReplayId = { espnId: "401879213", startUnix: 1_800_000_000, speed: 6 };
+  const { markets, log, closed } = simulate(r);
+  const kinds = markets.map((m) => m.parsed!.kind);
+
+  it("opens the four pre-match markets and closes them at kick-off", () => {
+    for (const k of ["1X2:H", "1X2:D", "1X2:A", "OU25"]) expect(kinds).toContain(k);
+    const ko = log.filter((l) => l.a.type === "suspend" && l.a.reason === "kick-off");
+    expect(ko).toHaveLength(4);
+    expect(Math.min(...ko.map((l) => l.t))).toBeGreaterThanOrEqual(r.startUnix);
+  });
+
+  it("suspends the open window on each goal, then reopens after a cool-down", () => {
+    const goals = log.filter((l) => l.a.type === "suspend" && l.a.reason === "goal");
+    expect(goals.length).toBe(3);
+    for (const g of goals) {
+      const next = log.find((l) => l.t > g.t && l.a.type === "create" && l.a.kind.startsWith("GW:"));
+      expect(next).toBeDefined();
+      expect(next!.t - g.t).toBeGreaterThan(0);
+    }
+  });
+
+  it("never has two windows open at once (overlap lock)", () => {
+    for (const l of log.filter((x) => x.a.type === "create" && x.a.kind.startsWith("GW:"))) {
+      const openAtT = markets.filter(
+        (m) => m.parsed!.kind.startsWith("GW:") && m.startTs < l.t && !log.some((s) => s.t <= l.t && s.a.type === "suspend" && "market" in s.a && s.a.market === m.address),
+      );
+      expect(openAtT.length).toBe(0);
+    }
+  });
+
+  it("resolves every market correctly and winds them all down", () => {
+    const res = (k: string) => markets.find((m) => m.parsed!.kind === k)!.winningSide;
+    expect(res("1X2:H")).toBe(1); // Chelsea won 2-1
+    expect(res("1X2:D")).toBe(2);
+    expect(res("1X2:A")).toBe(2);
+    expect(res("OU25")).toBe(1); // 3 goals
+    const windows = markets.filter((m) => m.parsed!.kind.startsWith("GW:"));
+    expect(windows.length).toBeGreaterThanOrEqual(8);
+    for (const w of windows) {
+      expect(w.resolved).toBe(true);
+      expect(w.winningSide).toBe(goalInWindow(source.goals, parseWindowLabel(w.parsed!.label)!) ? 1 : 2);
+    }
+    expect(windows.filter((w) => w.winningSide === 1).length).toBe(3);
+    expect(closed.size).toBe(markets.length);
+  });
+
+  it("is idempotent: re-planning the same state yields the same creates", () => {
+    const now = r.startUnix + 600;
+    const f = replayAt(source, r, now);
+    const a1 = plan({ now, fixtures: [f], markets: [], closed: new Set(), fair, speed: () => 6 });
+    const a2 = plan({ now, fixtures: [f], markets: [], closed: new Set(), fair, speed: () => 6 });
+    expect(a1.map((a) => a.type === "create" && a.kind)).toEqual(a2.map((a) => a.type === "create" && a.kind));
+  });
+});

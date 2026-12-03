@@ -7,7 +7,8 @@ import pmIdl from "./idl/pm_amm.json";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const anchor: any = (anchorNs as any).Program ? anchorNs : (anchorNs as any).default;
 
-export const BN = anchor.BN as typeof import("bn.js");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const BN: any = anchor.BN;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyProgram = any;
 
@@ -26,6 +27,7 @@ export function programs(conn: Connection): { accana: AnyProgram; pm: AnyProgram
   return p;
 }
 
-export function bn(v: bigint | number | string): InstanceType<typeof import("bn.js")> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function bn(v: bigint | number | string): any {
   return new anchor.BN(v.toString());
 }

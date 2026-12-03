@@ -7,4 +7,5 @@ import { kp, rpcUrl, usdc } from "./lib";
     const k = kp(n + ".json");
     console.log(n, k.publicKey.toBase58(), (await conn.getBalance(k.publicKey))/1e9, "SOL", await usdc(conn, k.publicKey), "mUSDC");
   }
+  process.exit(0);
 })();

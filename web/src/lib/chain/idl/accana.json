@@ -11,7 +11,8 @@
       "name": "close_market",
       "docs": [
         "Operator marks one of our markets as fully wound down (resolved and claimed), so the",
-        "epoch can run. Requires the market to be resolved."
+        "epoch can run. Requires the market to be resolved; the `closed` marker PDA makes it",
+        "idempotent (a second call fails because the marker already exists)."
       ],
       "discriminator": [
         88,
@@ -26,6 +27,7 @@
       "accounts": [
         {
           "name": "operator",
+          "writable": true,
           "signer": true,
           "relations": [
             "pool"
@@ -50,6 +52,33 @@
         },
         {
           "name": "market"
+        },
+        {
+          "name": "closed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  111,
+                  115,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
@@ -1215,6 +1244,19 @@
       ]
     },
     {
+      "name": "ClosedMarket",
+      "discriminator": [
+        99,
+        25,
+        51,
+        254,
+        161,
+        180,
+        148,
+        147
+      ]
+    },
+    {
       "name": "EpochRecord",
       "discriminator": [
         193,
@@ -1549,6 +1591,29 @@
           {
             "name": "payout",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClosedMarket",
+      "docs": [
+        "Marker: this market has been wound down and removed from `open_markets`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "winning_side",
+            "type": "u8"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
           }
         ]
       }
