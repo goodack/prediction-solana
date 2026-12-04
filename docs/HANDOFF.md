@@ -1,3 +1,45 @@
+# Resume here (handoff from workspace "honolulu", Fri 4 Dec 2026 ~12:10 CET)
+
+**Branch `build/accana`** (pushed; 29 commits ahead of `main`, no PR yet: the founder hasn't approved a merge). In a new Conductor workspace: `git fetch && git checkout build/accana` (Conductor branches from `main`, which does NOT have this work). Then read this section, `docs/PROGRESS.md` (log, newest first) and `docs/LOOP.md`.
+
+**Live:** https://accana.vercel.app (Vercel `kg-d9fb/accana`, deploy: `cd web && npx vercel deploy --prod --yes --token $VERCEL_TOKEN --scope $VERCEL_SCOPE` with `~/.config/matchday/rpc.env` sourced). A Vercel cron runs the live loop every minute; nothing on this Mac needs to stay running.
+
+**Program (devnet):** `Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R` (upgrade authority = deployer `NTvf…`, key on this Mac only). Build: `anchor build` at repo root (PATH needs `~/.local/share/solana/install/active_release/bin` and `~/.avm/bin`), then `solana program deploy target/deploy/accana.so --program-id ~/.config/matchday/keys/accana-program.json -k ~/.config/matchday/keys/deployer-NTvf.json -u $HELIUS_DEVNET_URL`. Copy `target/idl/accana.json` to `web/src/lib/chain/idl/` after any program change.
+
+## State at handoff
+- Pool: epoch 2 collecting; epoch #1 ran Fri morning (pnl −55.93 absorbed by the reserve 300 → 244.1, share price 1.0000). LP equity ~6,065 mUSDC, vault ~2,709 (rest is seeded into ~34 open markets), 17 open accas.
+- SOL: deployer ~0.53, authority PDA ~2.03 (pays market rent, ~0.018/market), sponsor ~1.54 (relay fees + bettors' token-account rent), operator ~0.20 (close-market markers). **Ask the founder for a faucet top-up to `NTvf…` before judging week.**
+- Saturday 5 Dec: all 7 EPL fixtures have markets; Chelsea v Liverpool kicks off 13:30 CET. Sunday's markets open automatically 48 h before kick-off.
+- Synthetic weekend: 26/26 Saturday bets placed from 6 real devnet wallets through the production relay (`docs/evidence/weekend/ledger.json`; keys in `~/.config/matchday/keys/synth/`).
+
+## Next actions (in order)
+1. **Sunday synthetic set:** `cd web && CLUSTER=devnet npx tsx scripts/weekend.ts place --day 2026-12-06` (after Sunday's markets open, Fri 15:00–17:30 CET).
+2. **Sat during matches:** `CLUSTER=devnet npx tsx scripts/weekend.ts inplay --minutes 150` (goal-window bets through the 5 s bet delay) alongside the founder's testers.
+3. **Sat night + Sun night:** `CLUSTER=devnet npx tsx scripts/weekend.ts verify` → `docs/evidence/weekend/verify.md` (results recomputed from ESPN, on-chain resolution + acca status checked, winning singles collected).
+4. Watch Saturday's first real live match: goal → suspension → next window; the 2D pitch line-ups appear ~12:30 CET.
+5. Tier 1 QA pass on production at both widths, then escalate Tier 1 to the founder (`docs/LOOP.md` triggers).
+6. Tier 2 (Sun): TxODDS-verified settlement badge; recorder/replay already works; suspension on/off P&L; paper hedger. Tier 3 (Mon): Solflare connect + acca Blinks (judge fit), optional Jupiter pass-through (real money: needs founder OK).
+
+## Founder decisions made in chat (4 Dec) — honour these
+- Accas set in advance: markets open **48 h** before kick-off; the epoch values not-yet-started markets **at cost** and open acca stakes as unearned (operator-cranked, 06:00–08:00 CET, only when nothing is in play).
+- Liquidity: pool seeds markets; thin early seed 40 mUSDC, topped up to 120 in the last 6 h; repricer pulls quiet markets back to Polymarket fair.
+- **Shop-style slip:** singles + automatic Multiples (Double/Treble/4-fold…) with returns always shown; **Full cover** (Trixie, Patent, Yankee, Lucky 15, Canadian, Lucky 31). If the founder meant acca insurance, that's still open.
+- **Scope widened to all major sports:** EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. EPL/UCL markets automatic; others on demand ("Open betting", 24/day cap). In-play goal windows only on booked football fixtures.
+- **Lossy search** from the first letter (typo-tolerant, ranked).
+- **2D pitch** with line-ups + shot map + stats; **no player movement** (founder doesn't want it).
+- Odds shown as decimal (sportsbook style) though singles are pm-AMM shares; offered: implied % / "¢" toggle and Cash out (not built, founder hasn't chosen).
+- Open questions to the founder: open a PR / merge to `main`? real-money mainnet presence for PREDICT traction (bounty weights traction most)? acca insurance? cash out?
+
+## Gotchas learned this session
+- **Disk on this Mac is nearly full (~2–3 GB free).** Kill `solana-test-validator` after e2e (`ops/local-validator.sh` caps the ledger); `rm -rf target/debug` after `anchor build`.
+- ESPN scoreboard date ranges return 400: fetch per day. `/api/state` cold-starts in ~2 s (≈100 league-day calls), so Playwright scripts use `waitUntil: "load"`, not `networkidle`.
+- pm-AMM: re-pricing straight after a 100% withdraw + re-deposit fails intermittently (`InsufficientVault`); production never does it (a goal opens a fresh window market).
+- The relay must set `lastValidBlockHeight` on txs rebuilt from bytes (fixed in `chain/tx.ts`).
+- Card yellow is reserved for SUSPENDED (bookings are text); goal windows that simply end show "closed", not suspended.
+- Tests: `cd web && npx vitest run` (46), `cd programs/accana && cargo test --lib` (12), e2e on a forked validator: `ops/local-validator.sh` then `npx tsx scripts/e2e.ts`. Browser smoke: `scripts/smoke.ts`, `smoke-acca.ts`, `shots.ts`, `shot-slip.ts`.
+
+---
+
 # Handoff: research + validation → build (3 Dec 2026)
 
 Start here in the build workspace. The plan is `docs/PLAN.md` (v2).
