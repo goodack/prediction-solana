@@ -249,7 +249,8 @@ export function plan(i: PlanInput): Action[] {
     const fid = m.parsed?.eventId;
     // orphans: only markets whose fixture key isn't an ESPN id or a replay (e.g. test markets);
     // a failed ESPN fetch must never resolve a real fixture's market
-    const realFixture = !!fid && (/^\d+$/.test(fid) || fid.startsWith("R"));
+    // (bare ESPN ids for EPL/UCL, "<league>:<espnId>" for every other league, "R…" replays)
+    const realFixture = !!fid && (/^(?:[a-z0-9]+:)?\d+$/.test(fid) || fid.startsWith("R"));
     if (!m.resolved && !realFixture && (!fid || !fixtureIds.has(fid)) && i.now > m.endTs + CFG.orphanGraceSecs) {
       out.push({ type: "resolve", market: m.address, fixtureId: fid ?? "?", side: "no", why: "orphan (no fixture)" });
     }

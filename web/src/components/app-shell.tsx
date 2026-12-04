@@ -26,7 +26,7 @@ function Wallet() {
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-11 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40 lg:h-10">
         <span className="num font-semibold">{me ? usd(me.usdc) : "–"}</span>
-        <span className="text-muted">mUSDC</span>
+        <span className="text-muted max-[359px]:hidden">mUSDC</span>
       </button>
       {open && (
         <div className="absolute right-0 top-12 z-50 w-72 rounded-l bg-stand p-4 text-sm shadow-2xl ring-1 ring-line">

@@ -160,11 +160,28 @@ async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets
   const ours = new Set(markets.filter((m) => !m.resolved).map((m) => m.parsed?.eventId));
   const inPlay = fixtures.some((f) => ours.has(f.id) && (f.phase === "1H" || f.phase === "HT" || f.phase === "2H" || f.phase === "live"));
   const unsettled = markets.some((m) => !m.resolved && m.endTs <= now);
+  let stale = false;
   if (due && hourUtc >= 5 && hourUtc < 7 && !inPlay && !unsettled) {
+    // The epoch values open markets at cost and open accas at their stake, which is only fair
+    // while nothing about them is known yet. Wait while a settled market hasn't been wound down,
+    // or an open acca already has a decided leg (LPs could enter/exit ahead of a known result).
+    const closed = await A.fetchClosedMarkets(ctx.conn);
+    const resolved = new Set(markets.filter((m) => m.resolved).map((m) => m.address));
+    const notWound = [...resolved].some((a) => !closed.has(a));
+    const accas = await A.fetchAllAccas(ctx.conn);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const decided = accas.some(({ account: a }: any) => a.status === 0 && a.legs.slice(0, a.legCount).some((l: any) => resolved.has(l.market.toBase58())));
+    stale = notWound || decided;
+    if (stale) ctx.log?.(`EPOCH waiting: ${notWound ? "a settled market isn't wound down yet" : "an open acca has a decided leg"}`);
+  }
+  if (due && hourUtc >= 5 && hourUtc < 7 && !inPlay && !unsettled && !stale) {
     const e = BigInt(pool.epoch.toString());
     const sig = await send(ctx.conn, [await A.ixProcessEpoch(ctx.conn, ctx.operator.publicKey, e)], [ctx.operator]);
     ctx.log?.(`EPOCH #${e} processed ${sig}`);
   }
+  // The sponsor pays every relayed fee and bettor rent: shout when it runs low.
+  const sponsorSol = (await ctx.conn.getBalance(ctx.sponsor.publicKey)) / 1e9;
+  if (sponsorSol < 0.5) ctx.log?.(`ALERT sponsor SOL low: ${sponsorSol.toFixed(3)} (top up ${ctx.sponsor.publicKey.toBase58()})`);
   const fresh = await A.fetchPool(ctx.conn);
   const lps = await A.fetchAllLps(ctx.conn);
   for (const { account: lp } of lps) {

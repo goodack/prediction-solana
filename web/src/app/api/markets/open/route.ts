@@ -16,8 +16,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const DAILY_CAP = Number(process.env.OPEN_DAILY_CAP ?? 24); // on-demand fixtures per UTC day
-const MIN_FREE = 600_000_000n; // keep capital for accas and flagship markets
+const MIN_FREE = 1_500_000_000n; // ring-fence capital for flagship markets, replays and accas
 const recent = new Map<string, number[]>();
+let inFlight = false; // one opening at a time per instance (budget checks then act)
 
 /**
  * Open betting on a fixture from a league without automatic markets: creates its pre-match
@@ -25,10 +26,13 @@ const recent = new Map<string, number[]>();
  * Budgeted (daily cap, free pool capital) and rate-limited per visitor.
  */
 export async function POST(req: Request) {
+  let mine = false;
   try {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
     const hits = (recent.get(ip) ?? []).filter((t) => Date.now() - t < 3600_000);
     if (hits.length >= 6) throw new RelayError("You've opened a lot of matches: try again in a bit", 429);
+    recent.set(ip, [...hits, Date.now()]); // count the attempt up front (parallel bursts)
+    if (inFlight) throw new RelayError("Opening another match: try again in a few seconds", 429);
     const { fixtureId } = await req.json();
     const f = (await espnFixtures(30_000)).find((x) => x.id === String(fixtureId));
     if (!f) throw new RelayError("Match not found");
@@ -49,6 +53,7 @@ export async function POST(req: Request) {
     const owed = BigInt(pool.liability.toString()) + BigInt(pool.pendingDeposits.toString()) + BigInt(pool.claimable.toString()) + BigInt(pool.protocolFees.toString());
     if (vault - owed < MIN_FREE) throw new RelayError("The house is fully committed right now: try again later", 503);
 
+    inFlight = mine = true;
     const fair = await fairPrices(f);
     const seed = ko - now > CFG.topUpHours * 3600 ? CFG.earlySeed : CFG.prematchSeed;
     const bps = (p: number) => Math.round(Math.min(0.97, Math.max(0.03, p)) * 10_000);
@@ -61,9 +66,10 @@ export async function POST(req: Request) {
       const r = await H.createMarket({ conn, operator }, { eventId: f.id, kind, label, endTs: ko, priceBps: bps(p), seed });
       created.push((r.market as PublicKey).toBase58());
     }
-    recent.set(ip, [...hits, Date.now()]);
     return json({ ok: true, markets: created, source: fair.source });
   } catch (e) {
     return fail(e);
+  } finally {
+    if (mine) inFlight = false;
   }
 }

@@ -26,12 +26,52 @@ function usePick() {
   };
 }
 
+/** Singles leave the wallet when cashed out, so remember them here to keep them under Settled. */
+interface CashedSingle {
+  market: string;
+  side: "yes" | "no";
+  fixtureId: string;
+  kind: string;
+  value: number;
+  sig: string;
+  at: number;
+}
+const cashedKey = (wallet: string) => `accana-cashed-singles:${wallet}`;
+function loadCashed(wallet: string): CashedSingle[] {
+  try {
+    return JSON.parse(localStorage.getItem(cashedKey(wallet)) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+function rememberCashed(wallet: string, c: CashedSingle) {
+  const xs = [c, ...loadCashed(wallet)].slice(0, 50);
+  localStorage.setItem(cashedKey(wallet), JSON.stringify(xs));
+  window.dispatchEvent(new Event("accana-cashed"));
+}
+
+function CashedSingleRow({ c }: { c: CashedSingle }) {
+  const pickOf = usePick();
+  const { f, name, pick } = pickOf(c.fixtureId, c.kind, c.side);
+  return (
+    <li className="flex items-center gap-3 rounded-m bg-stand px-3 py-3">
+      {f && <Crest src={f.home.logo} alt={f.home.short} size={22} />}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{pick}</div>
+        <div className="truncate text-xs text-muted">{name}</div>
+      </div>
+      <div className="num text-sm font-semibold">Cashed out {usd(c.value)}</div>
+    </li>
+  );
+}
+
 /**
  * "Cash out 7.40" → tap again to confirm (4 s) → relayed (in play: through the 5 s delay).
  * Shows why when a bet can't be cashed out right now.
  */
 function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: string; onCashOut: (value: number) => Promise<void> }) {
   const [armed, setArmed] = useState(false);
+  const [armedAt, setArmedAt] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -41,7 +81,12 @@ function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: stri
   if (!co) return null;
   if (!co.available) return <span className="text-xs text-muted">{co.reason === "Suspended" ? "Cash out suspended" : co.reason}</span>;
   const go = async () => {
-    if (!armed) return setArmed(true);
+    if (!armed) {
+      setArmedAt(Date.now());
+      return setArmed(true);
+    }
+    // a double click/tap must not confirm: the second press has to be deliberate
+    if (Date.now() - armedAt < 450) return;
     setBusy(true);
     try {
       await onCashOut(co.value);
@@ -85,6 +130,7 @@ function PositionRow({ p }: { p: PositionView }) {
     try {
       const sig = await signAndSend(burner, { kind: "cashout_single", market: p.market, side: p.side, expect });
       pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${pick}, ${name}`, sig, ok: true });
+      rememberCashed(burner.publicKey.toBase58(), { market: p.market, side: p.side, fixtureId: p.fixtureId, kind: p.kind, value: expect, sig, at: Date.now() });
       refreshMe();
     } catch (e) {
       pushReceipt({ title: "Couldn't cash out", detail: (e as Error).message, ok: false });
@@ -173,13 +219,21 @@ function AccaCard({ a }: { a: AccaView }) {
 
 export function MyBets() {
   const { me, burner } = useApp();
+  const [cashed, setCashed] = useState<CashedSingle[]>([]);
+  useEffect(() => {
+    if (!burner) return;
+    const load = () => setCashed(loadCashed(burner.publicKey.toBase58()));
+    load();
+    window.addEventListener("accana-cashed", load);
+    return () => window.removeEventListener("accana-cashed", load);
+  }, [burner]);
   if (!me) return <div className="h-40 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
   const open = me.positions.filter((p) => p.won === null);
   const toCollect = me.positions.filter((p) => p.won === true);
   const settled = me.positions.filter((p) => p.won === false);
   const openAccas = me.accas.filter((a) => a.status === "open");
   const doneAccas = me.accas.filter((a) => a.status !== "open");
-  const empty = me.positions.length === 0 && me.accas.length === 0;
+  const empty = me.positions.length === 0 && me.accas.length === 0 && cashed.length === 0;
   return (
     <div className="space-y-6">
       <h1 className="font-display text-dm">My bets</h1>
@@ -191,8 +245,9 @@ export function MyBets() {
           {open.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
         </Group>
       )}
-      {(settled.length > 0 || doneAccas.length > 0) && (
+      {(settled.length > 0 || doneAccas.length > 0 || cashed.length > 0) && (
         <Group title="Settled">
+          {cashed.map((c) => <CashedSingleRow key={c.sig} c={c} />)}
           {doneAccas.map((a) => <AccaCard key={a.address} a={a} />)}
           {settled.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
         </Group>

@@ -1,4 +1,4 @@
-import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildSingle, RelayError } from "@/lib/server/relay";
+import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildSingle, rateLimit, RelayError } from "@/lib/server/relay";
 import { fail, json, pubkey } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +7,7 @@ export async function POST(req: Request) {
   try {
     const b = await req.json();
     const user = pubkey(b.user);
+    rateLimit(user.toBase58());
     switch (b.kind) {
       case "single":
         return json(await buildSingle(user, String(b.market), b.side === "no" ? "no" : "yes", Number(b.amount)));

@@ -37,6 +37,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~17:30 CET: QA + security architecture review → 16 fixes
+- Founder asked for a QA and security architecture review. Three independent reviewers (on-chain, server/architecture, hands-on QA on production). No Critical findings; relay signing and secrets hygiene sound. **Report: [qa-security-review-2026-12-04.md](evidence/qa-security-review-2026-12-04.md).**
+- Fixed: feed blip would have settled on-demand NBA/NHL markets as NO (orphan rule); abandoned matches no longer settle on partial scores; on-chain **daily cash-out budget** (10% of capital) + no pre-kick-off cash-out above stake (bounds a leaked quoter key); epoch waits for wind-downs and decided acca legs; closed cost-basis records rejected; replays out of accas and cash out; per-wallet build rate limit, min LP deposit, sponsor low-SOL alert; on-demand opening counted up front + 1,500 floor; generic 500s; anti-framing headers; slip keeps picks after a refused bet; inline 1–25 single limit; cashed-out singles stay in My bets; cash-out confirm ignores double clicks; 320 px pill.
+- Devnet program upgraded + pool migrated (new fields); e2e PASSED; app redeployed.
+
 ### Fri 4 Dec ~14:10 CET: cash out (founder request) + chance-of-winning setting
 - Founder: "I want cash out" (on any bet), decimal odds stay; implied % as a **setting**; no mainnet real-money presence (own money isn't traction).
 - **Program** (devnet upgraded; program account extended +48 KB): `cash_out_acca` (pool buys the ticket back at a quoter-signed value; refused once a leg has lost or when every leg has won; status CashedOut, `payout` = amount paid) and `cash_out_single` (in play: pool buys the outcome shares; they're claimed in the market's wind-down; price paid joins the cost basis). +1 Rust test (13).

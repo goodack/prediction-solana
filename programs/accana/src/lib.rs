@@ -25,6 +25,8 @@ declare_id!("Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R");
 
 pub const MAX_LEGS: usize = 5;
 pub const BPS: u64 = 10_000;
+/// Per-epoch house cash-out budget, bps of pool capital (see math::cash_out_within_budget).
+pub const CASHOUT_BUDGET_BPS: u64 = 1_000;
 
 /// PREDICT pm-AMM program (devnet + mainnet share the id).
 pub const PM_AMM_ID: Pubkey = pubkey!("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
@@ -418,6 +420,8 @@ pub mod accana {
         let vault_before = read_vault(ctx.remaining_accounts)?;
         if let Some(r) = ctx.accounts.record.as_ref() {
             require_keys_eq!(r.market, *market_ai.key, AccanaError::LegMismatch);
+            // a wound-down market's cost basis is final: later cash flows would be booked twice
+            require!(!r.closed, AccanaError::LegClosed);
         }
         // Money leaving the pool must be tracked against the market's cost basis.
         if disc == pm_ix::DEPOSIT_LIQUIDITY || disc == pm_ix::SWAP {
@@ -500,7 +504,7 @@ pub mod accana {
         Ok(())
     }
 
-    /// One-off: grow the pool account for the new fields (deployed_cost, open_stakes).
+    /// Grow the pool account for new trailing fields (deployed_cost, open_stakes; cashout_*).
     pub fn migrate_pool(ctx: Context<MigratePool>) -> Result<()> {
         let ai = ctx.accounts.pool.to_account_info();
         {
@@ -526,7 +530,7 @@ pub mod accana {
                 need,
             )?;
         }
-        ai.resize(new_len)?; // new bytes are zeroed: deployed_cost = 0, open_stakes = 0
+        ai.resize(new_len)?; // new bytes are zeroed
         Ok(())
     }
 
@@ -688,11 +692,16 @@ pub mod accana {
         let n = a.leg_count as usize;
         require!(ctx.remaining_accounts.len() == n, AccanaError::BadLegCount);
         let mut legs = [(false, 0u8, 0u8); MAX_LEGS];
+        let mut started = false;
         for (i, ai) in ctx.remaining_accounts.iter().enumerate() {
             require_keys_eq!(*ai.key, a.legs[i].market, AccanaError::LegMismatch);
             let m = read_pm_market(ai)?;
             legs[i] = (m.resolved, m.winning_side, a.legs[i].side);
+            started |= m.resolved || now >= m.end_ts;
         }
+        // Before any leg has kicked off nothing is known yet: a cash-out can't be worth more
+        // than the stake (the quoter's fair value is below it by the margins).
+        require!(started || value <= a.stake, AccanaError::BadCashOut);
         math::cash_out_allowed(&legs[..n]).map_err(|e| match e {
             math::CashOutBlock::LegLost => error!(AccanaError::LegLost),
             math::CashOutBlock::AllWon => error!(AccanaError::NotSettleable),
@@ -704,6 +713,7 @@ pub mod accana {
             value <= math::mul_bps(pool.last_equity.saturating_add(pool.reserve), pool.ticket_cap_bps as u64).map_err(map_math)?,
             AccanaError::ExposureExceeded
         );
+        pool.charge_cash_out(value.saturating_sub(a.stake))?;
         pool.liability = pool.liability.saturating_sub(a.payout);
         pool.open_tickets = pool.open_tickets.saturating_sub(1);
         pool.open_stakes = pool.open_stakes.saturating_sub(a.stake);
@@ -749,6 +759,7 @@ pub mod accana {
         let (no, _) = Pubkey::find_program_address(&[b"no_mint", market.as_ref()], &PM_AMM_ID);
         require!(mint == yes || mint == no, AccanaError::LegMismatch);
         require!(!ctx.accounts.pool.paused, AccanaError::Paused);
+        ctx.accounts.pool.charge_cash_out(value)?;
 
         // shares: bettor → house
         token::transfer(
@@ -1143,6 +1154,27 @@ pub struct Pool {
     pub deployed_cost: i64,
     /// Stakes of open accas: not earned until the ticket settles (neutral valuation).
     pub open_stakes: u64,
+    /// Epoch the cash-out budget below belongs to (reset when the epoch moves on).
+    pub cashout_epoch: u64,
+    /// House cash-out spend this epoch: acca value above its stake + single buy-back value.
+    pub cashout_spent: u64,
+}
+
+impl Pool {
+    /// Charge `add` to this epoch's cash-out budget, or fail.
+    fn charge_cash_out(&mut self, add: u64) -> Result<()> {
+        if self.cashout_epoch != self.epoch {
+            self.cashout_epoch = self.epoch;
+            self.cashout_spent = 0;
+        }
+        let capital = self.last_equity.saturating_add(self.reserve);
+        require!(
+            math::cash_out_within_budget(self.cashout_spent, add, capital, CASHOUT_BUDGET_BPS).map_err(map_math)?,
+            AccanaError::CashOutBudget
+        );
+        self.cashout_spent = self.cashout_spent.saturating_add(add);
+        Ok(())
+    }
 }
 
 #[account]
@@ -1342,4 +1374,6 @@ pub enum AccanaError {
     LegLost,
     #[msg("Market still trading: sell to the AMM instead")]
     MarketStillTrading,
+    #[msg("Today's cash-out budget is used up")]
+    CashOutBudget,
 }

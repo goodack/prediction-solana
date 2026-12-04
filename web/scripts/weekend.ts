@@ -234,7 +234,8 @@ async function cashoutPlace() {
   const s = await state();
   const E = s.fixtures.filter((f) => f.phase === "pre" && f.kickoff.startsWith(day) && !f.replay && f.league === "epl" && f.markets.some((m) => m.status === "open"));
   console.log(`${E.length} EPL fixtures with open markets on ${day}`);
-  if (E.length < 4) throw new Error("need at least 4 open EPL fixtures");
+  if (E.length < 3) throw new Error("need at least 3 open EPL fixtures");
+  const at = (i: number) => E[i % E.length];
   const kp = wallet(`cashout-${day}`);
   const persona = `cashout-${day}`;
   l.wallets[persona] = kp.publicKey.toBase58();
@@ -252,10 +253,10 @@ async function cashoutPlace() {
   await single(l, persona, kp, leg(E[0], "1X2:D"), 10);
   const s1 = mark("now");
   // before kick-off: double → pool buy-back
-  await acca(l, persona, kp, [leg(E[1], favourite(E[1])), leg(E[2], favourite(E[2]))], 5);
+  await acca(l, persona, kp, [leg(at(1), favourite(at(1))), leg(at(2), favourite(at(2)))], 5);
   const a1 = mark("now");
   // held for in play
-  await single(l, persona, kp, leg(E[3], favourite(E[3])), 10);
+  await single(l, persona, kp, leg(at(3), favourite(at(3))), 10);
   mark("inplay");
   await acca(l, persona, kp, [leg(E[0], favourite(E[0])), leg(E[E.length - 1], "OU25", "yes")], 5);
   mark("inplay");

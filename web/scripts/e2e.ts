@@ -193,6 +193,7 @@ async function main() {
     await expectFail("cash out for the full payout or more", cashAcca(2n, BigInt(payout2), [home, over]), "BadCashOut");
     await expectFail("cash out of someone else's ticket", cashAcca(2n, v, [home, over], { owner: deployer }), "Error");
     await expectFail("cash out with the wrong leg accounts", cashAcca(2n, v, [over, home]), "LegMismatch");
+    await expectFail("cash out above the stake before any leg has kicked off", cashAcca(2n, 5n * U + 1n, [home, over]), "BadCashOut");
     const lb = (await A.fetchPool(conn)).liability.toNumber();
     const pre2 = await usdc(conn, user.publicKey);
     const sig2 = await cashAcca(2n, v, [home, over]);

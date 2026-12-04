@@ -68,7 +68,9 @@ export function parseMinute(display: string | undefined): number {
 function phaseOf(status: any, lg: League): Phase {
   const st = status?.type?.state;
   const name: string = status?.type?.name ?? "";
-  if (/POSTPONED|CANCELED|CANCELLED|ABANDONED|SUSPENDED|DELAYED/.test(name) && st !== "in") return st === "post" ? "FT" : "postponed";
+  // Never settle a postponed, cancelled or abandoned match on its partial score: it stays
+  // unresolved (operator voids it by hand) rather than paying out on a result that didn't happen.
+  if (/POSTPONED|CANCELED|CANCELLED|ABANDONED|SUSPENDED|DELAYED/.test(name) && st !== "in") return "postponed";
   if (st === "pre") return "pre";
   if (st === "post") return "FT";
   if (lg.sport !== "soccer") return "live";

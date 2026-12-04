@@ -1171,7 +1171,7 @@
     {
       "name": "migrate_pool",
       "docs": [
-        "One-off: grow the pool account for the new fields (deployed_cost, open_stakes)."
+        "Grow the pool account for new trailing fields (deployed_cost, open_stakes; cashout_*)."
       ],
       "discriminator": [
         55,
@@ -2057,6 +2057,11 @@
       "code": 6026,
       "name": "MarketStillTrading",
       "msg": "Market still trading: sell to the AMM instead"
+    },
+    {
+      "code": 6027,
+      "name": "CashOutBudget",
+      "msg": "Today's cash-out budget is used up"
     }
   ],
   "types": [
@@ -2549,6 +2554,20 @@
             "name": "open_stakes",
             "docs": [
               "Stakes of open accas: not earned until the ticket settles (neutral valuation)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "cashout_epoch",
+            "docs": [
+              "Epoch the cash-out budget below belongs to (reset when the epoch moves on)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "cashout_spent",
+            "docs": [
+              "House cash-out spend this epoch: acca value above its stake + single buy-back value."
             ],
             "type": "u64"
           }

@@ -71,6 +71,7 @@ function inPlayChance(m: MarketState, side: 1 | 2, f: Fixture | undefined, marke
 /** One acca leg's state for cash out. */
 export function accaLeg(m: MarketState | undefined, side: 1 | 2, f: Fixture | undefined, markets: MarketState[], now: number, live?: LiveFair): CashOutLeg {
   if (!m) return { state: "unpriced", reason: "Leg not found" };
+  if (m.parsed?.eventId.startsWith("R") && !m.resolved) return { state: "unpriced", reason: "No cash out on replays" };
   if (m.resolved) return m.winningSide === side ? { state: "won" } : { state: "lost" };
   if (marketStatus(m, now) === "open" && m.price != null) {
     // Before kick-off: the shorter of the live AMM price and the fair price it opened at, so
@@ -94,6 +95,8 @@ export function accaCashOutView(payoutBase: number, legs: CashOutLeg[]): CashOut
 /** A single's cash-out: AMM sale while the market trades, house buy-back in play. */
 export function singleCashOutView(m: MarketState, side: "yes" | "no", shares: number, f: Fixture | undefined, markets: MarketState[], now: number, live?: LiveFair): CashOutView {
   if (m.resolved) return { available: false, reason: "Settled" };
+  // Replays re-run matches whose results are public: no house buy-backs or AMM exits on them.
+  if (m.parsed?.eventId.startsWith("R")) return { available: false, reason: "No cash out on replays" };
   const st = marketStatus(m, now, f?.score);
   const inWindow = (m.parsed?.kind ?? "").startsWith("GW:");
   if (st === "open" && m.price != null) {

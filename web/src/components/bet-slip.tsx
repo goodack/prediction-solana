@@ -16,6 +16,7 @@ const DEFAULT_SINGLE = "5";
 const DEFAULT_ACCA = "5";
 const LEG_MARGIN = 0.05;
 const MAX_ACCA_STAKE = 25;
+const MAX_SINGLE_STAKE = 25;
 
 const FOLDS = ["", "", "Double", "Treble", "4-fold accumulator", "5-fold accumulator"];
 
@@ -154,10 +155,13 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   const betCount = singles.filter((x) => x.stake > 0).length + (accaAmount > 0 ? 1 : 0) + sysRows.reduce((a, r) => a + (r.per > 0 ? r.bets : 0), 0);
   const balance = me?.usdc ?? 0;
   const accaBlocked = accaAmount > 0 && (!quote || !!quoteError);
+  const singleInvalid = singles.some((x) => x.stake > 0 && (x.stake < 1 || x.stake > MAX_SINGLE_STAKE));
 
   const placeAll = async () => {
     if (!burner) return;
     setError(null);
+    // picks behind a bet that didn't go through stay on the slip so they can be fixed
+    const keep = new Set<string>();
     for (const { s, stake } of singles) {
       if (!(stake > 0)) continue;
       setBusy(s.inPlay ? `Holding ${s.label} for the 5 s bet delay` : `Placing ${s.label}`);
@@ -168,6 +172,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         const msg = (e as Error).message;
         setError(`${s.label}: ${msg}`);
         pushReceipt({ title: `Not placed: ${s.label}`, detail: msg, ok: false });
+        keep.add(s.id);
       }
     }
     if (accaAmount > 0 && quote) {
@@ -184,6 +189,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         const msg = (e as Error).message;
         setError(`Accumulator: ${msg}`);
         pushReceipt({ title: "Accumulator not placed", detail: msg, ok: false });
+        legs.forEach((l) => keep.add(l.id));
       }
     }
     for (const r of sysRows) {
@@ -203,6 +209,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
           placed++;
         } catch (e) {
           setError(`${r.sys.name} (${ls.map(legName).join(", ")}): ${(e as Error).message}`);
+          ls.forEach((l) => keep.add(l.id));
         }
       }
       pushReceipt({
@@ -212,11 +219,15 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       });
     }
     setBusy(null);
+    refreshMe();
+    if (keep.size > 0) {
+      for (const s of selections) if (!keep.has(s.id)) removeSelection(s.id);
+      return;
+    }
     clearSelections();
     setStakes({});
     setSysStakes({});
     setAccaStake(DEFAULT_ACCA);
-    refreshMe();
     onDone?.();
   };
 
@@ -312,7 +323,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       <div>
         <button
           onClick={placeAll}
-          disabled={!burner || !!busy || betCount === 0 || totalStake > balance || accaBlocked}
+          disabled={!burner || !!busy || betCount === 0 || totalStake > balance || accaBlocked || singleInvalid}
           className="h-12 w-full rounded-m bg-flare font-semibold text-night transition-transform active:scale-[0.99] disabled:opacity-50"
         >
           {busy ??
@@ -320,6 +331,8 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
               ? "Not enough mUSDC"
               : betCount === 0
                 ? "Enter a stake"
+                : singleInvalid
+                  ? `Singles: 1 to ${MAX_SINGLE_STAKE} mUSDC`
                 : accaBlocked
                   ? "Getting locked odds"
                   : `Place ${betCount === 1 ? "bet" : `${betCount} bets`}: ${usd(totalStake)} mUSDC`)}
@@ -390,6 +403,9 @@ function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: stri
         <StakeInput value={stake} onChange={onStake} label={`Stake on ${s.label}`} />
         <Returns value={unavailable ? 0 : ret} />
       </div>
+      {(Number(stake) > MAX_SINGLE_STAKE || (Number(stake) > 0 && Number(stake) < 1)) && (
+        <p className="mt-2 text-xs">Single stakes go from 1 to {MAX_SINGLE_STAKE} mUSDC.</p>
+      )}
     </li>
   );
 }

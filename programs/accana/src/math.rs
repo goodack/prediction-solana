@@ -215,6 +215,14 @@ pub fn cash_out_allowed(legs: &[(bool, u8, u8)]) -> Result<(), CashOutBlock> {
     }
 }
 
+/// Daily house cash-out budget: what the pool may pay above the stakes it gets back (accas) or in
+/// total (single buy-backs), per epoch, as bps of pool capital. Bounds the damage of a leaked
+/// quoter key (place a long-odds ticket, cash it out at once) to one day's budget.
+pub fn cash_out_within_budget(spent: u64, add: u64, capital: u64, budget_bps: u64) -> MResult<bool> {
+    let cap = mul_bps(capital, budget_bps)?;
+    Ok(spent.checked_add(add).ok_or(MathError::Overflow)? <= cap)
+}
+
 /// Cash-out value must be positive and strictly below the locked payout.
 pub fn cash_out_value_ok(value: u64, payout: u64) -> bool {
     value > 0 && value < payout
@@ -403,5 +411,13 @@ mod tests {
         assert!(!cash_out_value_ok(0, 2));
         assert!(!cash_out_value_ok(2, 2));
         assert!(!cash_out_value_ok(3, 2));
+    }
+
+    #[test]
+    fn cash_out_budget() {
+        // 10% of 6,000 = 600
+        assert_eq!(cash_out_within_budget(500 * U, 100 * U, 6_000 * U, 1_000), Ok(true));
+        assert_eq!(cash_out_within_budget(500 * U, 101 * U, 6_000 * U, 1_000), Ok(false));
+        assert_eq!(cash_out_within_budget(0, 0, 0, 1_000), Ok(true));
     }
 }

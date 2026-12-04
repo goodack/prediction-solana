@@ -185,7 +185,7 @@ describe("review fixes", () => {
       address: eventId, marketId: "0", authority: "pda", name: "", parsed: { eventId, kind: "1X2:H", label: "" }, startTs: 0, endTs: 1000,
       lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: 0, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 4500, price: 0.45, suspended: false,
     });
-    const acts = plan({ now: 999_999, fixtures: [], markets: [m("401879213"), m("R1@2x3"), m("tabc")], closed: new Set(), fair });
+    const acts = plan({ now: 999_999, fixtures: [], markets: [m("401879213"), m("nba:401909450"), m("laliga:740001"), m("R1@2x3"), m("tabc")], closed: new Set(), fair });
     expect(acts.filter((a) => a.type === "resolve").map((a) => "market" in a && a.market)).toEqual(["tabc"]);
   });
 });
