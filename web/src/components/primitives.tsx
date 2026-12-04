@@ -100,7 +100,7 @@ export function OddsButton({
   const dir = useTick(odds);
   if (!market) {
     return (
-      <div className={`flex flex-col items-center justify-center rounded-s bg-faint text-muted ${compact ? "h-10 min-w-14" : "h-14"}`}>
+      <div className={`flex flex-col items-center justify-center rounded-s bg-faint text-muted ${compact ? "h-11 min-w-14 lg:h-10" : "h-14"}`}>
         {label && !compact && <span className="text-xs">{label}</span>}
         <span className="num text-sm">–</span>
       </div>
@@ -136,7 +136,7 @@ export function OddsButton({
       aria-pressed={selected}
       aria-label={`${name} ${open ? `at ${fmtOdds(odds)}` : market.status}`}
       onClick={() => toggleSelection({ fixture, market, side, label: name })}
-      className={`flex flex-col items-center justify-center rounded-s px-2 transition-[background-color,transform] duration-150 ${compact ? "h-10 min-w-14" : "h-14"} ${tone} ${open ? "cursor-pointer" : "cursor-default"}`}
+      className={`flex flex-col items-center justify-center rounded-s px-2 transition-[background-color,transform] duration-150 ${compact ? "h-11 min-w-14 lg:h-10" : "h-14"} ${tone} ${open ? "cursor-pointer" : "cursor-default"}`}
     >
       {!compact && <span className={`max-w-full truncate text-xs ${selected || market.status !== "open" ? "" : "text-muted"}`}>{name}</span>}
       {body}

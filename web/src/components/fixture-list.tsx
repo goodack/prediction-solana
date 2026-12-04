@@ -54,7 +54,7 @@ function RowAction({ f }: { f: FixtureView }) {
         <button
           onClick={() => openBetting(f.id)}
           disabled={opening === f.id}
-          className="relative z-10 h-10 rounded-s px-3 text-xs font-semibold text-chalk ring-1 ring-line transition-colors hover:ring-chalk/40 disabled:opacity-60"
+          className="relative z-10 h-11 rounded-s px-3 text-xs font-semibold text-chalk ring-1 ring-line lg:h-10 transition-colors hover:ring-chalk/40 disabled:opacity-60"
         >
           {opening === f.id ? "Opening" : "Open betting"}
         </button>
@@ -108,7 +108,7 @@ export function LeagueChips({ fixtures }: { fixtures: FixtureView[] }) {
             role="tab"
             aria-selected={on}
             onClick={() => setFilter(l.code)}
-            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${on ? "bg-chalk text-night" : "bg-stand text-muted hover:text-chalk"}`}
+            className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors lg:h-9 ${on ? "bg-chalk text-night" : "bg-stand text-muted hover:text-chalk"}`}
           >
             {l.logo && (
               <span className="grid h-5 w-5 place-items-center rounded-full bg-chalk">

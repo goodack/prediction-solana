@@ -24,7 +24,7 @@ function Wallet() {
   const [copied, setCopied] = useState(false);
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-10 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-11 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40 lg:h-10">
         <span className="num font-semibold">{me ? usd(me.usdc) : "–"}</span>
         <span className="text-muted">mUSDC</span>
       </button>
@@ -82,7 +82,7 @@ function Header() {
         </div>
         <div className="ml-auto flex items-center gap-3 xl:ml-0">
           {stale && <span className="text-xs text-muted">Reconnecting</span>}
-          <button onClick={() => setSearchOpen((o) => !o)} aria-label="Search" aria-expanded={searchOpen} className="grid h-10 w-10 place-items-center rounded-full bg-stand ring-1 ring-line xl:hidden">
+          <button onClick={() => setSearchOpen((o) => !o)} aria-label="Search" aria-expanded={searchOpen} className="grid h-11 w-11 place-items-center rounded-full bg-stand ring-1 ring-line xl:hidden">
             <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4">
               <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
