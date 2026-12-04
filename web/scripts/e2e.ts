@@ -61,7 +61,7 @@ async function main() {
     await expectFail("zero lp_deposit", send(conn, [await A.ixLpDeposit(conn, user.publicKey, deployer.publicKey, 0n)], [user, deployer], { feePayer: deployer }), "ZeroStake");
     pool = await A.fetchPool(conn);
     const e0 = BigInt(pool.epoch.toString());
-    log(`process_epoch #${e0} ${link(await send(conn, [await A.ixProcessEpoch(conn, deployer.publicKey, e0)], [deployer]), url)}`);
+    log(`process_epoch #${e0} ${link(await send(conn, [await A.ixProcessEpoch(conn, operator.publicKey, e0)], [operator]), url)}`);
     log(`lp_settle ${link(await send(conn, [await A.ixLpSettle(conn, deployer.publicKey, e0)], [deployer]), url)}`);
     log(`fund_reserve 200 (protocol first-loss) ${link(await send(conn, [await A.ixFundReserve(conn, deployer.publicKey, 200n * U)], [deployer]), url)}`);
     const lp = await A.fetchLpPosition(conn, deployer.publicKey);
@@ -134,6 +134,19 @@ async function main() {
   pool = await A.fetchPool(conn);
   log(`    pool liability ${pool.liability.toNumber() / 1e6} open_tickets ${pool.openTickets.toString()}`);
 
+  // epoch while markets and an acca are open (nothing has kicked off): open markets are valued at
+  // cost and the acca stake isn't earned yet, so the share price doesn't move on bets alone
+  if (local) {
+    const pm = await A.fetchPool(conn);
+    const em = BigInt(pm.epoch.toString());
+    await expectFail("epoch cranked by someone other than the operator", (async () => send(conn, [await A.ixProcessEpoch(conn, deployer.publicKey, em)], [deployer]))(), "Unauthorized");
+    log(`process_epoch #${em} with ${pm.openMarkets} open markets + 1 open acca ${link(await send(conn, [await A.ixProcessEpoch(conn, operator.publicKey, em)], [operator]), url)}`);
+    const rec = await A.fetchEpoch(conn, em);
+    const pnl = rec.pnl.toNumber() / 1e6;
+    log(`    deployed at cost ${(await A.fetchPool(conn)).deployedCost.toNumber() / 1e6} | epoch pnl ${pnl.toFixed(3)} (creator fees only) | price ${(Number(BigInt(rec.price.toString())) / 1e12).toFixed(6)}`);
+    if (Math.abs(pnl) > 2) throw new Error(`at-cost valuation off: pnl ${pnl}`);
+  }
+
   // ---------------------------------------------------------------- (b) in-play
   log(`(b) in-play: back "goal 20-30'" 15 mUSDC ${link(await swapAs(user, win, "usdcToYes", 15n * U), url)}`);
   log(`    GOAL → suspend window (withdraw 100%) ${link(await H.suspend(h, win), url)}`);
@@ -175,7 +188,7 @@ async function main() {
     const e1 = BigInt(pool.epoch.toString());
     // LP queues a 1000-share withdrawal in the same epoch
     log(`lp_withdraw 1000 shares ${link(await send(conn, [await A.ixLpWithdraw(conn, deployer.publicKey, 1_000n * U)], [deployer]), url)}`);
-    log(`process_epoch #${e1} ${link(await send(conn, [await A.ixProcessEpoch(conn, deployer.publicKey, e1)], [deployer]), url)}`);
+    log(`process_epoch #${e1} ${link(await send(conn, [await A.ixProcessEpoch(conn, operator.publicKey, e1)], [operator]), url)}`);
     const rec = await A.fetchEpoch(conn, e1);
     pool = await A.fetchPool(conn);
     log(`    epoch pnl ${(rec.pnl.toNumber() / 1e6).toFixed(3)} price ${(Number(BigInt(rec.price.toString())) / 1e12).toFixed(6)} reserve ${pool.reserve.toNumber() / 1e6} protocol ${pool.protocolFees.toNumber() / 1e6} equity ${pool.lastEquity.toNumber() / 1e6} paused=${pool.paused}`);

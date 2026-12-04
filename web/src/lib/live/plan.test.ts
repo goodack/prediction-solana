@@ -167,9 +167,9 @@ describe("overlap guard", () => {
 });
 
 describe("review fixes", () => {
-  it("opens matchday markets no earlier than 08:00 CET on the day (after the epoch)", () => {
-    expect(new Date(prematchOpensAt("2026-12-05T12:30:00Z") * 1000).toISOString()).toBe("2026-12-05T07:00:00.000Z");
-    expect(new Date(prematchOpensAt("2026-12-05T20:00:00Z") * 1000).toISOString()).toBe("2026-12-05T07:00:00.000Z");
+  it("opens markets 48 h ahead, so a weekend acca can be built on Friday evening", () => {
+    expect(new Date(prematchOpensAt("2026-12-05T12:30:00Z") * 1000).toISOString()).toBe("2026-12-03T12:30:00.000Z");
+    expect(prematchOpensAt("2026-12-06T16:30:00Z")).toBeLessThan(Date.UTC(2026, 11, 4, 19) / 1000);
   });
   it("never opens a goal window in first-half added time", () => {
     const r: ReplayId = { espnId: "401879213", startUnix: 1_800_000_000, speed: 6 };
@@ -207,5 +207,27 @@ describe("scheduled replays", () => {
     expect(planAutoReplay(slots[0] - 15 * 60, [...recent, real], [], slots)).toBeNull();
     const m = { parsed: { eventId: `R1@${slots[0]}x3`, kind: "1X2:H", label: "" } } as MarketState;
     expect(planAutoReplay(slots[0] - 15 * 60, recent, [m], slots)).toBeNull();
+  });
+});
+
+describe("tiered seeding", () => {
+  const f = { ...source, id: "S1", phase: "pre" as const, minute: 0, clock: "", score: { home: 0, away: 0 }, goals: [], kickoff: "2030-01-04T15:00:00Z" };
+  const ko = Math.floor(new Date(f.kickoff).getTime() / 1000);
+  const fairS = new Map([["S1", { home: 0.45, draw: 0.27, away: 0.28, over25: 0.55, source: "polymarket" as const }]]);
+  it("seeds thinly two days out", () => {
+    const acts = plan({ now: ko - 40 * 3600, fixtures: [f], markets: [], closed: new Set(), fair: fairS });
+    const creates = acts.filter((a) => a.type === "create");
+    expect(creates).toHaveLength(4);
+    for (const c of creates) expect(c.type === "create" && c.seed).toBe(40_000_000n);
+  });
+  it("tops up to full depth in the last six hours", () => {
+    const m = (kind: string): MarketState => ({
+      address: kind, marketId: "0", authority: "pda", name: "", parsed: { eventId: "S1", kind, label: "" }, startTs: 0, endTs: ko,
+      lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: ko - 9000, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 4500, price: 0.45, suspended: false,
+    });
+    const markets = ["1X2:H", "1X2:D", "1X2:A", "OU25"].map(m);
+    const costBasis = new Map([["1X2:H", 40_000_000n], ["1X2:D", 40_000_000n], ["1X2:A", 120_000_000n], ["OU25", 100_000_000n]]);
+    const acts = plan({ now: ko - 5 * 3600, fixtures: [f], markets, closed: new Set(), fair: fairS, costBasis }).filter((a) => a.type === "topup");
+    expect(acts.map((a) => a.type === "topup" && [a.market, a.amount])).toEqual([["1X2:H", 80_000_000n], ["1X2:D", 80_000_000n]]);
   });
 });

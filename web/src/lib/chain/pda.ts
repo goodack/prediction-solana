@@ -15,6 +15,7 @@ export const authorityPda = () => pda([Buffer.from("authority")], ACCANA_PROGRAM
 export const vaultAta = () => getAssociatedTokenAddressSync(MUSDC, authorityPda(), true);
 export const lpPda = (owner: PublicKey) => pda([Buffer.from("lp"), owner.toBuffer()], ACCANA_PROGRAM_ID);
 export const epochPda = (epoch: bigint | number) => pda([Buffer.from("epoch"), u64le(epoch)], ACCANA_PROGRAM_ID);
+export const recordPda = (market: PublicKey) => pda([Buffer.from("mkt"), market.toBuffer()], ACCANA_PROGRAM_ID);
 export const closedPda = (market: PublicKey) => pda([Buffer.from("closed"), market.toBuffer()], ACCANA_PROGRAM_ID);
 export const accaPda = (owner: PublicKey, nonce: bigint | number) =>
   pda([Buffer.from("acca"), owner.toBuffer(), u64le(nonce)], ACCANA_PROGRAM_ID);

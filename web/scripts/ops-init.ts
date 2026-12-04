@@ -36,6 +36,11 @@ async function main() {
     log(`initialize_pool ${link(await send(conn, [await A.ixInitializePool(conn, deployer.publicKey, cfg(0))], [deployer]), url)}`);
     pool = await A.fetchPool(conn);
   }
+  // one-off migration for the at-cost valuation fields (no-op once done)
+  const info = await conn.getAccountInfo(P.poolPda());
+  if (info && info.data.length < 358) {
+    log(`migrate_pool (deployed_cost, open_stakes) ${link(await send(conn, [await A.ixMigratePool(conn, deployer.publicKey)], [deployer]), url)}`);
+  }
   log(`pool ${P.poolPda().toBase58()} authority ${P.authorityPda().toBase58()} vault ${P.vaultAta().toBase58()}`);
 
   const authSol = (await conn.getBalance(P.authorityPda())) / 1e9;
@@ -60,7 +65,7 @@ async function main() {
   }
   if (pool.totalShares.isZero() && !pool.pendingDeposits.isZero()) {
     const e = BigInt(pool.epoch.toString());
-    log(`process_epoch #${e} ${link(await send(conn, [await A.ixProcessEpoch(conn, deployer.publicKey, e)], [deployer]), url)}`);
+    log(`process_epoch #${e} ${link(await send(conn, [await A.ixProcessEpoch(conn, operator.publicKey, e)], [operator]), url)}`);
     log(`lp_settle ${link(await send(conn, [await A.ixLpSettle(conn, deployer.publicKey, e)], [deployer]), url)}`);
     pool = await A.fetchPool(conn);
   }

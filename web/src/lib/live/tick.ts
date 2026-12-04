@@ -45,12 +45,16 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   const log = ctx.log ?? (() => {});
   const now = Math.floor(Date.now() / 1000);
   const authority = P.authorityPda();
-  const [markets, closed] = await Promise.all([fetchMarketsByAuthority(ctx.conn, authority), A.fetchClosedMarkets(ctx.conn)]);
+  const [markets, closed, costBasis] = await Promise.all([
+    fetchMarketsByAuthority(ctx.conn, authority),
+    A.fetchClosedMarkets(ctx.conn),
+    A.fetchCostBasis(ctx.conn),
+  ]);
   const fixtures = await allFixtures(markets, now);
   const fair = new Map<string, FairPrices>();
   for (const f of fixtures) {
     const ko = new Date(f.kickoff).getTime() / 1000;
-    const relevant = f.phase === "1H" || f.phase === "2H" || (f.phase === "pre" && ko - now < 31 * 3600);
+    const relevant = f.phase === "1H" || f.phase === "2H" || (f.phase === "pre" && ko - now < (CFG.prematchHours + 1) * 3600);
     if (relevant) fair.set(f.id, await fairFor(f, markets));
   }
   const fairNow = new Map<string, FairPrices>();
@@ -65,7 +69,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     }
   }
   const speed = (f: Fixture) => f.replay?.speed ?? 1;
-  const actions = plan({ now, fixtures, markets, closed, fair, fairNow, speed });
+  const actions = plan({ now, fixtures, markets, closed, fair, fairNow, costBasis, speed });
   const errors: string[] = [];
   if (ctx.dryRun) return { actions, errors };
 
@@ -92,6 +96,9 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
       } else if (a.type === "resolve") {
         const sigs = await H.resolveAndWindDown(h, new PublicKey(a.market), a.side);
         log(`RESOLVE ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} → ${a.side.toUpperCase()} (${a.why}) ${sigs.length} txs`);
+      } else if (a.type === "topup") {
+        const sig = await H.topUp(h, new PublicKey(a.market), a.amount);
+        log(`TOPUP ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} +${Number(a.amount) / 1e6} ${sig}`);
       } else if (a.type === "reprice") {
         const sig = await H.repriceTo(h, new PublicKey(a.market), a.target);
         log(`REPRICE ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} ${(a.from * 100).toFixed(1)}% → ${(a.target * 100).toFixed(1)}% ${sig ?? "noop"}`);
@@ -110,7 +117,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   // accas, LP settlements, epoch: every ~15 s is plenty
   if (now % 15 >= 3 && !ctx.forceCrank) return { actions, errors };
   await crankAccas(ctx, markets).catch((e) => errors.push(`accas: ${(e as Error).message}`));
-  await crankPool(ctx, now).catch((e) => errors.push(`pool: ${(e as Error).message}`));
+  await crankPool(ctx, now, fixtures, markets).catch((e) => errors.push(`pool: ${(e as Error).message}`));
   await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
   return { actions, errors };
 }
@@ -135,15 +142,19 @@ async function crankAccas(ctx: TickCtx, markets: MarketState[]) {
   }
 }
 
-async function crankPool(ctx: TickCtx, now: number) {
+async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets: MarketState[]) {
   const pool = await A.fetchPool(ctx.conn);
   if (!pool) return;
   const due = now >= pool.lastEpochTs.toNumber() + pool.epochIntervalSecs.toNumber();
   const hourUtc = new Date(now * 1000).getUTCHours();
-  // daily window 06:00–08:00 CET (05–07 UTC); the on-chain minimum interval (6 h) keeps it to one a day
-  if (due && hourUtc >= 5 && hourUtc < 7 && pool.openMarkets === 0 && pool.liability.isZero() && pool.openTickets.isZero()) {
+  // Daily window 06:00–08:00 CET. Nothing may be in play or awaiting its result: every market
+  // past its end_ts (kick-off for pre-match, window end for in-play) must have settled. Markets
+  // that haven't kicked off are valued at cost on-chain, so they don't block the epoch.
+  const inPlay = fixtures.some((f) => f.phase === "1H" || f.phase === "HT" || f.phase === "2H");
+  const unsettled = markets.some((m) => !m.resolved && m.endTs <= now);
+  if (due && hourUtc >= 5 && hourUtc < 7 && !inPlay && !unsettled) {
     const e = BigInt(pool.epoch.toString());
-    const sig = await send(ctx.conn, [await A.ixProcessEpoch(ctx.conn, ctx.sponsor.publicKey, e)], [ctx.sponsor]);
+    const sig = await send(ctx.conn, [await A.ixProcessEpoch(ctx.conn, ctx.operator.publicKey, e)], [ctx.operator]);
     ctx.log?.(`EPOCH #${e} processed ${sig}`);
   }
   const fresh = await A.fetchPool(ctx.conn);
@@ -161,6 +172,14 @@ async function autoReplay(ctx: TickCtx, fixtures: Fixture[], markets: MarketStat
   if (process.env.AUTO_REPLAY === "off") return;
   const p = planAutoReplay(now, fixtures, markets);
   if (!p) return;
+  // keep capital for real fixtures and acca collateral: a replay pair needs ~1,000 mUSDC of seeds
+  const pool = await A.fetchPool(ctx.conn);
+  const vault = await H.vaultBalance(ctx.conn);
+  const owed = BigInt(pool.liability.toString()) + BigInt(pool.pendingDeposits.toString()) + BigInt(pool.claimable.toString()) + BigInt(pool.protocolFees.toString());
+  if (vault - owed < 1_500_000_000n) {
+    ctx.log?.(`REPLAY skipped: free pool capital ${(Number(vault - owed) / 1e6).toFixed(0)} mUSDC`);
+    return;
+  }
   const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
   for (let i = 0; i < p.sources.length; i++) {
     const src = p.sources[i];

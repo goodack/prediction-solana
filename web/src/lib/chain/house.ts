@@ -18,8 +18,8 @@ export interface HouseCtx {
 
 const authority = () => P.authorityPda();
 
-async function cpi(h: HouseCtx, inner: TransactionInstruction | Promise<TransactionInstruction>) {
-  return A.wrapMarketCpi(h.conn, h.operator.publicKey, await inner);
+async function cpi(h: HouseCtx, inner: TransactionInstruction | Promise<TransactionInstruction>, record: PublicKey | null = null) {
+  return A.wrapMarketCpi(h.conn, h.operator.publicKey, await inner, record);
 }
 
 async function tokenAmount(conn: Connection, account: PublicKey): Promise<bigint> {
@@ -37,12 +37,19 @@ export async function createMarket(
   const existing = await M.fetchMarket(h.conn, market);
   if (existing) return { market, sig: null };
   const priceBps = Math.min(9_800, Math.max(200, Math.round(a.priceBps)));
+  const record = P.recordPda(market);
   const ixs = [
     await cpi(h, M.ixInitializeMarket(h.conn, { authority: authority(), id, endTs: a.endTs, name: marketName(a.eventId, a.kind, a.label), initialPriceBps: priceBps })),
-    await cpi(h, M.ixDeposit(h.conn, authority(), market, a.seed)),
+    await A.ixTrackMarket(h.conn, h.operator.publicKey, market),
+    await cpi(h, M.ixDeposit(h.conn, authority(), market, a.seed), record),
   ];
   const sig = await send(h.conn, ixs, [h.operator]);
   return { market, sig };
+}
+
+/** Add pool liquidity to a live market (at its current price). */
+export async function topUp(h: HouseCtx, market: PublicKey, amount: bigint): Promise<string> {
+  return send(h.conn, [await cpi(h, M.ixDeposit(h.conn, authority(), market, amount), P.recordPda(market))], [h.operator]);
 }
 
 /** Suspend = withdraw 100% of the pool's liquidity (every swap then reverts). */
@@ -51,7 +58,7 @@ export async function suspend(h: HouseCtx, market: PublicKey): Promise<string | 
   if (!lp || lp.shares.isZero()) return null;
   const ixs = [
     ...M.ixOutcomeAtas(h.operator.publicKey, authority(), market),
-    await cpi(h, M.ixWithdraw(h.conn, authority(), market, BigInt(lp.shares.toString()))),
+    await cpi(h, M.ixWithdraw(h.conn, authority(), market, BigInt(lp.shares.toString())), await A.recordIfExists(h.conn, market)),
   ];
   return send(h.conn, ixs, [h.operator]);
 }
@@ -62,7 +69,7 @@ export async function redeemInventory(h: HouseCtx, market: PublicKey): Promise<s
   const n = await tokenAmount(h.conn, P.ata(P.noMint(market), authority()));
   const pair = y < n ? y : n;
   if (pair <= 0n) return null;
-  return send(h.conn, [await cpi(h, M.ixRedeemPair(h.conn, authority(), market, pair))], [h.operator]);
+  return send(h.conn, [await cpi(h, M.ixRedeemPair(h.conn, authority(), market, pair), await A.recordIfExists(h.conn, market))], [h.operator]);
 }
 
 /**
@@ -75,7 +82,7 @@ export async function reopen(h: HouseCtx, market: PublicKey, seed: bigint, targe
   if (!m) throw new Error("market not found");
   if (m.resolved) return sigs;
   if (m.suspended) {
-    sigs.push(await send(h.conn, [await cpi(h, M.ixDeposit(h.conn, authority(), market, seed))], [h.operator]));
+    sigs.push(await send(h.conn, [await cpi(h, M.ixDeposit(h.conn, authority(), market, seed), await A.recordIfExists(h.conn, market))], [h.operator]));
   }
   const r = await repriceTo(h, market, target);
   if (r) sigs.push(r);
@@ -92,7 +99,7 @@ export async function repriceTo(h: HouseCtx, market: PublicKey, target: number):
   if (!q || q.amountIn < 10_000) return null; // < 0.01 mUSDC: already there
   const ixs = [
     ...M.ixOutcomeAtas(h.operator.publicKey, authority(), market),
-    await cpi(h, M.ixSwap(h.conn, { signer: authority(), market, direction: q.direction, amountIn: BigInt(q.amountIn), creator: authority() })),
+    await cpi(h, M.ixSwap(h.conn, { signer: authority(), market, direction: q.direction, amountIn: BigInt(q.amountIn), creator: authority() }), await A.recordIfExists(h.conn, market)),
   ];
   return send(h.conn, ixs, [h.operator]);
 }
@@ -123,6 +130,7 @@ export function quoteReprice(m: any, target: number, nowSecs: number) {
 /** Resolve (after end_ts), claim the pool's residuals + winnings, and mark the market closed. */
 export async function resolveAndWindDown(h: HouseCtx, market: PublicKey, side: "yes" | "no"): Promise<string[]> {
   const sigs: string[] = [];
+  const record = await A.recordIfExists(h.conn, market);
   let m = await M.fetchMarket(h.conn, market);
   if (!m) throw new Error("market not found");
   if (!m.resolved) {
@@ -131,12 +139,12 @@ export async function resolveAndWindDown(h: HouseCtx, market: PublicKey, side: "
   }
   const ixs: TransactionInstruction[] = [...M.ixOutcomeAtas(h.operator.publicKey, authority(), market)];
   const lp = await M.fetchLp(h.conn, market, authority());
-  if (lp && !lp.shares.isZero()) ixs.push(await cpi(h, M.ixClaimLpResiduals(h.conn, authority(), market)));
+  if (lp && !lp.shares.isZero()) ixs.push(await cpi(h, M.ixClaimLpResiduals(h.conn, authority(), market), record));
   sigs.push(await send(h.conn, ixs, [h.operator]));
   const win = side === "yes" ? P.yesMint(market) : P.noMint(market);
   const bal = await tokenAmount(h.conn, P.ata(win, authority()));
-  if (bal > 0n) sigs.push(await send(h.conn, [await cpi(h, M.ixClaimWinnings(h.conn, authority(), market, bal))], [h.operator]));
-  sigs.push(await send(h.conn, [await A.ixCloseMarket(h.conn, h.operator.publicKey, market)], [h.operator]));
+  if (bal > 0n) sigs.push(await send(h.conn, [await cpi(h, M.ixClaimWinnings(h.conn, authority(), market, bal), record)], [h.operator]));
+  sigs.push(await send(h.conn, [await A.ixCloseMarket(h.conn, h.operator.publicKey, market, record)], [h.operator]));
   return sigs;
 }
 

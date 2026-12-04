@@ -18,8 +18,10 @@ import type { MarketKind } from "../chain/names";
 import { prematchOpensAt } from "../schedule";
 
 export const CFG = {
-  prematchHours: Number(process.env.PREMATCH_HOURS ?? 30),
-  prematchSeed: BigInt(process.env.PREMATCH_SEED ?? 120) * 1_000_000n,
+  prematchHours: Number(process.env.PREMATCH_HOURS ?? 48),
+  prematchSeed: BigInt(process.env.PREMATCH_SEED ?? 120) * 1_000_000n, // depth from 6 h before kick-off
+  earlySeed: BigInt(process.env.EARLY_SEED ?? 40) * 1_000_000n, // depth when a market opens days ahead
+  topUpHours: Number(process.env.TOPUP_HOURS ?? 6),
   windowSeed: BigInt(process.env.WINDOW_SEED ?? 100) * 1_000_000n,
   windowMins: 10,
   cooldownSecs: Number(process.env.WINDOW_COOLDOWN ?? 30),
@@ -33,7 +35,8 @@ export type Action =
   | { type: "create"; fixtureId: string; kind: MarketKind; label: string; endTs: number; priceBps: number; seed: bigint; why: string }
   | { type: "resolve"; market: string; fixtureId: string; side: "yes" | "no"; why: string }
   | { type: "winddown"; market: string; fixtureId: string }
-  | { type: "reprice"; market: string; fixtureId: string; target: number; from: number };
+  | { type: "reprice"; market: string; fixtureId: string; target: number; from: number }
+  | { type: "topup"; market: string; fixtureId: string; amount: bigint };
 
 export interface WindowLabel {
   start: number;
@@ -80,6 +83,7 @@ export interface PlanInput {
   closed: Set<string>; // wound-down market addresses
   fair: Map<string, FairPrices>; // by fixture id (prices markets opened at)
   fairNow?: Map<string, FairPrices>; // fresh Polymarket prices for pre-match repricing
+  costBasis?: Map<string, bigint>; // on-chain net collateral the pool has put into each market
   speed?: (f: Fixture) => number; // replay acceleration (1 for live)
 }
 
@@ -115,7 +119,9 @@ export function plan(i: PlanInput): Action[] {
         ["OU25", "Over 2.5", fair.over25],
       ];
       for (const [kind, label, p] of want) {
-        if (!has(kind)) out.push({ type: "create", fixtureId: f.id, kind, label, endTs, priceBps: bps(p), seed: CFG.prematchSeed, why: "pre-match" });
+        // thin far out, full depth near kick-off (topped up below)
+        const seed = ko - i.now > CFG.topUpHours * 3600 && !f.replay ? CFG.earlySeed : CFG.prematchSeed;
+        if (!has(kind)) out.push({ type: "create", fixtureId: f.id, kind, label, endTs, priceBps: bps(p), seed, why: "pre-match" });
       }
     }
 
@@ -129,6 +135,18 @@ export function plan(i: PlanInput): Action[] {
         if (Math.abs(m.price - t) > CFG.repriceBand && i.now - m.lastAccrualTs > CFG.repriceQuietSecs && ko - i.now > 300) {
           out.push({ type: "reprice", market: m.address, fixtureId: f.id, target: t, from: m.price });
         }
+      }
+    }
+
+    // ---- pre-match: top early markets up to full depth in the last hours before kick-off
+    if (f.phase === "pre" && ko - i.now <= CFG.topUpHours * 3600 && ko - i.now > 600 && i.costBasis) {
+      for (const m of ms) {
+        const k = m.parsed!.kind;
+        if (!(k.startsWith("1X2:") || k === "OU25") || m.resolved || m.suspended) continue;
+        const cost = i.costBasis.get(m.address);
+        if (cost == null) continue;
+        const gap = CFG.prematchSeed - cost;
+        if (gap > CFG.prematchSeed / 4n) out.push({ type: "topup", market: m.address, fixtureId: f.id, amount: gap });
       }
     }
 
@@ -215,6 +233,6 @@ export function plan(i: PlanInput): Action[] {
     }
   }
 
-  const order = { suspend: 0, resolve: 1, winddown: 2, create: 3, reprice: 4 } as const;
+  const order = { suspend: 0, resolve: 1, winddown: 2, create: 3, topup: 4, reprice: 5 } as const;
   return out.sort((a, b) => order[a.type] - order[b.type]);
 }

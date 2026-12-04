@@ -38,6 +38,7 @@ pub const LP_SEED: &[u8] = b"lp";
 pub const EPOCH_SEED: &[u8] = b"epoch";
 pub const ACCA_SEED: &[u8] = b"acca";
 pub const CLOSED_SEED: &[u8] = b"closed";
+pub const MARKET_RECORD_SEED: &[u8] = b"mkt";
 
 /// pm-AMM instruction discriminators the operator may forward (from the pm-AMM IDL).
 pub mod pm_ix {
@@ -293,16 +294,17 @@ pub mod accana {
         )
     }
 
-    /// Daily epoch (permissionless crank). Runs only when every market and acca is settled.
+    /// Daily epoch, cranked by the operator in the 06:00–08:00 CET window, when no match is in
+    /// play and every finished match has settled (the operator attests to that; the loop checks
+    /// it). Markets that haven't kicked off are valued at cost and open acca stakes are not yet
+    /// earned, so nobody can join ahead of a known win or leave ahead of a known loss.
     pub fn process_epoch(ctx: Context<ProcessEpoch>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let p = &mut ctx.accounts.pool;
         require!(now >= p.last_epoch_ts + p.epoch_interval_secs, AccanaError::EpochNotDue);
-        require!(p.liability == 0 && p.open_tickets == 0, AccanaError::OpenExposure);
-        require!(p.open_markets == 0, AccanaError::OpenExposure);
-        // Gross = what LPs + the reserve own. If losses ate into the reserve's share of the
-        // vault, the reserve is whatever is left and LP equity is zero (never an error).
-        let gross = ctx
+        // Gross = what LPs + the reserve own. If losses ate into the reserve's share, the reserve
+        // is whatever is left and LP equity is zero (never an error).
+        let cash = ctx
             .accounts
             .vault
             .amount
@@ -310,6 +312,8 @@ pub mod accana {
             .and_then(|v| v.checked_sub(p.pending_deposits))
             .and_then(|v| v.checked_sub(p.claimable))
             .ok_or(AccanaError::InsufficientFunds)?;
+        let gross_i = cash as i128 + p.deployed_cost as i128 - p.open_stakes as i128;
+        let gross = u64::try_from(gross_i.max(0)).map_err(|_| error!(AccanaError::MathOverflow))?;
         let reserve_avail = p.reserve.min(gross);
         let equity_now = gross - reserve_avail;
         let out = math::process_epoch(math::EpochIn {
@@ -400,6 +404,25 @@ pub mod accana {
                 );
             }
         }
+        let pool_vault = ctx.accounts.pool.vault;
+        let read_vault = |accs: &[AccountInfo<'info>]| -> Result<Option<u64>> {
+            match accs.iter().find(|a| *a.key == pool_vault) {
+                Some(v) => {
+                    let d = v.try_borrow_data()?;
+                    require!(d.len() >= 72, AccanaError::ForbiddenCpi);
+                    Ok(Some(u64::from_le_bytes(d[64..72].try_into().unwrap())))
+                }
+                None => Ok(None),
+            }
+        };
+        let vault_before = read_vault(ctx.remaining_accounts)?;
+        if let Some(r) = ctx.accounts.record.as_ref() {
+            require_keys_eq!(r.market, *market_ai.key, AccanaError::LegMismatch);
+        }
+        // Money leaving the pool must be tracked against the market's cost basis.
+        if disc == pm_ix::DEPOSIT_LIQUIDITY || disc == pm_ix::SWAP {
+            require!(ctx.accounts.record.is_some(), AccanaError::UntrustedMarket);
+        }
         let metas: Vec<AccountMeta> = ctx
             .remaining_accounts
             .iter()
@@ -418,15 +441,13 @@ pub mod accana {
         // Seeding/trading must never spend money the pool owes: open acca payouts, queued
         // deposits, LP withdrawals and protocol fees stay covered by the vault. The vault is the
         // PDA's collateral account, present in the forwarded accounts whenever collateral moves.
+        let vault_amount = read_vault(ctx.remaining_accounts)?;
         let p = &mut ctx.accounts.pool;
-        let vault_amount = match ctx.remaining_accounts.iter().find(|a| *a.key == p.vault) {
-            Some(v) => {
-                let d = v.try_borrow_data()?;
-                require!(d.len() >= 72, AccanaError::ForbiddenCpi);
-                Some(u64::from_le_bytes(d[64..72].try_into().unwrap()))
-            }
-            None => None,
-        };
+        if let (Some(b), Some(a), Some(r)) = (vault_before, vault_amount, ctx.accounts.record.as_mut()) {
+            let out = b as i64 - a as i64; // > 0: cash went into the market
+            r.net_out = r.net_out.checked_add(out).ok_or(AccanaError::MathOverflow)?;
+            p.deployed_cost = p.deployed_cost.checked_add(out).ok_or(AccanaError::MathOverflow)?;
+        }
         let owed = p
             .liability
             .checked_add(p.pending_deposits)
@@ -456,6 +477,56 @@ pub mod accana {
         c.ts = Clock::get()?.unix_timestamp;
         let p = &mut ctx.accounts.pool;
         p.open_markets = p.open_markets.saturating_sub(1);
+        // Whatever cash is still "deployed" against this market is now a realised loss (or, if
+        // negative, a realised profit): it leaves the at-cost valuation.
+        if let Some(r) = ctx.accounts.record.as_mut() {
+            require_keys_eq!(r.market, ctx.accounts.market.key(), AccanaError::LegMismatch);
+            p.deployed_cost = p.deployed_cost.checked_sub(r.net_out).ok_or(AccanaError::MathOverflow)?;
+            r.closed = true;
+        }
+        Ok(())
+    }
+
+    /// Start tracking a new market's cost basis (call right after initialize_market).
+    pub fn track_market(ctx: Context<TrackMarket>) -> Result<()> {
+        let m = read_pm_market(&ctx.accounts.market)?;
+        require_keys_eq!(m.authority, ctx.accounts.pool.authority, AccanaError::UntrustedMarket);
+        let r = &mut ctx.accounts.record;
+        r.market = ctx.accounts.market.key();
+        r.end_ts = m.end_ts;
+        r.net_out = 0;
+        r.closed = false;
+        r.bump = ctx.bumps.record;
+        Ok(())
+    }
+
+    /// One-off: grow the pool account for the new fields (deployed_cost, open_stakes).
+    pub fn migrate_pool(ctx: Context<MigratePool>) -> Result<()> {
+        let ai = ctx.accounts.pool.to_account_info();
+        {
+            let d = ai.try_borrow_data()?;
+            require!(d.len() >= 40 && d[..8] == *Pool::DISCRIMINATOR, AccanaError::Unauthorized);
+            let admin = Pubkey::try_from(&d[8..40]).map_err(|_| error!(AccanaError::Unauthorized))?;
+            require_keys_eq!(admin, ctx.accounts.admin.key(), AccanaError::Unauthorized);
+        }
+        let new_len = 8 + Pool::INIT_SPACE;
+        if ai.data_len() >= new_len {
+            return Ok(());
+        }
+        let need = Rent::get()?.minimum_balance(new_len).saturating_sub(ai.lamports());
+        if need > 0 {
+            anchor_lang::system_program::transfer(
+                CpiContext::new(
+                    ctx.accounts.system_program.key(),
+                    anchor_lang::system_program::Transfer {
+                        from: ctx.accounts.admin.to_account_info(),
+                        to: ai.clone(),
+                    },
+                ),
+                need,
+            )?;
+        }
+        ai.resize(new_len)?; // new bytes are zeroed: deployed_cost = 0, open_stakes = 0
         Ok(())
     }
 
@@ -537,6 +608,7 @@ pub mod accana {
         );
         pool.liability = new_liability;
         pool.open_tickets += 1;
+        pool.open_stakes = pool.open_stakes.checked_add(stake).ok_or(AccanaError::MathOverflow)?;
 
         let a = &mut ctx.accounts.acca;
         a.owner = ctx.accounts.user.key();
@@ -580,6 +652,7 @@ pub mod accana {
         let pool = &mut ctx.accounts.pool;
         pool.liability = pool.liability.saturating_sub(a.payout);
         pool.open_tickets = pool.open_tickets.saturating_sub(1);
+        pool.open_stakes = pool.open_stakes.saturating_sub(a.stake);
         a.settled_ts = Clock::get()?.unix_timestamp;
 
         if any_lost {
@@ -747,12 +820,12 @@ pub struct LpClaim<'info> {
 #[derive(Accounts)]
 pub struct ProcessEpoch<'info> {
     #[account(mut)]
-    pub payer: Signer<'info>,
-    #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = vault)]
+    pub operator: Signer<'info>,
+    #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = vault, has_one = operator @ AccanaError::Unauthorized)]
     pub pool: Account<'info, Pool>,
     pub vault: Account<'info, TokenAccount>,
     #[account(
-        init, payer = payer, space = 8 + EpochRecord::INIT_SPACE,
+        init, payer = operator, space = 8 + EpochRecord::INIT_SPACE,
         seeds = [EPOCH_SEED, &pool.epoch.to_le_bytes()], bump,
     )]
     pub epoch_record: Account<'info, EpochRecord>,
@@ -770,6 +843,9 @@ pub struct MarketCpi<'info> {
     /// CHECK: must be the pm-AMM program.
     #[account(address = PM_AMM_ID @ AccanaError::ForbiddenCpi)]
     pub pm_amm_program: UncheckedAccount<'info>,
+    /// Cost-basis record of the target market (required when pool money goes in).
+    #[account(mut, seeds = [MARKET_RECORD_SEED, record.market.as_ref()], bump = record.bump)]
+    pub record: Option<Account<'info, MarketRecord>>,
 }
 
 #[derive(Accounts)]
@@ -785,6 +861,34 @@ pub struct CloseMarket<'info> {
         seeds = [CLOSED_SEED, market.key().as_ref()], bump,
     )]
     pub closed: Account<'info, ClosedMarket>,
+    #[account(mut, seeds = [MARKET_RECORD_SEED, market.key().as_ref()], bump = record.bump)]
+    pub record: Option<Account<'info, MarketRecord>>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct TrackMarket<'info> {
+    #[account(mut)]
+    pub operator: Signer<'info>,
+    #[account(seeds = [POOL_SEED], bump = pool.bump, has_one = operator @ AccanaError::Unauthorized)]
+    pub pool: Account<'info, Pool>,
+    /// CHECK: parsed + validated by read_pm_market.
+    pub market: UncheckedAccount<'info>,
+    #[account(
+        init, payer = operator, space = 8 + MarketRecord::INIT_SPACE,
+        seeds = [MARKET_RECORD_SEED, market.key().as_ref()], bump,
+    )]
+    pub record: Account<'info, MarketRecord>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct MigratePool<'info> {
+    #[account(mut)]
+    pub admin: Signer<'info>,
+    /// CHECK: the pool PDA, read raw because its old layout is shorter (admin checked in code).
+    #[account(mut, seeds = [POOL_SEED], bump)]
+    pub pool: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
 
@@ -866,6 +970,12 @@ pub struct Pool {
     pub paused: bool,
     pub bump: u8,
     pub authority_bump: u8,
+    /// Net collateral sitting in markets that haven't been wound down, at cost (seeds + the
+    /// pool's own trades − cash already returned). Pre-kick-off markets carry no information,
+    /// so the epoch values them at cost instead of waiting for them to settle.
+    pub deployed_cost: i64,
+    /// Stakes of open accas: not earned until the ticket settles (neutral valuation).
+    pub open_stakes: u64,
 }
 
 #[account]
@@ -897,6 +1007,18 @@ pub struct EpochRecord {
     pub reserve: u64,
     pub protocol_fees: u64,
     pub total_shares: u128,
+    pub bump: u8,
+}
+
+/// Cost basis of one Accana market (for at-cost valuation at the epoch).
+#[account]
+#[derive(InitSpace)]
+pub struct MarketRecord {
+    pub market: Pubkey,
+    pub end_ts: i64,
+    /// Collateral the pool put in minus what came back (> 0 = still deployed).
+    pub net_out: i64,
+    pub closed: bool,
     pub bump: u8,
 }
 
