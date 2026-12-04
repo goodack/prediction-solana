@@ -35,6 +35,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] Sat 08:00 CET real EPL markets open (Polymarket prices) → verify; design-review/QA pass → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~03:45 CET: founder feedback → accas can be set in advance
+- Founder: "Shouldn't I be able to set the acca in advance?" Yes. Replaced the 08:00-on-matchday rule: **markets open 48 h before kick-off** (a weekend acca can be built on Friday evening). All 7 Saturday fixtures are live now with Polymarket prices.
+- To keep the daily epoch possible with markets open, the program now tracks each market's **cost basis** and the epoch (operator-cranked, 06:00–08:00 CET, only when nothing is in play or awaiting a result) values **not-yet-started markets at cost** and **open acca stakes as unearned**. No information exists before kick-off, so nobody can join ahead of a known win. E2E proves it: an epoch with 4 open markets + an open acca moved the share price only by the 0.30 creator fees.
+- Founder: "How is liquidity achieved this far in advance?" The pool seeds every market. New markets open thin (40 mUSDC) and are **topped up to 120 in the last 6 h**; the repricer keeps them on the Polymarket price; acca odds come from the fair price and are backed by the pool vault, not by market depth. Saturday's markets were opened before this change at 120 each (3,360 mUSDC deployed); evening replays are skipped if free capital drops under 1,500.
+
 ### Fri 4 Dec 02:20 CET: independent review → 10 findings, 8 fixed; scheduled replays
 - **Acca settled WON on-chain** (both replay home wins) and every replay market wound down: pool back to 0 open markets / 0 open accas. Tonight's house P&L ≈ −56 mUSDC (two winning test accas + seed decay); the reserve absorbs it at the first daily epoch (06:00–08:00 CET).
 - **Independent code review** (separate agent, read-only) found 10 issues. Fixed: (1) pre-match markets now **end on-chain at kick-off**, so nobody can trade them in play even directly on the pm-AMM; (2) matchday markets open at **08:00 CET on the day** (after the epoch) so the daily epoch can actually run on matchdays; (3) `market_cpi` now enforces **vault ≥ open acca payouts + queued deposits + claimable + fees** after seeding/trading; (4) acca odds priced off the **fair opening price** (shorter of fair/spot), pushed legs refused; (6) epoch can't lock after a big loss (reserve applied inside the maths); (7) `market_cpi` only targets **our markets** and only touches **our / market / DAO token accounts**; (9) no goal windows in first-half added time; (10) relay secret + cron auth fail closed. Partly/not fixed (documented risks): (5) postponed fixtures need a manual void; (8) sponsor rent griefing (min stake 1 added; no shared rate limiter yet).
@@ -63,7 +68,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - New program id instead of upgrading `acca_vault` (hard limit: don't touch its authority).
 - The chain is the database: market names `"<fixtureId>|<kind>|<label>"`, windows carry `<start>-<end>@<score at open>`, replays carry their schedule in the fixture id. No Postgres/Redis needed for Tier 1 (no Marketplace clicks).
 - Tier 1 match-result + O/U markets are pre-match only (closed at kick-off, settled at FT); in-play = goal windows. In-play match odds can reuse the same suspend/reopen machinery later.
-- Epoch runs at/after 06:00 CET only when every market and acca has settled (as PLAN §A7). With markets opening 30 h ahead, epochs land on quieter days; LP deposits show "queued" until then.
+- Epoch runs daily 06:00–08:00 CET when nothing is in play; not-yet-started markets valued at cost, open acca stakes unearned (founder-requested accas-in-advance, 4 Dec).
 - Bet delay enforced by the relay (burners have no SOL, so they can't bypass it).
 - `cacheComponents` off (live polling app).
 
