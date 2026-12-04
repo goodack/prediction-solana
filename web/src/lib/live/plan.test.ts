@@ -260,3 +260,19 @@ describe("other sports", () => {
     expect(res.map((a) => a.type === "resolve" && [a.market, a.side])).toEqual([["ML:H", "no"], ["ML:A", "yes"], ["TOT", "yes"]]);
   });
 });
+
+describe("in-play scope", () => {
+  it("doesn't open goal windows on a live match in a non-flagship league with no markets", () => {
+    const r: ReplayId = { espnId: "1", startUnix: 1_800_000_000, speed: 1 };
+    const live = { ...replayAt(source, r, r.startUnix + 600), id: "lal:999", league: "lal", replay: undefined };
+    const acts = plan({ now: r.startUnix + 600, fixtures: [live], markets: [], closed: new Set(), fair });
+    expect(acts.some((a) => a.type === "create")).toBe(false);
+  });
+  it("does open them on a flagship match", () => {
+    const r: ReplayId = { espnId: "1", startUnix: 1_800_000_000, speed: 1 };
+    const live = { ...replayAt(source, r, r.startUnix + 600), id: "401", league: "epl", replay: undefined };
+    fair.set("401", fair.get("X")!);
+    const acts = plan({ now: r.startUnix + 600, fixtures: [live], markets: [], closed: new Set(), fair });
+    expect(acts.some((a) => a.type === "create" && a.kind.startsWith("GW:"))).toBe(true);
+  });
+});

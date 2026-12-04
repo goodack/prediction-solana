@@ -211,7 +211,9 @@ export function plan(i: PlanInput): Action[] {
       if (!out.some((a) => a.type === "suspend" && a.market === x.m.address)) out.push({ type: "suspend", market: x.m.address, fixtureId: f.id, reason: "window-end" });
     }
 
-    const live = f.phase === "1H" || f.phase === "2H";
+    // In-play goal windows only where the house has a book: flagship leagues, replays, and
+    // fixtures someone opened betting on (never every live match in every covered league).
+    const live = (f.phase === "1H" || f.phase === "2H") && !!wanted;
     const latest = windows[windows.length - 1];
     const openWindow = [...windows].reverse().find((x) => !x.m.resolved && !x.m.suspended);
     const willSuspend = openWindow && out.some((a) => a.type === "suspend" && a.market === openWindow.m.address);
