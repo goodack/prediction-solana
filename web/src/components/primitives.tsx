@@ -121,7 +121,7 @@ export function OddsButton({
         : selected
           ? "bg-flare text-night"
           : open
-            ? "bg-stand text-chalk hover:bg-[#1f2a36] active:scale-[0.98]"
+            ? "bg-stand text-chalk hover:ring-1 hover:ring-chalk/25 active:scale-[0.98]"
             : "bg-faint text-muted";
 
   return (

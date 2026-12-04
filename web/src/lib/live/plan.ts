@@ -163,9 +163,15 @@ export function plan(i: PlanInput): Action[] {
       }
     }
 
+    // overlap guard: if two windows are ever open at once (two loops raced), close all but the newest
+    const openWins = windows.filter((x) => !x.m.resolved && !x.m.suspended);
+    for (const x of openWins.slice(0, -1)) {
+      if (!out.some((a) => a.type === "suspend" && a.market === x.m.address)) out.push({ type: "suspend", market: x.m.address, fixtureId: f.id, reason: "window-end" });
+    }
+
     const live = f.phase === "1H" || f.phase === "2H";
     const latest = windows[windows.length - 1];
-    const openWindow = windows.find((x) => !x.m.resolved && !x.m.suspended);
+    const openWindow = [...windows].reverse().find((x) => !x.m.resolved && !x.m.suspended);
     const willSuspend = openWindow && out.some((a) => a.type === "suspend" && a.market === openWindow.m.address);
     if (live && (!openWindow || willSuspend)) {
       const coolingDown = latest && latest.m.suspended && i.now - latest.m.lastAccrualTs < CFG.cooldownSecs;

@@ -77,6 +77,15 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
         log(`SUSPEND ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} (${a.reason}) ${sig ?? "noop"}`);
         await H.redeemInventory(h, new PublicKey(a.market)).catch(() => null);
       } else if (a.type === "create") {
+        if (a.kind.startsWith("GW:")) {
+          // re-read the chain: another loop may have opened a window seconds ago
+          const fresh = await fetchMarketsByAuthority(ctx.conn, authority);
+          const busy = fresh.some((m) => m.parsed?.eventId === a.fixtureId && m.parsed.kind.startsWith("GW:") && !m.resolved && !m.suspended);
+          if (busy) {
+            log(`SKIP window ${a.fixtureId}: one is already open`);
+            continue;
+          }
+        }
         const r = await H.createMarket(h, { eventId: a.fixtureId, kind: a.kind, label: a.label, endTs: a.endTs, priceBps: a.priceBps, seed: a.seed });
         log(`OPEN ${a.fixtureId} ${a.kind} "${a.label}" @${a.priceBps / 100}% ${r.market.toBase58()} ${r.sig ?? "exists"}`);
       } else if (a.type === "resolve") {

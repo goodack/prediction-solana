@@ -145,3 +145,18 @@ describe("repricer", () => {
     expect(acts.some((a) => a.type === "reprice")).toBe(false);
   });
 });
+
+describe("overlap guard", () => {
+  it("closes the older of two open windows", () => {
+    const r: ReplayId = { espnId: "401879213", startUnix: 1_800_000_000, speed: 6 };
+    const now = r.startUnix + 200;
+    const f = replayAt(source, r, now);
+    const w = (addr: string, kind: string): MarketState => ({
+      address: addr, marketId: "0", authority: "pda", name: "", parsed: { eventId: f.id, kind, label: "18-28@0-0" }, startTs: 0, endTs: now + 600,
+      lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: now - 20, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 2500, price: 0.25, suspended: false,
+    });
+    const acts = plan({ now, fixtures: [f], markets: [w("old", "GW:100"), w("new", "GW:101")], closed: new Set(), fair, speed: () => 6 });
+    expect(acts.filter((a) => a.type === "suspend").map((a) => "market" in a && a.market)).toEqual(["old"]);
+    expect(acts.some((a) => a.type === "create")).toBe(false);
+  });
+});
