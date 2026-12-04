@@ -37,6 +37,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~08:00 CET: 2D pitch + match stats (founder request), design review
+- Match centre now has a **chalk-on-night 2D pitch**: both XIs in their real formations from ESPN (formation string + role depth/flank, tested on 4-2-3-1, 3-4-2-1, 4-4-2, 4-3-3), horizontal on desktop, vertical on phone; **shot map** (located shots; goals as Flare balls); substitutes; **match stats** for every sport (possession, shots, corners…; NHL/NBA team stats; "Season form" before the start). No player movement (founder preference). Replays reveal shots only up to the replayed minute and stats at full time.
+- Design review ([report](evidence/design-review-pitch-2026-12-04.md)): 3 findings fixed incl. odds buttons that were invisible on panels.
+- Also today: lossy type-ahead search (results from the first letter, typo-tolerant); in-play windows limited to booked fixtures.
+
 ### Fri 4 Dec ~06:30 CET: synthetic weekend bets placed (founder request)
 - `scripts/weekend.ts`: 6 real devnet wallets with personas place bets through the **production relay** (same path as a browser); a ledger records stake, shares/locked odds and expected payout; `verify` recomputes every result from ESPN final scores, checks on-chain resolution and acca status, and collects winning singles to confirm the money arrives.
 - **Saturday 5 Dec placed: 26/26 OK** ([ledger](evidence/weekend/ledger.json)): 9 singles (favourites, draws, unders, over), 4-fold + double accas, a full Yankee (11 accas at 1 each), multi-sport (opened Islanders v Sharks on demand: moneyline + Over 6.5 + a cross-sport double with Liverpool), and an LP deposit of 50.
