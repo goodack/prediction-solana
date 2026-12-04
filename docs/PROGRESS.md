@@ -12,7 +12,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 ## Status
 | Tier | Target | Status |
 |---|---|---|
-| 1: Core | Fri 4 Dec night | **in progress**: program, pool, live loop, relay, UI deployed; singles + in-play verified on devnet through the UI; acca verified on-chain (e2e), UI acca test pending a second fixture with markets (Sat markets open Fri 07:30 CET) |
+| 1: Core | Fri 4 Dec night | **in progress (feature-complete)**: all three bet types + pool deposit work end to end through the deployed UI at both widths; remaining: settlement check, first epoch, real Saturday markets, review + QA |
 | 2: Proof | Sun 6 Dec night | not started (replay mode already works: see below) |
 | 3: Reach | Mon 7 Dec night | not started |
 
@@ -24,13 +24,22 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Relay: stateless HMAC build/send, sponsor pays fees + rent (burners hold 0 SOL), quoter co-signs accas, **5 s in-play bet delay with market + score re-check**
 - [x] App: matchday rail with official crests + PL/UCL logos, match centre (scoreboard, minute track, goal window live/suspended/reopened), bet slip (singles + acca builder), my bets (collect winnings), Own the house (deposit/withdraw/collect), burner wallet funded from the faucet, one-line footer disclaimer
 - [x] Deploy to Vercel; browser smoke test at 390 + 1440 (singles + in-play placed on devnet)
-- [ ] **Next:** watch the replay through goal suspension + settlement on production; screenshots of suspended state → `docs/evidence/`
-- [ ] Auto-created Saturday 5 Dec EPL markets (planner opens them 30 h before kick-off: from Fri 07:30 CET) → verify, then UI acca smoke test (2 fixtures) + LP deposit smoke test
-- [ ] Vercel region → fra1 (EU testers); motion-design pass; design-review + qa pass at both widths
-- [ ] Repricer after bets (keep thin markets near fair) — risk item, see below
-- [ ] Tier 1 code review + QA on the preview → escalate
+- [x] Replay through goal suspension + settlement on production; suspended-state screenshots
+- [x] UI acca smoke test (2 fixtures) + LP deposit smoke test (on replays)
+- [x] Vercel region → fra1; motion-design pass; repricer
+- [ ] **Next:** confirm the acca settles WON on-chain (~01:45 CET) and replay markets wind down
+- [ ] Fri 06:00–08:00 CET: first daily epoch (processes tonight's P&L + the queued test deposit); Sat 5 Dec EPL markets auto-open from 07:30 CET → verify prices/crests, re-run smoke on real fixtures
+- [ ] Tier 1 code review (`review`) + design-review/QA pass at both widths → escalate Tier 1 to the founder
 
 ## Log
+### Fri 4 Dec 01:30 CET: all three bet types through the UI on production
+- **Full replay on production, driven only by the Vercel cron:** Newcastle 2–1 Man United (3×). Kick-off closed the 4 pre-match markets on-chain; 10 rolling goal windows; **each goal (30', 85', 88') suspended the open window on-chain within ~3 s** (30' goal at 23:57:18 → suspended by 23:57:21), the next window reopened after the cool-down; every window resolved correctly (3 YES, 7 NO) and was wound down. Screenshots: [suspended desktop](evidence/suspended-desktop.png), [suspended phone](evidence/suspended-phone.png), [in-play desktop](evidence/desktop-mR401879217401796341638x3.png), [in-play phone](evidence/phone-mR401879217401796341638x3.png).
+- **UI smoke tests on https://accana.vercel.app (Playwright, 1440 + 390):** match-result single ✅, in-play goal-window single through the 5 s bet delay ✅, **2-leg acca at locked odds 4.66 ✅ (both widths)**, LP deposit queued ✅. Screens: [acca slip](evidence/desktop-acca-slip.png), [phone acca slip](evidence/phone-acca-slip.png), [my bets](evidence/desktop-mybets.png), [own the house](evidence/desktop-house.png).
+- Two more replays (Liverpool 2–1 Sunderland, Chelsea 2–1 C Palace, 6×) carry the two acca legs; both home wins, settling ~01:45 CET.
+- Fixes found by watching it live: relay confirmation for rebuilt txs; Card yellow only for goal suspensions (a window that runs out shows "closed"); duplicate window when two loop invocations overlapped during redeploys → re-read chain before opening + close the older of two open windows (test added); chain clock skew → windows live ≥ 330 s.
+- Added: repricer (pre-match markets drift with bets; quiet markets > 5 points off the live Polymarket price are pulled back), motion pass (one signature curve; odds tick nudge + flash, scoreboard-card flip on suspension, Proof wash + pop on settled legs, sheet rise; all off under reduced motion), Frankfurt region, daily epoch window 06:00–08:00 CET (on-chain min interval 6 h).
+- Tests: 12 Rust + 19 vitest; tsc/eslint/next build clean.
+
 ### Fri 4 Dec 00:50 CET: first full vertical slice live
 - **Program** `accana` deployed to devnet (`Arwp3…Ro1R`), upgraded once (idempotent close). Pool bootstrapped: 5,764.8 mUSDC LP equity (protocol as first LP) + 300 first-loss reserve, epoch #0 done ([bootstrap log](evidence/devnet-pool-bootstrap.log)).
 - **E2E on a devnet-forked validator with the real pm-AMM bytecode: PASSED** ([log](evidence/e2e-local-fork.log)): burner singles with 0 SOL; acca with 6 rejected attacks (same-match legs, expired quote, wrong quoter, ticket cap, 1 leg, foreign market) then placed + won 33.70; in-play window bet → goal → suspend (swaps revert) → reopen + reprice to 18.02%; resolution, pool wind-down, epoch with loss absorbed by the reserve (share price held at 1.000), LP withdrawal, vault == equity + reserve + protocol + pending + claimable.
