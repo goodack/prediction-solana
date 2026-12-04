@@ -12,7 +12,8 @@ import { fairPrices, type FairPrices } from "../feeds/fair";
 import { parseReplayId } from "../feeds/replay";
 import type { Fixture } from "../feeds/types";
 import { allFixtures } from "./fixtures";
-import { plan, type Action } from "./plan";
+import { CFG, plan, type Action } from "./plan";
+import { planAutoReplay } from "./autoreplay";
 
 export interface TickCtx {
   conn: Connection;
@@ -110,6 +111,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   if (now % 15 >= 3 && !ctx.forceCrank) return { actions, errors };
   await crankAccas(ctx, markets).catch((e) => errors.push(`accas: ${(e as Error).message}`));
   await crankPool(ctx, now).catch((e) => errors.push(`pool: ${(e as Error).message}`));
+  await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
   return { actions, errors };
 }
 
@@ -152,6 +154,21 @@ async function crankPool(ctx: TickCtx, now: number) {
       const sig = await send(ctx.conn, [await A.ixLpSettle(ctx.conn, lp.owner, BigInt(lp.pendingEpoch.toString()))], [ctx.sponsor]);
       ctx.log?.(`LP settle ${lp.owner.toBase58()} ${sig}`);
     }
+  }
+}
+
+async function autoReplay(ctx: TickCtx, fixtures: Fixture[], markets: MarketState[], now: number) {
+  if (process.env.AUTO_REPLAY === "off") return;
+  const p = planAutoReplay(now, fixtures, markets);
+  if (!p) return;
+  const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
+  for (let i = 0; i < p.sources.length; i++) {
+    const src = p.sources[i];
+    const fair = await fairPrices({ ...src });
+    for (const [kind, label, pr] of [["1X2:H", src.home.short, fair.home], ["1X2:D", "Draw", fair.draw], ["1X2:A", src.away.short, fair.away], ["OU25", "Over 2.5", fair.over25]] as const) {
+      await H.createMarket(h, { eventId: p.ids[i], kind, label, endTs: p.slotUnix, priceBps: Math.round(pr * 10_000), seed: CFG.prematchSeed });
+    }
+    ctx.log?.(`REPLAY scheduled ${p.ids[i]} (${src.home.short} v ${src.away.short})`);
   }
 }
 

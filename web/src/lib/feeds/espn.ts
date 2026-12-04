@@ -144,7 +144,8 @@ export async function fetchFixtures(daysBack = 1, daysAhead = 3, liveTtlMs = 2_5
   const jobs: Promise<Fixture[]>[] = [];
   for (let i = -daysBack; i <= daysAhead; i++) {
     const day = ymd(new Date(today.getTime() + i * 86_400_000));
-    for (const lg of LEAGUES) jobs.push(leagueDay(lg, day, i <= 0 ? liveTtlMs : 300_000));
+    // today is live; past days are finished (results), future days rarely change
+    for (const lg of LEAGUES) jobs.push(leagueDay(lg, day, i === 0 ? liveTtlMs : 300_000));
   }
   const all = (await Promise.all(jobs)).flat();
   const seen = new Set<string>();

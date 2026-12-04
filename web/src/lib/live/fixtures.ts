@@ -12,7 +12,7 @@ const sourceCache = new Map<string, Fixture>();
 
 export async function espnFixtures(maxAgeMs = 2_500): Promise<Fixture[]> {
   if (espnCache && Date.now() - espnCache.at < maxAgeMs) return espnCache.fixtures;
-  const fixtures = await fetchFixtures(1, 3, maxAgeMs);
+  const fixtures = await fetchFixtures(4, 3, maxAgeMs);
   if (fixtures.length || !espnCache) espnCache = { at: Date.now(), fixtures };
   return espnCache.fixtures;
 }

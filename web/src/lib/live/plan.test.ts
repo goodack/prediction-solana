@@ -4,6 +4,7 @@ import type { Fixture } from "../feeds/types";
 import { replayAt, replayDurationSecs, type ReplayId } from "../feeds/replay";
 import { goalInWindow, parseWindowLabel, plan, type Action } from "./plan";
 import { prematchOpensAt } from "../schedule";
+import { planAutoReplay, slotTimes } from "./autoreplay";
 
 const team = (id: string, name: string) => ({ id, name, short: name, abbr: name.slice(0, 3).toUpperCase(), logo: "" });
 
@@ -185,5 +186,26 @@ describe("review fixes", () => {
     });
     const acts = plan({ now: 999_999, fixtures: [], markets: [m("401879213"), m("R1@2x3"), m("tabc")], closed: new Set(), fair });
     expect(acts.filter((a) => a.type === "resolve").map((a) => "market" in a && a.market)).toEqual(["tabc"]);
+  });
+});
+
+describe("scheduled replays", () => {
+  const slots = slotTimes(Date.UTC(2026, 11, 4, 12) / 1000, "19:00,21:00");
+  it("computes CET slots", () => {
+    expect(new Date(slots[0] * 1000).toISOString()).toBe("2026-12-04T18:00:00.000Z");
+  });
+  const done = (id: string, ko: string, goals: number): Fixture => ({ ...source, id, espnId: id, kickoff: ko, goals: source.goals.slice(0, goals) });
+  const recent = [done("1", "2026-12-02T19:30Z", 3), done("2", "2026-12-02T20:15Z", 2), done("3", "2026-12-03T20:00Z", 1)];
+  it("schedules two replays 8-20 minutes before a slot", () => {
+    const p = planAutoReplay(slots[0] - 15 * 60, recent, [], slots)!;
+    expect(p.ids).toHaveLength(2);
+    expect(p.ids[0]).toMatch(new RegExp(`@${slots[0]}x3$`));
+    expect(planAutoReplay(slots[0] - 30 * 60, recent, [], slots)).toBeNull();
+  });
+  it("yields to real football and never double-schedules", () => {
+    const real = { ...source, id: "9", espnId: "9", phase: "pre" as const, kickoff: new Date((slots[0] + 3600) * 1000).toISOString() };
+    expect(planAutoReplay(slots[0] - 15 * 60, [...recent, real], [], slots)).toBeNull();
+    const m = { parsed: { eventId: `R1@${slots[0]}x3`, kind: "1X2:H", label: "" } } as MarketState;
+    expect(planAutoReplay(slots[0] - 15 * 60, recent, [m], slots)).toBeNull();
   });
 });
