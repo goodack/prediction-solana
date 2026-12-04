@@ -49,6 +49,9 @@ interface Ctx {
   setFilter: (f: string) => void;
   openBetting: (fixtureId: string) => Promise<void>;
   opening: string | null;
+  /** Setting: show the implied chance of winning (%) under the decimal odds. */
+  showPct: boolean;
+  setShowPct: (b: boolean) => void;
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -82,14 +85,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [stale, setStale] = useState(false);
   const [filter, setFilter] = useState("top");
   const [opening, setOpening] = useState<string | null>(null);
+  const [showPct, setShowPctState] = useState(false);
   const fundedOnce = useRef(false);
 
   useEffect(() => {
     setBurner(loadBurner());
+    setShowPctState(localStorage.getItem("accana-show-pct") === "1");
     setViewState(parseHash());
     const onHash = () => setViewState(parseHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const setShowPct = useCallback((b: boolean) => {
+    localStorage.setItem("accana-show-pct", b ? "1" : "0");
+    setShowPctState(b);
   }, []);
 
   const setView = useCallback((v: View) => {
@@ -210,8 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const clearSelections = useCallback(() => setSelections([]), []);
 
   const value = useMemo(
-    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening }),
-    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening],
+    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening, showPct, setShowPct }),
+    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening, showPct, setShowPct],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

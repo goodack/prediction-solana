@@ -7,6 +7,9 @@
  *   (a) match-result + over/under singles (burner swaps, sponsor pays fees, 0 SOL burner)
  *   (b) in-play goal window: bet → goal → SUSPEND (100% withdraw, swaps revert) → reopen + reprice
  *   (c) accas: locked odds (per-leg margin), quoter co-sign, 7 guards incl. correlated legs + caps
+ *   (d) cash out: a single sold back to the AMM before kick-off; accas bought back by the pool
+ *       (before kick-off, and in play with a leg already won; refused once a leg has lost); a
+ *       match-result single bought back by the pool in play (shares claimed in the wind-down)
  * then resolution, pool wind-down, LP epoch (80/10/10) and an LP withdrawal.
  */
 import { Keypair, PublicKey } from "@solana/web3.js";
@@ -18,6 +21,9 @@ import * as P from "../src/lib/chain/pda";
 import { send } from "../src/lib/chain/tx";
 import { MUSDC as MUSDC_ } from "../src/lib/chain/config";
 import { priceAcca } from "../src/lib/pricing/acca";
+import { accaCashOut, singleCashOut } from "../src/lib/pricing/cashout";
+import { estimateSell } from "../src/lib/client/odds";
+import type { MarketView } from "../src/lib/state-types";
 import {
   airdropLocal, chainNow, expectFail, isLocal, kp, link, log, mintLocal, rpcUrl, tokenUi, transferSol, transferUsdc, usdc,
 } from "./lib";
@@ -131,6 +137,13 @@ async function main() {
   const accaAddr = P.accaPda(user.publicKey, 1n);
   log(`(c) acca placed: Chelsea + Over 2.5, stake 10 @ ${q.offeredDecimal} (fair ${q.fairDecimal}, 5%/leg) → payout ${q.payout / 1e6} ${link(accaSig, url)}`);
   await expectFail("settle before any leg resolves", (async () => send(conn, [await A.ixSettleAcca(conn, accaAddr, user.publicKey, [home, over])], [deployer]))(), "NotSettleable");
+  // three more tickets for the cash-out scenarios (5 each)
+  const q5 = priceAcca(legs, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "2", now });
+  for (const n of [2n, 3n]) await place({ nonce: n, stake: 5n * U, mult: q5.multiplierBps, expiry: q5.expiry });
+  const legsAway = [{ market: away.toBase58(), fixtureId: E1, side: 1 as const, fairProb: await fair(away) }, legs[1]];
+  const q4 = priceAcca(legsAway, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "4", now });
+  await place({ nonce: 4n, stake: 5n * U, mult: q4.multiplierBps, expiry: q4.expiry, legs: [{ market: away, side: 1 }, { market: over, side: 1 }] });
+  log(`    + 3 tickets for cash out: Chelsea + Over ×2 @ ${q5.offeredDecimal}, Liverpool + Over @ ${q4.offeredDecimal}`);
   pool = await A.fetchPool(conn);
   log(`    pool liability ${pool.liability.toNumber() / 1e6} open_tickets ${pool.openTickets.toString()}`);
 
@@ -145,6 +158,50 @@ async function main() {
     const pnl = rec.pnl.toNumber() / 1e6;
     log(`    deployed at cost ${(await A.fetchPool(conn)).deployedCost.toNumber() / 1e6} | epoch pnl ${pnl.toFixed(3)} (creator fees only) | price ${(Number(BigInt(rec.price.toString())) / 1e12).toFixed(6)}`);
     if (Math.abs(pnl) > 2) throw new Error(`at-cost valuation off: pnl ${pnl}`);
+  }
+
+  // ---------------------------------------------------------------- (d) cash out before kick-off
+  const cashAcca = (nonce: bigint, value: bigint, legsM: PublicKey[], o: Partial<{ quoterKp: Keypair; expiry: number; owner: Keypair }> = {}) =>
+    (async () => {
+      const owner = o.owner ?? user;
+      return send(conn, [await A.ixCashOutAcca(conn, {
+        owner: owner.publicKey, quoter: (o.quoterKp ?? quoter).publicKey, acca: P.accaPda(user.publicKey, nonce), legs: legsM, value,
+        quoteExpiry: o.expiry ?? (await chainNow(conn)) + 20,
+      })], [deployer, owner, o.quoterKp ?? quoter], { feePayer: deployer });
+    })();
+  {
+    // a single sold back to the AMM: estimate (the app's figure) vs what actually arrives
+    await swapAs(user, away, "usdcToYes", 5n * U);
+    const yesAway = BigInt(Math.round((await tokenUi(conn, P.ata(P.yesMint(away), user.publicKey))) * 1e6));
+    const mA = (await M.fetchMarket(conn, away))!;
+    const view = { amm: { x: mA.reserveYes, y: mA.reserveNo, lEff: mA.lZero * Math.sqrt(Math.max(mA.endTs - mA.lastAccrualTs, 1)) } } as MarketView;
+    const est = estimateSell(view, "yes", Number(yesAway) / 1e6);
+    const pre = await usdc(conn, user.publicKey);
+    const sig = await send(conn, [await M.ixSwap(conn, { signer: user.publicKey, market: away, direction: "yesToUsdc", amountIn: yesAway, minOut: BigInt(Math.floor(est * 0.97 * 1e6)), creator: P.authorityPda() })], [deployer, user], { feePayer: deployer });
+    const got = (await usdc(conn, user.publicKey)) - pre;
+    log(`(d) single cash out (AMM sale): 5 on Liverpool → ${Number(yesAway) / 1e6} shares → sold for ${got.toFixed(3)} (app estimate ${est.toFixed(3)}) ${link(sig, url)}`);
+    if (Math.abs(got - est) / est > 0.03) throw new Error(`sell estimate off: ${est} vs ${got}`);
+
+    // acca bought back by the pool before kick-off
+    const acc2 = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.equals(P.accaPda(user.publicKey, 2n))));
+    const payout2 = acc2.account.payout.toNumber();
+    const co = accaCashOut(payout2, [{ state: "open", prob: await fair(home), inPlay: false }, { state: "open", prob: await fair(over), inPlay: false }]);
+    if (!co.ok) throw new Error("cash-out pricing refused");
+    const v = BigInt(co.value);
+    await expectFail("cash out not co-signed by the quoter", cashAcca(2n, v, [home, over], { quoterKp: user }), "BadQuoter");
+    await expectFail("cash out on an expired quote", cashAcca(2n, v, [home, over], { expiry: (await chainNow(conn)) - 5 }), "QuoteExpired");
+    await expectFail("cash out for the full payout or more", cashAcca(2n, BigInt(payout2), [home, over]), "BadCashOut");
+    await expectFail("cash out of someone else's ticket", cashAcca(2n, v, [home, over], { owner: deployer }), "Error");
+    await expectFail("cash out with the wrong leg accounts", cashAcca(2n, v, [over, home]), "LegMismatch");
+    const lb = (await A.fetchPool(conn)).liability.toNumber();
+    const pre2 = await usdc(conn, user.publicKey);
+    const sig2 = await cashAcca(2n, v, [home, over]);
+    const got2 = (await usdc(conn, user.publicKey)) - pre2;
+    const after = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.equals(P.accaPda(user.publicKey, 2n))));
+    const la = (await A.fetchPool(conn)).liability.toNumber();
+    log(`(d) acca cash out before kick-off: stake 5, returns ${payout2 / 1e6} → paid ${got2.toFixed(2)} (status ${after.account.status}, liability ${lb / 1e6} → ${la / 1e6}) ${link(sig2, url)}`);
+    if (Math.round(got2 * 1e6) !== co.value || after.account.status !== 3 || lb - la !== payout2) throw new Error("acca cash out accounting off");
+    await expectFail("cash out twice", cashAcca(2n, 1n, [home, over]), "AlreadySettled");
   }
 
   // ---------------------------------------------------------------- (b) in-play
@@ -165,8 +222,43 @@ async function main() {
   const wait = end - (await chainNow(conn)) + 3;
   log(`waiting ${wait}s for end_ts…`);
   await new Promise((r) => setTimeout(r, wait * 1000));
+  // (d) in play: the match markets have stopped trading; the pool buys a single back
+  {
+    const yesHome = BigInt(Math.round((await tokenUi(conn, P.ata(P.yesMint(home), user.publicKey))) * 1e6));
+    const co = singleCashOut(Number(yesHome), 0.62);
+    if (!co.ok) throw new Error("single cash-out pricing refused");
+    const cashSingle = (o: Partial<{ value: bigint; market: PublicKey; side: "yes" | "no" }> = {}) =>
+      (async () => send(conn, [
+        ...M.ixOutcomeAtas(deployer.publicKey, P.authorityPda(), home),
+        await A.ixCashOutSingle(conn, {
+          owner: user.publicKey, quoter: quoter.publicKey, market: o.market ?? home, side: o.side ?? "yes", shares: yesHome,
+          value: o.value ?? BigInt(co.value), quoteExpiry: (await chainNow(conn)) + 20, record: await A.recordIfExists(conn, o.market ?? home),
+        }),
+      ], [deployer, user, quoter], { feePayer: deployer }))();
+    await expectFail("house buy-back at face value or more", cashSingle({ value: yesHome }), "BadCashOut");
+    const recBefore = (await A.fetchPool(conn)).deployedCost.toNumber();
+    const pre = await usdc(conn, user.publicKey);
+    const sig = await cashSingle();
+    const got = (await usdc(conn, user.publicKey)) - pre;
+    const recAfter = (await A.fetchPool(conn)).deployedCost.toNumber();
+    log(`(d) single cash out in play (house buy-back): ${Number(yesHome) / 1e6} Chelsea shares at 62% → paid ${got.toFixed(2)}; house holds ${await tokenUi(conn, P.ata(P.yesMint(home), P.authorityPda()))} | cost basis +${(recAfter - recBefore) / 1e6} ${link(sig, url)}`);
+    if (Math.round(got * 1e6) !== co.value || recAfter - recBefore !== co.value) throw new Error("single cash out accounting off");
+  }
   const userPre = await usdc(conn, user.publicKey);
-  for (const [m, side, label] of [[home, "yes", "Chelsea won"], [over, "yes", "Over 2.5"], [away, "no", "Liverpool lost"], [win, "yes", "goal in window"], [next, "no", "no goal in next window"]] as const) {
+  // Chelsea settles first: a ticket with one leg won and one in play can be cashed out; a ticket
+  // whose leg has lost can't
+  log(`resolve Chelsea won + pool claim (incl. the bought-back shares) + close_market: ${(await H.resolveAndWindDown(h, home, "yes")).map((x) => link(x, url)).join(" ")}`);
+  {
+    const acc3 = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.equals(P.accaPda(user.publicKey, 3n))));
+    const co = accaCashOut(acc3.account.payout.toNumber(), [{ state: "won" }, { state: "open", prob: 0.4, inPlay: true }]);
+    if (!co.ok) throw new Error("in-play acca pricing refused");
+    const pre = await usdc(conn, user.publicKey);
+    const sig = await cashAcca(3n, BigInt(co.value), [home, over]);
+    log(`(d) acca cash out in play (Chelsea won, Over 2.5 live at 40%): returns ${acc3.account.payout.toNumber() / 1e6} → paid ${((await usdc(conn, user.publicKey)) - pre).toFixed(2)} ${link(sig, url)}`);
+  }
+  log(`resolve Liverpool lost + wind-down: ${(await H.resolveAndWindDown(h, away, "no")).map((x) => link(x, url)).join(" ")}`);
+  await expectFail("cash out a ticket whose leg has lost", cashAcca(4n, 1_000_000n, [away, over]), "LegLost");
+  for (const [m, side, label] of [[over, "yes", "Over 2.5"], [win, "yes", "goal in window"], [next, "no", "no goal in next window"]] as const) {
     const s = await H.resolveAndWindDown(h, m, side);
     log(`resolve ${label} + pool claim + close_market: ${s.map((x) => link(x, url)).join(" ")}`);
   }
@@ -180,6 +272,8 @@ async function main() {
   log(`settle_acca (permissionless) ${link(await send(conn, [await A.ixSettleAcca(conn, accaAddr, user.publicKey, [home, over])], [deployer]), url)}`);
   log(`    acca WON: +${((await usdc(conn, user.publicKey)) - preAcca).toFixed(2)} mUSDC (expected ${q.payout / 1e6})`);
   await expectFail("double settle", (async () => send(conn, [await A.ixSettleAcca(conn, accaAddr, user.publicKey, [home, over])], [deployer]))(), "AlreadySettled");
+  await expectFail("settle a cashed-out ticket", (async () => send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 3n), user.publicKey, [home, over])], [deployer]))(), "AlreadySettled");
+  log(`settle_acca Liverpool + Over (lost) ${link(await send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 4n), user.publicKey, [away, over])], [deployer]), url)}`);
 
   // ---------------------------------------------------------------- epoch
   pool = await A.fetchPool(conn);

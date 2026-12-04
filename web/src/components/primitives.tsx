@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { FixtureView, MarketView } from "@/lib/state-types";
-import { decimalOdds, fmtOdds, sidePrice } from "@/lib/client/odds";
+import { decimalOdds, fmtOdds, fmtPct, sidePrice } from "@/lib/client/odds";
 import { useApp, selectionId } from "./store";
 
 /** Official club crest / competition logo (ESPN CDN), with a quiet fallback. */
@@ -94,7 +94,7 @@ export function OddsButton({
   label?: string;
   compact?: boolean;
 }) {
-  const { selections, toggleSelection } = useApp();
+  const { selections, toggleSelection, showPct } = useApp();
   const p = market ? sidePrice(market, side) : null;
   const odds = decimalOdds(p);
   const dir = useTick(odds);
@@ -116,7 +116,13 @@ export function OddsButton({
   if (market.status === "suspended") body = <span className="text-[11px] font-semibold text-night">Suspended</span>;
   else if (market.status === "settled") body = <span className={`text-xs font-semibold ${won ? "text-night" : "text-muted"}`}>{won ? "Won" : "Lost"}</span>;
   else if (!open) body = <span className="text-xs text-muted">Closed</span>;
-  else body = <span className={`num font-semibold ${compact ? "text-sm" : "text-base"} ${dir === "up" ? "tick-up" : dir === "down" ? "tick-down" : ""}`}>{fmtOdds(odds)}</span>;
+  else
+    body = (
+      <>
+        <span className={`num font-semibold leading-tight ${compact ? "text-sm" : "text-base"} ${dir === "up" ? "tick-up" : dir === "down" ? "tick-down" : ""}`}>{fmtOdds(odds)}</span>
+        {showPct && <span className={`num text-[11px] leading-none ${selected ? "text-night/70" : "text-muted"}`}>{fmtPct(odds)}</span>}
+      </>
+    );
 
   const tone =
     market.status === "suspended"
@@ -134,7 +140,7 @@ export function OddsButton({
       type="button"
       disabled={!open}
       aria-pressed={selected}
-      aria-label={`${name} ${open ? `at ${fmtOdds(odds)}` : market.status}`}
+      aria-label={`${name} ${open ? `at ${fmtOdds(odds)}${showPct ? `, ${fmtPct(odds)} chance` : ""}` : market.status}`}
       onClick={() => toggleSelection({ fixture, market, side, label: name })}
       className={`flex flex-col items-center justify-center rounded-s px-2 transition-[background-color,transform] duration-150 ${compact ? "h-11 min-w-14 lg:h-10" : "h-14"} ${tone} ${open ? "cursor-pointer" : "cursor-default"}`}
     >

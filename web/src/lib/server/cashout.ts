@@ -1,0 +1,78 @@
+import "server-only";
+/**
+ * What each open bet is worth right now, and how it would be cashed out:
+ *   amm   the market is still trading: sell the shares back to the pm-AMM (before kick-off, or an
+ *         open goal window in play)
+ *   house the market has stopped trading (the match is in play): the pool buys the shares or the
+ *         acca back at a quoter-signed value (program `cash_out_single` / `cash_out_acca`)
+ */
+import type { MarketState } from "../chain/pmamm";
+import type { Fixture } from "../feeds/types";
+import { estimateSell } from "../client/odds";
+import { accaCashOut, inPlayProbs, kindProb, singleCashOut, type CashOutLeg, type PreMatch } from "../pricing/cashout";
+import type { CashOutView } from "../state-types";
+import { marketStatus, marketView } from "./state";
+
+const U = 1e6;
+const IN_PLAY = new Set(["1H", "HT", "2H"]);
+
+/** The fair prices the match's pre-match markets opened at (normalised), or null. */
+export function preMatchOf(fixtureId: string, markets: MarketState[]): PreMatch | null {
+  const seed = (k: string) => markets.find((m) => m.parsed?.eventId === fixtureId && m.parsed.kind === k)?.initialPriceBps;
+  const [h, d, a, o] = ["1X2:H", "1X2:D", "1X2:A", "OU25"].map(seed);
+  if (h == null || d == null || a == null) return null;
+  const s = h + d + a;
+  return { home: h / s, draw: d / s, away: a / s, over25: o != null ? o / 1e4 : 0.5 };
+}
+
+/** Live chance that `side` of a stopped (in-play) market wins, or why we can't price it. */
+function inPlayChance(m: MarketState, side: 1 | 2, f: Fixture | undefined, markets: MarketState[]): { prob: number } | { reason: string } {
+  if (!f) return { reason: "Match data unavailable" };
+  if (f.phase === "FT") return { reason: "Settling" };
+  if (f.sport !== "soccer") return { reason: "Cash out closes at the start for this sport" };
+  if (!IN_PLAY.has(f.phase)) return { reason: "Cash out is paused" };
+  const pre = preMatchOf(f.id, markets);
+  const yes = pre ? kindProb(m.parsed?.kind ?? "", inPlayProbs(pre, f)) : null;
+  if (yes == null) return { reason: "Cash out isn't available on this market in play" };
+  return { prob: side === 1 ? yes : 1 - yes };
+}
+
+/** One acca leg's state for cash out. */
+export function accaLeg(m: MarketState | undefined, side: 1 | 2, f: Fixture | undefined, markets: MarketState[], now: number): CashOutLeg {
+  if (!m) return { state: "unpriced", reason: "Leg not found" };
+  if (m.resolved) return m.winningSide === side ? { state: "won" } : { state: "lost" };
+  if (marketStatus(m, now) === "open" && m.price != null) {
+    // Before kick-off: the shorter of the live AMM price and the fair price it opened at, so
+    // nobody can push the AMM to inflate a cash-out.
+    const spot = side === 1 ? m.price : 1 - m.price;
+    const seed = side === 1 ? m.initialPriceBps / 1e4 : 1 - m.initialPriceBps / 1e4;
+    return { state: "open", prob: Math.min(spot, seed), inPlay: false };
+  }
+  const c = inPlayChance(m, side, f, markets);
+  return "reason" in c ? { state: "unpriced", reason: c.reason } : { state: "open", prob: c.prob, inPlay: true };
+}
+
+export function accaCashOutView(payoutBase: number, legs: CashOutLeg[]): CashOutView {
+  const r = accaCashOut(payoutBase, legs);
+  if (!r.ok) return { available: false, reason: r.reason };
+  return { available: true, value: r.value / U, via: "house", inPlay: legs.some((l) => l.state === "open" && l.inPlay) };
+}
+
+/** A single's cash-out: AMM sale while the market trades, house buy-back in play. */
+export function singleCashOutView(m: MarketState, side: "yes" | "no", shares: number, f: Fixture | undefined, markets: MarketState[], now: number): CashOutView {
+  if (m.resolved) return { available: false, reason: "Settled" };
+  const st = marketStatus(m, now, f?.score);
+  const inWindow = (m.parsed?.kind ?? "").startsWith("GW:");
+  if (st === "open" && m.price != null) {
+    const value = Math.floor(estimateSell(marketView(m, now), side, shares) * 100) / 100;
+    if (value < 0.01) return { available: false, reason: "Worth less than 0.01 now" };
+    return { available: true, value, via: "amm", inPlay: inWindow };
+  }
+  if (st === "suspended") return { available: false, reason: "Suspended" };
+  if (inWindow) return { available: false, reason: "Settling" };
+  const c = inPlayChance(m, side === "yes" ? 1 : 2, f, markets);
+  if ("reason" in c) return { available: false, reason: c.reason };
+  const r = singleCashOut(Math.round(shares * U), c.prob);
+  if (!r.ok) return { available: false, reason: r.reason };
+  return { available: true, value: r.value / U, via: "house", inPlay: true };
+}

@@ -51,6 +51,11 @@ export interface StateView {
   authority: string;
 }
 
+/** What an open bet would pay if cashed out now. */
+export type CashOutView =
+  | { available: true; value: number; via: "amm" | "house"; inPlay: boolean }
+  | { available: false; reason: string };
+
 export interface PositionView {
   market: string;
   fixtureId: string;
@@ -61,6 +66,7 @@ export interface PositionView {
   price: number | null; // current price of this side
   status: MarketStatus;
   won: boolean | null;
+  cashOut?: CashOutView;
 }
 
 export interface AccaLegView {
@@ -78,8 +84,10 @@ export interface AccaView {
   nonce: string;
   stake: number;
   odds: number;
-  payout: number;
-  status: "open" | "won" | "lost";
+  payout: number; // locked return (for a cashed-out ticket: what it would have paid)
+  status: "open" | "won" | "lost" | "cashed_out";
+  cashedOut?: number; // amount paid on cash out
+  cashOut?: CashOutView;
   placedTs: number;
   settledTs: number;
   legs: AccaLegView[];

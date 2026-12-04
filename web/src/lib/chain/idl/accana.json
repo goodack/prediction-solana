@@ -8,6 +8,270 @@
   },
   "instructions": [
     {
+      "name": "cash_out_acca",
+      "docs": [
+        "Cash out an open acca: the pool buys the ticket back for `value`, which the quoter prices",
+        "(payout × live chance that every remaining leg wins, less the cash-out margin) and co-signs,",
+        "valid until `quote_expiry`. Refused once any leg has lost, and when every leg has already",
+        "won (settle for the full payout instead). `remaining_accounts` = the ticket's markets, in",
+        "order. The ticket keeps its record: status CashedOut, `payout` = the amount paid (the",
+        "original payout is stake × multiplier_bps)."
+      ],
+      "discriminator": [
+        198,
+        194,
+        58,
+        77,
+        174,
+        72,
+        198,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true
+        },
+        {
+          "name": "quoter",
+          "docs": [
+            "Trusted off-chain quoter co-signs the exact (ticket, value, expiry) tx."
+          ],
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "acca",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  99,
+                  99,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "acca.nonce",
+                "account": "Acca"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "value",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expiry",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "cash_out_single",
+      "docs": [
+        "Cash out a single once its market has stopped trading (in play): the pool buys the",
+        "bettor's outcome shares for `value` (quoter-priced from the live chance, less the cash-out",
+        "margin, co-signed, valid until `quote_expiry`). The shares go to the authority PDA, which",
+        "claims them in the market's wind-down like any other pool holding; the price paid joins the",
+        "market's cost basis, so the epoch books the result when the market closes."
+      ],
+      "discriminator": [
+        28,
+        155,
+        245,
+        150,
+        236,
+        160,
+        139,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true
+        },
+        {
+          "name": "quoter",
+          "docs": [
+            "Trusted off-chain quoter co-signs the exact (market, shares, value, expiry) tx."
+          ],
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_outcome",
+          "docs": [
+            "The bettor's YES or NO shares of `market` (mint checked in the handler)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "house_outcome",
+          "writable": true
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u64"
+        },
+        {
+          "name": "value",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expiry",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "close_market",
       "docs": [
         "Operator marks one of our markets as fully wound down (resolved and claimed), so the",
@@ -1478,6 +1742,19 @@
   ],
   "events": [
     {
+      "name": "AccaCashedOut",
+      "discriminator": [
+        27,
+        75,
+        79,
+        12,
+        110,
+        125,
+        76,
+        232
+      ]
+    },
+    {
       "name": "AccaPlaced",
       "discriminator": [
         237,
@@ -1540,6 +1817,19 @@
         100,
         28,
         93
+      ]
+    },
+    {
+      "name": "SingleCashedOut",
+      "discriminator": [
+        181,
+        242,
+        95,
+        211,
+        194,
+        20,
+        17,
+        92
       ]
     }
   ],
@@ -1663,6 +1953,16 @@
       "code": 6023,
       "name": "SettleFirst",
       "msg": "Settle the previous epoch's request first"
+    },
+    {
+      "code": 6024,
+      "name": "BadCashOut",
+      "msg": "Cash-out value must be above 0 and below the payout"
+    },
+    {
+      "code": 6025,
+      "name": "LegLost",
+      "msg": "A leg has lost: nothing to cash out"
     }
   ],
   "types": [
@@ -1723,6 +2023,26 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AccaCashedOut",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "acca",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
           }
         ]
       }
@@ -2136,6 +2456,34 @@
             "docs": [
               "Stakes of open accas: not earned until the ticket settles (neutral valuation)."
             ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SingleCashedOut",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "value",
             "type": "u64"
           }
         ]

@@ -672,6 +672,115 @@ pub mod accana {
         emit!(AccaSettled { acca: a.key(), won: all_won, payout: if all_won { a.payout } else { 0 } });
         Ok(())
     }
+
+    /// Cash out an open acca: the pool buys the ticket back for `value`, which the quoter prices
+    /// (payout × live chance that every remaining leg wins, less the cash-out margin) and co-signs,
+    /// valid until `quote_expiry`. Refused once any leg has lost, and when every leg has already
+    /// won (settle for the full payout instead). `remaining_accounts` = the ticket's markets, in
+    /// order. The ticket keeps its record: status CashedOut, `payout` = the amount paid (the
+    /// original payout is stake × multiplier_bps).
+    pub fn cash_out_acca<'info>(ctx: Context<'info, CashOutAcca<'info>>, value: u64, quote_expiry: i64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        require!(now <= quote_expiry, AccanaError::QuoteExpired);
+        let a = &mut ctx.accounts.acca;
+        require!(a.status == Status::Open as u8, AccanaError::AlreadySettled);
+        require!(math::cash_out_value_ok(value, a.payout), AccanaError::BadCashOut);
+        let n = a.leg_count as usize;
+        require!(ctx.remaining_accounts.len() == n, AccanaError::BadLegCount);
+        let mut legs = [(false, 0u8, 0u8); MAX_LEGS];
+        for (i, ai) in ctx.remaining_accounts.iter().enumerate() {
+            require_keys_eq!(*ai.key, a.legs[i].market, AccanaError::LegMismatch);
+            let m = read_pm_market(ai)?;
+            legs[i] = (m.resolved, m.winning_side, a.legs[i].side);
+        }
+        math::cash_out_allowed(&legs[..n]).map_err(|e| match e {
+            math::CashOutBlock::LegLost => error!(AccanaError::LegLost),
+            math::CashOutBlock::AllWon => error!(AccanaError::NotSettleable),
+        })?;
+
+        let pool = &mut ctx.accounts.pool;
+        require!(!pool.paused, AccanaError::Paused);
+        pool.liability = pool.liability.saturating_sub(a.payout);
+        pool.open_tickets = pool.open_tickets.saturating_sub(1);
+        pool.open_stakes = pool.open_stakes.saturating_sub(a.stake);
+        let bump = pool.authority_bump;
+        transfer_from_vault(
+            &ctx.accounts.token_program,
+            &ctx.accounts.vault,
+            &ctx.accounts.owner_token,
+            &ctx.accounts.authority,
+            bump,
+            value,
+        )?;
+        a.status = Status::CashedOut as u8;
+        a.payout = value;
+        a.settled_ts = now;
+        emit!(AccaCashedOut { acca: a.key(), owner: a.owner, value });
+        Ok(())
+    }
+
+    /// Cash out a single once its market has stopped trading (in play): the pool buys the
+    /// bettor's outcome shares for `value` (quoter-priced from the live chance, less the cash-out
+    /// margin, co-signed, valid until `quote_expiry`). The shares go to the authority PDA, which
+    /// claims them in the market's wind-down like any other pool holding; the price paid joins the
+    /// market's cost basis, so the epoch books the result when the market closes.
+    pub fn cash_out_single(ctx: Context<CashOutSingle>, shares: u64, value: u64, quote_expiry: i64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        require!(now <= quote_expiry, AccanaError::QuoteExpired);
+        require!(shares > 0 && math::cash_out_value_ok(value, shares), AccanaError::BadCashOut);
+        let market = ctx.accounts.market.key();
+        let m = read_pm_market(&ctx.accounts.market)?;
+        require_keys_eq!(m.authority, ctx.accounts.pool.authority, AccanaError::UntrustedMarket);
+        require!(!m.resolved, AccanaError::LegClosed);
+        if let Some(r) = ctx.accounts.record.as_ref() {
+            require!(!r.closed, AccanaError::LegClosed);
+            require_keys_eq!(r.market, market, AccanaError::LegMismatch);
+        }
+        let mint = ctx.accounts.owner_outcome.mint;
+        let (yes, _) = Pubkey::find_program_address(&[b"yes_mint", market.as_ref()], &PM_AMM_ID);
+        let (no, _) = Pubkey::find_program_address(&[b"no_mint", market.as_ref()], &PM_AMM_ID);
+        require!(mint == yes || mint == no, AccanaError::LegMismatch);
+        require!(!ctx.accounts.pool.paused, AccanaError::Paused);
+
+        // shares: bettor → house
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.key(),
+                Transfer {
+                    from: ctx.accounts.owner_outcome.to_account_info(),
+                    to: ctx.accounts.house_outcome.to_account_info(),
+                    authority: ctx.accounts.owner.to_account_info(),
+                },
+            ),
+            shares,
+        )?;
+        // cash: house → bettor
+        transfer_from_vault(
+            &ctx.accounts.token_program,
+            &ctx.accounts.vault,
+            &ctx.accounts.owner_token,
+            &ctx.accounts.authority,
+            ctx.accounts.pool.authority_bump,
+            value,
+        )?;
+        ctx.accounts.vault.reload()?;
+        let p = &mut ctx.accounts.pool;
+        let owed = p
+            .liability
+            .checked_add(p.pending_deposits)
+            .and_then(|v| v.checked_add(p.claimable))
+            .and_then(|v| v.checked_add(p.protocol_fees))
+            .ok_or(AccanaError::MathOverflow)?;
+        require!(ctx.accounts.vault.amount >= owed, AccanaError::ExposureExceeded);
+        // Tracked markets: the price paid joins the cost basis (claimed back in the wind-down).
+        // Untracked (older) markets are outside the at-cost valuation, like their seeds.
+        if let Some(r) = ctx.accounts.record.as_mut() {
+            r.net_out = r.net_out.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
+            p.deployed_cost = p.deployed_cost.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
+        }
+        emit!(SingleCashedOut { market, owner: ctx.accounts.owner.key(), mint, shares, value });
+        Ok(())
+    }
 }
 
 fn transfer_from_vault<'info>(
@@ -934,6 +1043,57 @@ pub struct SettleAcca<'info> {
     pub token_program: Program<'info, Token>,
 }
 
+#[derive(Accounts)]
+pub struct CashOutAcca<'info> {
+    pub owner: Signer<'info>,
+    /// Trusted off-chain quoter co-signs the exact (ticket, value, expiry) tx.
+    #[account(address = pool.quoter @ AccanaError::BadQuoter)]
+    pub quoter: Signer<'info>,
+    #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = vault, has_one = authority)]
+    pub pool: Account<'info, Pool>,
+    /// CHECK: authority PDA (checked by has_one + seeds).
+    #[account(seeds = [AUTHORITY_SEED], bump = pool.authority_bump)]
+    pub authority: UncheckedAccount<'info>,
+    #[account(mut)]
+    pub vault: Account<'info, TokenAccount>,
+    #[account(
+        mut,
+        seeds = [ACCA_SEED, owner.key().as_ref(), &acca.nonce.to_le_bytes()], bump = acca.bump,
+        constraint = acca.owner == owner.key() @ AccanaError::Unauthorized,
+    )]
+    pub acca: Account<'info, Acca>,
+    #[account(mut, token::mint = pool.mint, token::authority = owner)]
+    pub owner_token: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct CashOutSingle<'info> {
+    pub owner: Signer<'info>,
+    /// Trusted off-chain quoter co-signs the exact (market, shares, value, expiry) tx.
+    #[account(address = pool.quoter @ AccanaError::BadQuoter)]
+    pub quoter: Signer<'info>,
+    #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = vault, has_one = authority)]
+    pub pool: Account<'info, Pool>,
+    /// CHECK: authority PDA (checked by has_one + seeds).
+    #[account(seeds = [AUTHORITY_SEED], bump = pool.authority_bump)]
+    pub authority: UncheckedAccount<'info>,
+    #[account(mut)]
+    pub vault: Account<'info, TokenAccount>,
+    /// CHECK: parsed + validated by read_pm_market.
+    pub market: UncheckedAccount<'info>,
+    #[account(mut, seeds = [MARKET_RECORD_SEED, market.key().as_ref()], bump = record.bump)]
+    pub record: Option<Account<'info, MarketRecord>>,
+    /// The bettor's YES or NO shares of `market` (mint checked in the handler).
+    #[account(mut, token::authority = owner)]
+    pub owner_outcome: Account<'info, TokenAccount>,
+    #[account(mut, token::mint = owner_outcome.mint, token::authority = authority)]
+    pub house_outcome: Account<'info, TokenAccount>,
+    #[account(mut, token::mint = pool.mint, token::authority = owner)]
+    pub owner_token: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
@@ -1059,6 +1219,8 @@ pub enum Status {
     Open = 0,
     Won = 1,
     Lost = 2,
+    /// Bought back by the pool before it settled (`payout` then holds the amount paid).
+    CashedOut = 3,
 }
 
 #[event]
@@ -1099,6 +1261,22 @@ pub struct AccaSettled {
     pub acca: Pubkey,
     pub won: bool,
     pub payout: u64,
+}
+
+#[event]
+pub struct AccaCashedOut {
+    pub acca: Pubkey,
+    pub owner: Pubkey,
+    pub value: u64,
+}
+
+#[event]
+pub struct SingleCashedOut {
+    pub market: Pubkey,
+    pub owner: Pubkey,
+    pub mint: Pubkey,
+    pub shares: u64,
+    pub value: u64,
 }
 
 #[error_code]
@@ -1151,4 +1329,8 @@ pub enum AccanaError {
     InsufficientFunds,
     #[msg("Settle the previous epoch's request first")]
     SettleFirst,
+    #[msg("Cash-out value must be above 0 and below the payout")]
+    BadCashOut,
+    #[msg("A leg has lost: nothing to cash out")]
+    LegLost,
 }

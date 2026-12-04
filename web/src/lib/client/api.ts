@@ -16,7 +16,9 @@ type BuildBody =
   | { kind: "claim"; market: string }
   | { kind: "acca"; quote: AccaQuote; sig: string }
   | { kind: "lp_deposit" | "lp_withdraw"; amount: number }
-  | { kind: "lp_claim" };
+  | { kind: "lp_claim" }
+  | { kind: "cashout_single"; market: string; side: "yes" | "no"; expect?: number }
+  | { kind: "cashout_acca"; acca: string; expect?: number };
 
 /** Build on the server, sign with the burner, relay (the house pays the fee). */
 export async function signAndSend(burner: Keypair, body: BuildBody): Promise<string> {

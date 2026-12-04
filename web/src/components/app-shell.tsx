@@ -19,7 +19,7 @@ const TABS: { tab: View["tab"]; label: string; short?: string }[] = [
 ];
 
 function Wallet() {
-  const { me, burner, topUp, funding } = useApp();
+  const { me, burner, topUp, funding, showPct, setShowPct } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
@@ -49,6 +49,24 @@ function Wallet() {
           >
             {copied ? "Key copied" : "Copy wallet key (to use another device)"}
           </button>
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="text-xs font-medium text-muted">Settings</p>
+            <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-between gap-3">
+              <span>
+                Show chance of winning
+                <span className="block text-xs text-muted">e.g. 2.50 is 40%, shown under the odds</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showPct}
+                onClick={() => setShowPct(!showPct)}
+                className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${showPct ? "bg-flare" : "bg-faint ring-1 ring-line"}`}
+              >
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-transform ${showPct ? "translate-x-[18px] bg-night" : "translate-x-0.5 bg-chalk"}`} />
+              </button>
+            </label>
+          </div>
         </div>
       )}
     </div>

@@ -28,7 +28,11 @@
 - **Lossy search** from the first letter (typo-tolerant, ranked).
 - **2D pitch** with line-ups + shot map + stats; **no player movement** (founder doesn't want it).
 - Odds shown as decimal (sportsbook style) though singles are pm-AMM shares; offered: implied % / "¢" toggle and Cash out (not built, founder hasn't chosen).
-- Open questions to the founder: open a PR / merge to `main`? real-money mainnet presence for PREDICT traction (bounty weights traction most)? acca insurance? cash out?
+- **(4 Dec pm) Cash out: yes.** Singles sell shares back to the pm-AMM (`yesToUsdc`/`noToUsdc` swap, no program change); accas need a new program instruction where the pool buys the ticket back at a quoted fair value.
+- **(4 Dec pm) Decimal odds stay the main number;** implied % ("chance of winning") only as an optional secondary toggle.
+- **(4 Dec pm) No mainnet real-money presence:** the founder's own money isn't traction; show real testers instead.
+- **(4 Dec pm) Deployer `NTvf…` topped up** (10.53 SOL).
+- Still open: acca insurance (or did "full cover" cover it?).
 
 ## Gotchas learned this session
 - **Disk on this Mac is nearly full (~2–3 GB free).** Kill `solana-test-validator` after e2e (`ops/local-validator.sh` caps the ledger); `rm -rf target/debug` after `anchor build`.

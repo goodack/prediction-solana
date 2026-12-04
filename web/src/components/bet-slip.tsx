@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AccaQuote } from "@/lib/pricing/acca";
 import { quoteAcca, signAndSend, txUrl } from "@/lib/client/api";
-import { decimalOdds, estimateReturn, fmtOdds, sidePrice, usd } from "@/lib/client/odds";
+import { decimalOdds, estimateReturn, fmtOdds, fmtPct, sidePrice, usd } from "@/lib/client/odds";
 import { findMarket, useApp, type Selection } from "./store";
 import type { StateView } from "@/lib/state-types";
 import { systemCombos, systemsFor, type SystemBet } from "@/lib/pricing/systems";
@@ -363,7 +363,7 @@ function Returns({ value }: { value: number }) {
 }
 
 function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: string; onStake: (v: string) => void; onRemove: () => void }) {
-  const { state } = useApp();
+  const { state, showPct } = useApp();
   const m = findMarket(state, s.market)?.market;
   const odds = m ? decimalOdds(sidePrice(m, s.side)) : null;
   const ret = m ? estimateReturn(m, s.side, Number(stake) || 0) : 0;
@@ -380,6 +380,7 @@ function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: stri
         </div>
         <div className="flex items-center gap-2">
           <span className={`num font-semibold ${m?.status === "suspended" ? "text-card" : ""}`}>{m?.status === "suspended" ? "Suspended" : unavailable ? "Closed" : fmtOdds(odds)}</span>
+          {showPct && !unavailable && <span className="num text-xs text-muted">{fmtPct(odds)}</span>}
           <button onClick={onRemove} aria-label={`Remove ${s.label}`} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-faint hover:text-chalk">
             ×
           </button>

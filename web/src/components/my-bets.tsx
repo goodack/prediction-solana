@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import type { AccaView, PositionView } from "@/lib/state-types";
+import { useEffect, useState } from "react";
+import type { AccaView, CashOutView, PositionView } from "@/lib/state-types";
 import { signAndSend } from "@/lib/client/api";
 import { usd } from "@/lib/client/odds";
 import { Crest } from "./primitives";
@@ -26,6 +26,42 @@ function usePick() {
   };
 }
 
+/**
+ * "Cash out 7.40" → tap again to confirm (4 s) → relayed (in play: through the 5 s delay).
+ * Shows why when a bet can't be cashed out right now.
+ */
+function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: string; onCashOut: (value: number) => Promise<void> }) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4_000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  if (!co) return null;
+  if (!co.available) return <span className="text-xs text-muted">{co.reason === "Suspended" ? "Cash out suspended" : co.reason}</span>;
+  const go = async () => {
+    if (!armed) return setArmed(true);
+    setBusy(true);
+    try {
+      await onCashOut(co.value);
+    } finally {
+      setBusy(false);
+      setArmed(false);
+    }
+  };
+  return (
+    <button
+      onClick={go}
+      disabled={busy}
+      aria-label={armed ? `Confirm cash out of ${label} for ${usd(co.value)} mUSDC` : `Cash out ${label} for ${usd(co.value)} mUSDC`}
+      className={`num h-11 shrink-0 rounded-s px-3 text-sm font-semibold transition-colors disabled:opacity-60 lg:h-9 ${armed || busy ? "bg-flare text-night" : "text-flare ring-1 ring-flare hover:bg-flare/10"}`}
+    >
+      {busy ? (co.inPlay ? "Checking…" : "Cashing out") : armed ? `Confirm ${usd(co.value)}` : `Cash out ${usd(co.value)}`}
+    </button>
+  );
+}
+
 function PositionRow({ p }: { p: PositionView }) {
   const { burner, pushReceipt, refreshMe } = useApp();
   const pickOf = usePick();
@@ -44,6 +80,16 @@ function PositionRow({ p }: { p: PositionView }) {
       setBusy(false);
     }
   };
+  const cashOut = async (expect: number) => {
+    if (!burner) return;
+    try {
+      const sig = await signAndSend(burner, { kind: "cashout_single", market: p.market, side: p.side, expect });
+      pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${pick}, ${name}`, sig, ok: true });
+      refreshMe();
+    } catch (e) {
+      pushReceipt({ title: "Couldn't cash out", detail: (e as Error).message, ok: false });
+    }
+  };
   const tone = p.won === true ? "text-proof" : p.won === false ? "text-muted" : p.status === "suspended" ? "text-card" : "text-chalk";
   return (
     <li className={`flex items-center gap-3 rounded-m bg-stand px-3 py-3 ${p.won ? "settle" : ""}`}>
@@ -56,31 +102,50 @@ function PositionRow({ p }: { p: PositionView }) {
         <div className={`num text-sm font-semibold ${tone}`}>
           {p.won === true ? `Won ${usd(p.shares)}` : p.won === false ? "Lost" : p.status === "suspended" ? "Suspended" : `Pays ${usd(p.shares)}`}
         </div>
-        {p.won === null && p.price != null && <div className="num text-xs text-muted">Worth {usd(p.shares * p.price)} now</div>}
+        {p.won === null && p.cashOut && !p.cashOut.available && p.cashOut.reason !== "Suspended" && <div className="text-xs text-muted">{p.cashOut.reason}</div>}
       </div>
       {p.won === true && (
         <button onClick={collect} disabled={busy} className="h-9 rounded-s bg-proof px-3 text-sm font-semibold text-night disabled:opacity-60">
           {busy ? "Collecting" : "Collect"}
         </button>
       )}
+      {p.won === null && p.cashOut?.available && <CashOutButton co={p.cashOut} label={pick} onCashOut={cashOut} />}
     </li>
   );
 }
 
 function AccaCard({ a }: { a: AccaView }) {
   const pickOf = usePick();
+  const { burner, pushReceipt, refreshMe } = useApp();
   const tone = a.status === "won" ? "text-proof" : a.status === "lost" ? "text-muted" : "text-chalk";
+  const cashOut = async (expect: number) => {
+    if (!burner) return;
+    try {
+      const sig = await signAndSend(burner, { kind: "cashout_acca", acca: a.address, expect });
+      pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${a.legs.length}-leg acca`, sig, ok: true });
+      refreshMe();
+    } catch (e) {
+      pushReceipt({ title: "Couldn't cash out", detail: (e as Error).message, ok: false });
+    }
+  };
   return (
     <li className="rounded-m bg-stand p-3">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display text-lead">{a.legs.length}-leg acca</span>
         <span className={`num text-sm font-semibold ${tone}`}>
-          {a.status === "won" ? `Won ${usd(a.payout)}` : a.status === "lost" ? "Lost" : `Returns ${usd(a.payout)}`}
+          {a.status === "won"
+            ? `Won ${usd(a.payout)}`
+            : a.status === "lost"
+              ? "Lost"
+              : a.status === "cashed_out"
+                ? `Cashed out ${usd(a.cashedOut ?? 0)}`
+                : `Returns ${usd(a.payout)}`}
         </span>
       </div>
       <div className="num mt-0.5 text-xs text-muted">
         {usd(a.stake)} mUSDC at {a.odds.toFixed(2)}, odds locked
         {a.status === "won" && ", paid to your wallet"}
+        {a.status === "cashed_out" && `, would have returned ${usd(a.payout)}`}
       </div>
       <ol className="mt-2 space-y-1">
         {a.legs.map((l) => {
@@ -97,6 +162,11 @@ function AccaCard({ a }: { a: AccaView }) {
           );
         })}
       </ol>
+      {a.status === "open" && a.cashOut && (
+        <div className="mt-2 flex items-center justify-end gap-3 border-t border-line pt-2">
+          {a.cashOut.available ? <CashOutButton co={a.cashOut} label={`${a.legs.length}-leg acca`} onCashOut={cashOut} /> : <span className="text-xs text-muted">Cash out: {a.cashOut.reason.toLowerCase()}</span>}
+        </div>
+      )}
     </li>
   );
 }

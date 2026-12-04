@@ -187,6 +187,39 @@ pub fn fixture_key(name: &[u8]) -> &[u8] {
     &name[..end]
 }
 
+/// Leg state seen by `cash_out_acca`: (resolved, winning_side, our side).
+#[derive(Debug, PartialEq, Eq)]
+pub enum CashOutBlock {
+    /// A leg resolved against the ticket: it has lost, nothing to cash out.
+    LegLost,
+    /// Every leg has won: settle for the full payout instead.
+    AllWon,
+}
+
+/// A ticket can be cashed out while no leg has lost and at least one is still unresolved.
+pub fn cash_out_allowed(legs: &[(bool, u8, u8)]) -> Result<(), CashOutBlock> {
+    let mut open = false;
+    for &(resolved, winning, side) in legs {
+        if resolved {
+            if winning != side {
+                return Err(CashOutBlock::LegLost);
+            }
+        } else {
+            open = true;
+        }
+    }
+    if open {
+        Ok(())
+    } else {
+        Err(CashOutBlock::AllWon)
+    }
+}
+
+/// Cash-out value must be positive and strictly below the locked payout.
+pub fn cash_out_value_ok(value: u64, payout: u64) -> bool {
+    value > 0 && value < payout
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,5 +386,22 @@ mod tests {
         assert_eq!(fixture_key(&name), b"740921");
         assert_eq!(fixture_key(b"abc"), b"abc");
         assert_eq!(fixture_key(&[0u8; 8]), b"");
+    }
+
+    #[test]
+    fn cash_out_only_while_alive_and_unfinished() {
+        // all open, or some won + some open: allowed
+        assert_eq!(cash_out_allowed(&[(false, 0, 1), (false, 0, 2)]), Ok(()));
+        assert_eq!(cash_out_allowed(&[(true, 1, 1), (false, 0, 2)]), Ok(()));
+        // any leg lost: refused, even if others are still open
+        assert_eq!(cash_out_allowed(&[(true, 2, 1), (false, 0, 1)]), Err(CashOutBlock::LegLost));
+        assert_eq!(cash_out_allowed(&[(false, 0, 1), (true, 1, 2)]), Err(CashOutBlock::LegLost));
+        // every leg won: settle instead
+        assert_eq!(cash_out_allowed(&[(true, 1, 1), (true, 2, 2)]), Err(CashOutBlock::AllWon));
+        // value bounds
+        assert!(cash_out_value_ok(1, 2));
+        assert!(!cash_out_value_ok(0, 2));
+        assert!(!cash_out_value_ok(2, 2));
+        assert!(!cash_out_value_ok(3, 2));
     }
 }

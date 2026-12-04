@@ -18,6 +18,8 @@ import { checkFixtureExposure, priceAcca, signQuote, verifyQuote, QuoteError, ty
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
+import { accaCashOutView, accaLeg, singleCashOutView } from "./cashout";
+import { CASHOUT_SLIPPAGE, CASHOUT_TTL_SECS } from "../pricing/cashout";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
 export const MAX_ACCA_STAKE = Number(process.env.MAX_ACCA_STAKE ?? 25);
@@ -33,13 +35,15 @@ export class RelayError extends Error {
 }
 
 export interface BuildMeta {
-  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim";
+  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca";
   user: string;
   market?: string;
   inPlay?: boolean;
   fixtureId?: string;
   score?: string; // "h-a" at build time (in-play)
   quote?: AccaQuote;
+  /** Cash out: amount the bettor gets (mUSDC), how, and the live scores it was priced at. */
+  cashOut?: { value: number; via: "amm" | "house"; scores: Record<string, string> };
   exp: number; // build expiry (unix secs)
 }
 
@@ -163,6 +167,104 @@ export async function buildAcca(user: PublicKey, quote: AccaQuote, sig: string) 
   return finish([ix], { kind: "acca", user: user.toBase58(), quote, exp: quote.expiry });
 }
 
+/** Refuse if the value has dropped more than the slippage allowance below what the bettor saw. */
+function checkExpected(value: number, expect?: number) {
+  if (expect != null && expect > 0 && value < expect * (1 - CASHOUT_SLIPPAGE)) {
+    throw new RelayError(`Cash-out value has changed to ${value.toFixed(2)}: check and try again`, 409);
+  }
+}
+
+const scoreKey = (f: { score: { home: number; away: number } }) => `${f.score.home}-${f.score.away}`;
+
+/** Cash out a single: sell to the AMM while the market trades, else the house buys it back. */
+export async function buildCashOutSingle(user: PublicKey, marketAddr: string, side: "yes" | "no", expect?: number) {
+  const { conn, sponsor, quoter } = server();
+  const markets = await ourMarkets(1_000);
+  const m = markets.find((x) => x.address === marketAddr);
+  if (!m) throw new RelayError("Unknown market");
+  const market = new PublicKey(marketAddr);
+  const mint = side === "yes" ? P.yesMint(market) : P.noMint(market);
+  const bal = await conn.getTokenAccountBalance(P.ata(mint, user)).catch(() => null);
+  const sharesBase = BigInt(bal?.value.amount ?? "0");
+  if (sharesBase <= 0n) throw new RelayError("Nothing to cash out");
+  const f = await fixtureOf(m.parsed!.eventId);
+  const co = singleCashOutView(m, side, Number(sharesBase) / U, f, markets, now());
+  if (!co.available) throw new RelayError(`Cash out unavailable: ${co.reason}`, 409);
+  checkExpected(co.value, expect);
+  const scores: Record<string, string> = co.inPlay && f ? { [f.id]: scoreKey(f) } : {};
+  let ixs;
+  if (co.via === "amm") {
+    // Sell every share; accept down to the slippage allowance below the estimate.
+    const minOut = BigInt(Math.floor(co.value * (1 - CASHOUT_SLIPPAGE) * U));
+    ixs = [
+      ...M.ixOutcomeAtas(sponsor.publicKey, user, market),
+      await M.ixSwap(conn, { signer: user, market, direction: side === "yes" ? "yesToUsdc" : "noToUsdc", amountIn: sharesBase, minOut, creator: P.authorityPda() }),
+    ];
+  } else {
+    ixs = [
+      createAssociatedTokenAccountIdempotentInstruction(sponsor.publicKey, P.ata(mint, P.authorityPda()), P.authorityPda(), mint),
+      await A.ixCashOutSingle(conn, {
+        owner: user,
+        quoter: quoter.publicKey,
+        market,
+        side,
+        shares: sharesBase,
+        value: BigInt(Math.round(co.value * U)),
+        quoteExpiry: now() + CASHOUT_TTL_SECS,
+        record: await A.recordIfExists(conn, market),
+      }),
+    ];
+  }
+  return finish(ixs, {
+    kind: "cashout_single",
+    user: user.toBase58(),
+    market: marketAddr,
+    inPlay: co.inPlay,
+    fixtureId: m.parsed!.eventId,
+    cashOut: { value: co.value, via: co.via, scores },
+    exp: now() + CASHOUT_TTL_SECS,
+  });
+}
+
+/** Cash out an acca: the house buys the ticket back at the quoter's value. */
+export async function buildCashOutAcca(user: PublicKey, accaAddr: string, expect?: number) {
+  const { conn, quoter } = server();
+  const acca = (await A.fetchAccasByOwner(conn, user)).find((x: { publicKey: PublicKey }) => x.publicKey.toBase58() === accaAddr);
+  if (!acca) throw new RelayError("Acca not found for this wallet");
+  if (acca.account.status !== 0) throw new RelayError("This acca has already settled");
+  const markets = await ourMarkets(1_000);
+  const state = await getState();
+  const t = now();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const legs = (acca.account.legs as any[]).slice(0, acca.account.legCount);
+  const scores: Record<string, string> = {};
+  const legStates = legs.map((l) => {
+    const m = markets.find((x) => x.address === l.market.toBase58());
+    const f = state.fixtures.find((x) => x.id === m?.parsed?.eventId);
+    const ls = accaLeg(m, l.side, f, markets, t);
+    if (ls.state === "open" && ls.inPlay && f) scores[f.id] = scoreKey(f);
+    return ls;
+  });
+  const co = accaCashOutView(acca.account.payout.toNumber(), legStates);
+  if (!co.available) throw new RelayError(`Cash out unavailable: ${co.reason}`, 409);
+  checkExpected(co.value, expect);
+  const ix = await A.ixCashOutAcca(conn, {
+    owner: user,
+    quoter: quoter.publicKey,
+    acca: new PublicKey(accaAddr),
+    legs: legs.map((l) => l.market as PublicKey),
+    value: BigInt(Math.round(co.value * U)),
+    quoteExpiry: t + CASHOUT_TTL_SECS,
+  });
+  return finish([ix], {
+    kind: "cashout_acca",
+    user: user.toBase58(),
+    inPlay: co.inPlay,
+    cashOut: { value: co.value, via: "house", scores },
+    exp: t + CASHOUT_TTL_SECS,
+  });
+}
+
 export async function buildLp(user: PublicKey, kind: "lp_deposit" | "lp_withdraw" | "lp_claim", amount?: number) {
   const { conn, sponsor } = server();
   const ixs = [];
@@ -207,8 +309,22 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
     if (f && meta.score && `${f.score.home}-${f.score.away}` !== meta.score) throw new RelayError("Bet not accepted: goal scored during the bet delay", 409);
   }
 
+  // Cash out in play: the same delay, then the market must still be trading (AMM sale) and no
+  // goal may have gone in since it was priced.
+  if ((meta.kind === "cashout_single" || meta.kind === "cashout_acca") && meta.inPlay) {
+    await new Promise((r) => setTimeout(r, BET_DELAY_MS));
+    if (meta.cashOut?.via === "amm" && meta.market) {
+      const m = await M.fetchMarket(conn, new PublicKey(meta.market));
+      if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Cash out not accepted: the market was suspended", 409);
+    }
+    for (const [id, sc] of Object.entries(meta.cashOut?.scores ?? {})) {
+      const f = await fixtureOf(id);
+      if (!f || scoreKey(f) !== sc) throw new RelayError("Cash out not accepted: a goal went in during the delay", 409);
+    }
+  }
+
   tx.partialSign(sponsor);
-  if (meta.kind === "acca") tx.partialSign(quoter);
+  if (meta.kind === "acca" || (meta.kind === "cashout_single" && meta.cashOut?.via === "house") || meta.kind === "cashout_acca") tx.partialSign(quoter);
   try {
     const sig = await sendSigned(conn, tx);
     return { sig };
@@ -224,6 +340,9 @@ function friendly(msg: string): string {
   if (/ExposureExceeded/.test(msg)) return "Above the house limit: lower the stake";
   if (/QuoteExpired/.test(msg)) return "Odds expired: refresh and try again";
   if (/LegClosed/.test(msg)) return "A leg has closed";
+  if (/LegLost/.test(msg)) return "A leg has lost: nothing to cash out";
+  if (/BadCashOut/.test(msg)) return "Cash-out value out of range: refresh and try again";
+  if (/[Ss]lippage|MinOut|0x1772/.test(msg)) return "Price moved: check the new cash-out value";
   if (/MarketExpired|expired/i.test(msg)) return "Market closed";
   return msg.slice(0, 160);
 }

@@ -240,3 +240,48 @@ export async function fetchAllAccas(conn: Connection) {
   const { accana } = programs(conn);
   return accana.account.acca.all();
 }
+
+export async function ixCashOutAcca(
+  conn: Connection,
+  a: { owner: PublicKey; quoter: PublicKey; acca: PublicKey; legs: PublicKey[]; value: bigint | number; quoteExpiry: number },
+) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .cashOutAcca(bn(a.value), bn(a.quoteExpiry))
+    .accountsPartial({
+      owner: a.owner,
+      quoter: a.quoter,
+      pool: P.poolPda(),
+      authority: P.authorityPda(),
+      vault: P.vaultAta(),
+      acca: a.acca,
+      ownerToken: P.ata(MUSDC, a.owner),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .remainingAccounts(a.legs.map((m) => ({ pubkey: m, isSigner: false, isWritable: false })))
+    .instruction();
+}
+
+export async function ixCashOutSingle(
+  conn: Connection,
+  a: { owner: PublicKey; quoter: PublicKey; market: PublicKey; side: "yes" | "no"; shares: bigint | number; value: bigint | number; quoteExpiry: number; record: PublicKey | null },
+) {
+  const { accana } = programs(conn);
+  const mint = a.side === "yes" ? P.yesMint(a.market) : P.noMint(a.market);
+  return accana.methods
+    .cashOutSingle(bn(a.shares), bn(a.value), bn(a.quoteExpiry))
+    .accountsPartial({
+      owner: a.owner,
+      quoter: a.quoter,
+      pool: P.poolPda(),
+      authority: P.authorityPda(),
+      vault: P.vaultAta(),
+      market: a.market,
+      record: a.record,
+      ownerOutcome: P.ata(mint, a.owner),
+      houseOutcome: P.ata(mint, P.authorityPda()),
+      ownerToken: P.ata(MUSDC, a.owner),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}

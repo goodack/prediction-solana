@@ -9,6 +9,7 @@ import { allFixtures } from "../live/fixtures";
 import { parseWindowLabel } from "../live/plan";
 import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PoolView, PositionView, StateView } from "../state-types";
 import { server } from "./env";
+import { accaCashOutView, accaLeg, singleCashOutView } from "./cashout";
 
 const U = 1e6;
 let marketCache: { at: number; markets: MarketState[] } | null = null;
@@ -134,13 +135,15 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
     byNo.set(P.noMint(pk).toBase58(), m);
     byAddr.set(m.address, m);
   }
-  const [sol, tokens, accas, lp, pool] = await Promise.all([
+  const [sol, tokens, accas, lp, pool, st] = await Promise.all([
     conn.getBalance(wallet),
     conn.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
     A.fetchAccasByOwner(conn, wallet),
     A.fetchLpPosition(conn, wallet),
     A.fetchPool(conn),
+    getState().catch(() => null),
   ]);
+  const fixtureOf = (id?: string) => (id ? st?.fixtures.find((f) => f.id === id) : undefined);
   let usdc = 0;
   const positions: PositionView[] = [];
   for (const t of tokens.value) {
@@ -155,6 +158,7 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
     if (!m || amt < 0.000001) continue;
     const side = yes ? "yes" : "no";
     const status = marketStatus(m, now);
+    const fx = fixtureOf(m.parsed?.eventId);
     positions.push({
       market: m.address,
       fixtureId: m.parsed?.eventId ?? "",
@@ -165,26 +169,43 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
       price: m.price == null ? null : side === "yes" ? m.price : 1 - m.price,
       status,
       won: m.resolved ? (m.winningSide === 1) === (side === "yes") : null,
+      cashOut: m.resolved ? undefined : singleCashOutView(m, side, amt, fx, markets, now),
     });
   }
   const accaViews: AccaView[] = accas
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .map(({ publicKey, account: a }: any) => ({
-      address: publicKey.toBase58(),
-      nonce: a.nonce.toString(),
-      stake: a.stake.toNumber() / U,
-      odds: a.multiplierBps.toNumber() / 1e4,
-      payout: a.payout.toNumber() / U,
-      status: (a.status === 0 ? "open" : a.status === 1 ? "won" : "lost") as AccaView["status"],
-      placedTs: a.placedTs.toNumber(),
-      settledTs: a.settledTs.toNumber(),
+    .map(({ publicKey, account: a }: any): AccaView => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      legs: a.legs.slice(0, a.legCount).map((l: any) => {
-        const m = byAddr.get(l.market.toBase58());
-        const result: "won" | "lost" | "pending" = m?.resolved ? (m.winningSide === l.side ? "won" : "lost") : "pending";
-        return { market: l.market.toBase58(), side: l.side, fixtureId: m?.parsed?.eventId, kind: m?.parsed?.kind, label: m?.parsed?.label, status: m ? marketStatus(m, now) : undefined, result };
-      }),
-    }))
+      const legs = a.legs.slice(0, a.legCount) as any[];
+      const status = (["open", "won", "lost", "cashed_out"][a.status] ?? "open") as AccaView["status"];
+      const locked = Math.floor((a.stake.toNumber() * a.multiplierBps.toNumber()) / 1e4);
+      return {
+        address: publicKey.toBase58(),
+        nonce: a.nonce.toString(),
+        stake: a.stake.toNumber() / U,
+        odds: a.multiplierBps.toNumber() / 1e4,
+        payout: (status === "cashed_out" ? locked : a.payout.toNumber()) / U,
+        cashedOut: status === "cashed_out" ? a.payout.toNumber() / U : undefined,
+        status,
+        placedTs: a.placedTs.toNumber(),
+        settledTs: a.settledTs.toNumber(),
+        cashOut:
+          status === "open"
+            ? accaCashOutView(
+                a.payout.toNumber(),
+                legs.map((l) => {
+                  const m = byAddr.get(l.market.toBase58());
+                  return accaLeg(m, l.side, fixtureOf(m?.parsed?.eventId), markets, now);
+                }),
+              )
+            : undefined,
+        legs: legs.map((l) => {
+          const m = byAddr.get(l.market.toBase58());
+          const result: "won" | "lost" | "pending" = m?.resolved ? (m.winningSide === l.side ? "won" : "lost") : "pending";
+          return { market: l.market.toBase58(), side: l.side, fixtureId: m?.parsed?.eventId, kind: m?.parsed?.kind, label: m?.parsed?.label, status: m ? marketStatus(m, now) : undefined, result };
+        }),
+      };
+    })
     .sort((x: AccaView, y: AccaView) => y.placedTs - x.placedTs);
   let lpView: MeView["lp"] = null;
   if (lp) {
