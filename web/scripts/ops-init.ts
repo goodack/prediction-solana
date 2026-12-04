@@ -64,8 +64,8 @@ async function main() {
     log(`lp_settle ${link(await send(conn, [await A.ixLpSettle(conn, deployer.publicKey, e)], [deployer]), url)}`);
     pool = await A.fetchPool(conn);
   }
-  if (pool.epochIntervalSecs.toNumber() !== 72_000) {
-    log(`set_config epoch interval 20h ${link(await send(conn, [await A.ixSetConfig(conn, deployer.publicKey, { ...cfg(72_000), paused: false })], [deployer]), url)}`);
+  if (pool.epochIntervalSecs.toNumber() !== 21_600) {
+    log(`set_config epoch interval 6h (crank window 06:00–08:00 CET) ${link(await send(conn, [await A.ixSetConfig(conn, deployer.publicKey, { ...cfg(21_600), paused: false })], [deployer]), url)}`);
     pool = await A.fetchPool(conn);
   }
   log(`pool: equity ${pool.lastEquity.toNumber() / 1e6} reserve ${pool.reserve.toNumber() / 1e6} shares ${pool.totalShares.toString()} epoch ${pool.epoch.toString()} open_markets ${pool.openMarkets} paused ${pool.paused}`);

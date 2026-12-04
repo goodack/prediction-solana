@@ -129,7 +129,8 @@ async function crankPool(ctx: TickCtx, now: number) {
   if (!pool) return;
   const due = now >= pool.lastEpochTs.toNumber() + pool.epochIntervalSecs.toNumber();
   const hourUtc = new Date(now * 1000).getUTCHours();
-  if (due && hourUtc >= 5 && pool.openMarkets === 0 && pool.liability.isZero() && pool.openTickets.isZero()) {
+  // daily window 06:00–08:00 CET (05–07 UTC); the on-chain minimum interval (6 h) keeps it to one a day
+  if (due && hourUtc >= 5 && hourUtc < 7 && pool.openMarkets === 0 && pool.liability.isZero() && pool.openTickets.isZero()) {
     const e = BigInt(pool.epoch.toString());
     const sig = await send(ctx.conn, [await A.ixProcessEpoch(ctx.conn, ctx.sponsor.publicKey, e)], [ctx.sponsor]);
     ctx.log?.(`EPOCH #${e} processed ${sig}`);
