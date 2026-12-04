@@ -1,0 +1,750 @@
+{
+  "created": "2026-12-04T10:09:26.066Z",
+  "base": "https://accana.vercel.app",
+  "wallets": {
+    "singles": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+    "draws-unders": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+    "acca": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
+    "full-cover": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+    "multisport": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+    "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh"
+  },
+  "bets": [
+    {
+      "id": "singles-0",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:46.413Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "DLUGe9U4eusqbct34MkEZcgrZyGaf2o8geRDi1BrFCsW",
+          "fixtureId": "401879213",
+          "kind": "1X2:A",
+          "label": "Liverpool",
+          "side": "yes",
+          "pick": "Liverpool"
+        }
+      ],
+      "sig": "2QfGDfmbT7s9QYWgSdjuFkuErnA65fRHEBBKHH7K8o2tZ3qU28rkLvf5yEkdceKEF4N8ZMpCbWDBwp3JB3RoVUsc",
+      "shares": 19.869582,
+      "odds": 1.987
+    },
+    {
+      "id": "singles-1",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:49.249Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "8AcN8KRzQU41zXWs7N2L9zxWxL5BE1Vb6tZH4XFkEdHW",
+          "fixtureId": "401879216",
+          "kind": "1X2:H",
+          "label": "Bournemouth",
+          "side": "yes",
+          "pick": "Bournemouth"
+        }
+      ],
+      "sig": "4zGt3Vf937TTqAAfcbaSqS2XAsCq64yVidpHc63V3WZ74Rtpb3juhCfeEyPLJUVJBXCA6tTBDbvY3kWf5xrjpny",
+      "shares": 13.697001,
+      "odds": 1.37
+    },
+    {
+      "id": "singles-2",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:51.172Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        }
+      ],
+      "sig": "2FcHf6LgnP2nZE7ZbrTHKZSDnVV38BifRzbGBk3N3g6SNgBRZFp64hz4Sjjxc2rW9FSipUh4WhCCKzjpBCc6YKSH",
+      "shares": 16.165075,
+      "odds": 1.617
+    },
+    {
+      "id": "singles-3",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:53.185Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "BzWiLn5xyPzVAdehiHC8VpQG4D5M4ruVeoHYZAEm8YC6",
+          "fixtureId": "401879213",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "sig": "6MiTSjRTTsetSh6kjoeuiFKRYsWGeyUb33t49m14kdQypNXiZC4mQCxJHdVMA3ALmvcTzNz3q73CerYj7rmP2xe",
+      "shares": 7.504555,
+      "odds": 1.501
+    },
+    {
+      "id": "draws-unders-4",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:55.433Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "GwnAMqg59YVXzLBDT6yHan6BVk2kVmN5ErQvBtL9Nzup",
+          "fixtureId": "401879216",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Bournemouth v Hull)"
+        }
+      ],
+      "sig": "5ZBrVjexrwNBL5KJuxdg4zw5cZ5BpRqEojj7PRkvDRnB7K6izbYW39AzpkcnCR8vDSZpvLLFfh6R5zBZJcNASDLp",
+      "shares": 22.809215,
+      "odds": 4.562
+    },
+    {
+      "id": "draws-unders-5",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:57.293Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "8L4pQsJDbKHJ3VA2uqHeUk96nEiXVNAEuiQdm3mpMoX1",
+          "fixtureId": "401879215",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Aston Villa v C Palace)"
+        }
+      ],
+      "sig": "2DiwA2LNN63NQrzPJTX23vQhS8a3uxmR7Zer9U2MCU9DwqEaxnYnSNCag5kPXMhGW6vmCKnavdFEF1UQqnN7yHnS",
+      "shares": 19.522384,
+      "odds": 3.904
+    },
+    {
+      "id": "draws-unders-6",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T10:09:59.202Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "Ezh8aRx4iWqdMjX23NrqPeeZXJey58KksJV85wC2Gnqn",
+          "fixtureId": "401879211",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Leeds v Ipswich)"
+        }
+      ],
+      "sig": "Z3VEeMMeXt6FNhzmiCiBLNf25ckMX2k1oVdS1U1JiqCAzwN4UwRX9EbvZ8rnLvsvE93pK3myX8ED8cwnB5CgBwW",
+      "shares": 22.003462,
+      "odds": 4.401
+    },
+    {
+      "id": "draws-unders-7",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T10:10:02.105Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "5Bwc3qT5u3V4wkiJo1mesn1TkX2UQzu4MkK8As9NxWme",
+          "fixtureId": "401879210",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "no",
+          "pick": "Under 2.5"
+        }
+      ],
+      "sig": "3SKXUoiYxVFJvRBTaNYQgZLkcpRBmc9DuPKeGoBujS21JwexUwfpr8FbadWY9PS18Qr841JRk1ChmSryXb3QXjFN",
+      "shares": 13.274981,
+      "odds": 2.655
+    },
+    {
+      "id": "draws-unders-8",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T10:10:04.045Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "87ApyPMNpCrJvD9rRJgHHsSVndGqPGZtFN1wYv8Q1GSd",
+          "fixtureId": "401878747",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "no",
+          "pick": "Under 2.5"
+        }
+      ],
+      "sig": "4D9YyY8TzVyWg1yGkERA8qqqVDYqdCBXTJQ3h5PB9SrspvR7dXX35N9xoh519YfNXFU5cebcx9q2ZefuQZNfRZyK",
+      "shares": 9.850767,
+      "odds": 1.97
+    },
+    {
+      "id": "acca-9",
+      "wallet": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
+      "persona": "acca",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:05.941Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "DLUGe9U4eusqbct34MkEZcgrZyGaf2o8geRDi1BrFCsW",
+          "fixtureId": "401879213",
+          "kind": "1X2:A",
+          "label": "Liverpool",
+          "side": "yes",
+          "pick": "Liverpool"
+        },
+        {
+          "market": "8AcN8KRzQU41zXWs7N2L9zxWxL5BE1Vb6tZH4XFkEdHW",
+          "fixtureId": "401879216",
+          "kind": "1X2:H",
+          "label": "Bournemouth",
+          "side": "yes",
+          "pick": "Bournemouth"
+        },
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        }
+      ],
+      "sig": "5rAQbtzufTSPmCHXbD7rNyhCQFBZmpkEFYj85ejWegRphpDGRv18mV9NEjeD8CcxrbHnhKaoTSCe5xJwRcLJUcd7",
+      "odds": 5.25,
+      "payout": 26.25,
+      "acca": "Ca7EnhuWBEiWazVrvDPJHSDvn9HHqQVyTuCAQUDnP9WM"
+    },
+    {
+      "id": "acca-10",
+      "wallet": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
+      "persona": "acca",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:07.705Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        },
+        {
+          "market": "87ApyPMNpCrJvD9rRJgHHsSVndGqPGZtFN1wYv8Q1GSd",
+          "fixtureId": "401878747",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "sig": "2VXsCapQPo7hmF5QwWMdzJrkCnkVfAzDpSXqSUrvCHeEffHTfFhYiggdVxymsuj87Xhs9PSAEdufBTSwViEbTytF",
+      "odds": 2.81,
+      "payout": 14.05,
+      "acca": "AiGzCs37Eymcko33HH3Mg3auowSsLAo17E82x37SbPaW"
+    },
+    {
+      "id": "full-cover-11",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:09.516Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "5bntJU6UH3xmFYmuyPwGaATFZmtNU8sAcjWV5ZyGdDhjhur5aKxMhzQpfcFnj4XFjEFk5s8NsbXbsHiW2WnAgYYP",
+      "odds": 2.16,
+      "payout": 2.16,
+      "acca": "4KX74KR6dYRD59yKnxejyr8Jh81UMs5HTcDaxEbdasdg"
+    },
+    {
+      "id": "full-cover-12",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:11.500Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "5vfobSixnhRZtuUbZMec9F5d2PQDsKkkSMdpJBcx22vPbfSGEtKnEcebaMzbLykJDZ24jqUiXrcrV1NQN1X3AznF",
+      "odds": 2.31,
+      "payout": 2.31,
+      "acca": "3xN5oyzdvwTZ7FNB2pJPpTmPwghfgLm6EHB3zDmq4FcE"
+    },
+    {
+      "id": "full-cover-13",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:13.367Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "oVJUqwdgbnt9YdGxNPrMqWNMeebNwNEU6YLmC56U3LFPAe249HuDcDmg3CkqX5TCQ3FUUpZiJyXtY5RrwvHdQ1B",
+      "odds": 3.69,
+      "payout": 3.69,
+      "acca": "ASotHhYzygqgFLJHEUhaU7F49n77n3fbc6oBBB2VAX9U"
+    },
+    {
+      "id": "full-cover-14",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:15.326Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "4SfMcFcmoLg3TLkVvsv3nWaRYr3qoVQHu8doK36yn8znJadnnLZNKicMkYR49dgzb65xvEGRBFZdZiFHsiP9M8eF",
+      "odds": 2.13,
+      "payout": 2.13,
+      "acca": "GsvBdMXnJiXZZVanwd58DuosDdhBMFT1DJHWBBQegeoR"
+    },
+    {
+      "id": "full-cover-15",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:16.852Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "2dY2v7frZL3VNe7Gj11S3kkFmM47vmsbqVdCGXoCA8hhvUUMyKw7jDnmrpNfXoA3MDhJZ2H86m5Xf2zXKD8mcDbG",
+      "odds": 3.41,
+      "payout": 3.41,
+      "acca": "BMLhapS8i4xYiARTFfh5cvJydF7KDiVJWgw2k5NTgFJG"
+    },
+    {
+      "id": "full-cover-16",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:18.790Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "e1SDFjz4hizkwzCBXqoRQrztWsh18hWJ9NRgYBLXuKx8e5pvqrRC2SGCpDuLTGXkRdbYnqTkmVK5M6z49NtRiy9",
+      "odds": 3.65,
+      "payout": 3.65,
+      "acca": "2sKxjyLmuLBz5wd55e41Ssvni8tfRjn7yzLJqxpHdLEs"
+    },
+    {
+      "id": "full-cover-17",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:20.679Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "4Kkf1rFvBVDYBMQoHpunGjTVbym2uDZTdLpe6euhqWCpXKxRvWVfiwU3jMZGz6srVYomF2aQPLfxZSE8bnvNwRLw",
+      "odds": 3.27,
+      "payout": 3.27,
+      "acca": "8bAmnTThNLZDZqKTh37KyrMdfwPmtenYkAcHWHUXDXdy"
+    },
+    {
+      "id": "full-cover-18",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:22.151Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "5nmP15pG96zyX6uKxLLXSTJPTy9CakCx1W2Rcv63MRsbiF71DD7fjYsT4hDW2kLLKwCbXYUsiQym5tqq4cXd12xh",
+      "odds": 5.23,
+      "payout": 5.23,
+      "acca": "D2gSGtnkcsEMggKjGzUegiZCnVUt6WRcGy64JLZih7LR"
+    },
+    {
+      "id": "full-cover-19",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:23.977Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "23Vrpu7pADn5VucZQCkkyrbqRxePDGmFhHGCeynADH4CozdKaJ7Z7hrRDbLuDNgmqwacqzkWXmkpHwsTW3roWrPc",
+      "odds": 5.59,
+      "payout": 5.59,
+      "acca": "HcgGzvaFjuE6HpJcQyx8TZwj4wgPvAbk99RGnoLeMoRr"
+    },
+    {
+      "id": "full-cover-20",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:25.797Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "2sYQ3PnVAoX5HBMWNyhbMnEtEuswrzXGYenN6zYpPrzpL5Yvbohu61hq7bhRsNoMJqKg5zDX2fGL3UEBX3md4PFF",
+      "odds": 5.17,
+      "payout": 5.17,
+      "acca": "B7QjkLdD6RsSvG5vUzNP2C13W7hey44149NMDFLkmNyw"
+    },
+    {
+      "id": "full-cover-21",
+      "wallet": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
+      "persona": "full-cover",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:27.682Z",
+      "stake": 1,
+      "legs": [
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        },
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        },
+        {
+          "market": "HTq2i2qP8Sz2YBvAK5VhZgdMrh9Jj6FgNUD8gCEa6JMc",
+          "fixtureId": "401879210",
+          "kind": "1X2:H",
+          "label": "Man United",
+          "side": "yes",
+          "pick": "Man United"
+        },
+        {
+          "market": "8ymevnZByHXBJUcL9WcacR6tuXxTt3dwsQ8NJ8rxRKCR",
+          "fixtureId": "401878747",
+          "kind": "1X2:A",
+          "label": "Brighton",
+          "side": "yes",
+          "pick": "Brighton"
+        }
+      ],
+      "system": "Yankee",
+      "sig": "hHtb1t3gxPz529skYoeogBq33ojn3pBKHWxQFMLDhMBqZDke2pgfz52S2R1wQqNmNaL7z1KLyt85EijHSk2dSfU",
+      "odds": 7.91,
+      "payout": 7.91,
+      "acca": "DnBd2TT3nZgReWVUMfifGwuj1qrUecPhuugKVPUzQEvH"
+    },
+    {
+      "id": "multisport-22",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "single",
+      "placedAt": "2026-12-04T10:10:29.609Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "J7jZgsp3vMXJspQrGJGn6ThyoDSa2Yc6hr4DK6KKPAyP",
+          "fixtureId": "nhl:401892855",
+          "kind": "ML:H",
+          "label": "Islanders",
+          "side": "yes",
+          "pick": "Islanders"
+        }
+      ],
+      "sig": "2rQTAqGiUMQJJ53v3SJ8JHq2N2nweWDLfpaaW4a9rHBkHRhP69GY4CsoCzXgA3UiXJKEM6wCYvTXF5quoCCQzqBJ",
+      "shares": 15.213843,
+      "odds": 1.521
+    },
+    {
+      "id": "multisport-23",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "single",
+      "placedAt": "2026-12-04T10:10:31.678Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "4xURemMtVsjqmyAoGXc91RpJ54H7Py13JjJaUKRd9Jpd",
+          "fixtureId": "nhl:401892855",
+          "kind": "TOT",
+          "label": "6.5",
+          "side": "yes",
+          "pick": "Over 6.5"
+        }
+      ],
+      "sig": "53QV7XAhD98UmvpTWpgqEZ2Ly2LQ2EcM7QZDxJgTwTT4rbgCETf55DC9UoksofkJxvnDNTKi1UAGuFVzEKUUGy6V",
+      "shares": 9.002837,
+      "odds": 1.801
+    },
+    {
+      "id": "multisport-24",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "acca",
+      "placedAt": "2026-12-04T10:10:33.852Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "DLUGe9U4eusqbct34MkEZcgrZyGaf2o8geRDi1BrFCsW",
+          "fixtureId": "401879213",
+          "kind": "1X2:A",
+          "label": "Liverpool",
+          "side": "yes",
+          "pick": "Liverpool"
+        },
+        {
+          "market": "J7jZgsp3vMXJspQrGJGn6ThyoDSa2Yc6hr4DK6KKPAyP",
+          "fixtureId": "nhl:401892855",
+          "kind": "ML:H",
+          "label": "Islanders",
+          "side": "yes",
+          "pick": "Islanders"
+        }
+      ],
+      "sig": "31o9VqBvTX5B42o8hPJGyQ4mjzMj95CCMjogkaXgupzCrrMmmAbq22Wi2RPyRSsMwB1tnEtq5GZKuoY5uUBBpuHd",
+      "odds": 2.59,
+      "payout": 12.95,
+      "acca": "EzF82yQxuzGpwZ2HMorPrTFtbr5AsorpMFwXc1HvwxKJ"
+    },
+    {
+      "id": "lp-25",
+      "wallet": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh",
+      "persona": "lp",
+      "type": "lp",
+      "placedAt": "2026-12-04T10:10:35.594Z",
+      "stake": 50,
+      "legs": [],
+      "sig": "yvQRuew6QkaTWAAV2Cpptp22gVXGVbWKXEsCc1sRkeXSpngzM3g3uaTGJGeacEU3qvhrrJhKNGvb5pxm1oN1V5d"
+    }
+  ]
+}

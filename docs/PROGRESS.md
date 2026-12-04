@@ -37,6 +37,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~06:30 CET: synthetic weekend bets placed (founder request)
+- `scripts/weekend.ts`: 6 real devnet wallets with personas place bets through the **production relay** (same path as a browser); a ledger records stake, shares/locked odds and expected payout; `verify` recomputes every result from ESPN final scores, checks on-chain resolution and acca status, and collects winning singles to confirm the money arrives.
+- **Saturday 5 Dec placed: 26/26 OK** ([ledger](evidence/weekend/ledger.json)): 9 singles (favourites, draws, unders, over), 4-fold + double accas, a full Yankee (11 accas at 1 each), multi-sport (opened Islanders v Sharks on demand: moneyline + Over 6.5 + a cross-sport double with Liverpool), and an LP deposit of 50.
+- Next: Sunday set (`place --day 2026-12-06`, after its markets open Fri 15:00–17:30 CET); `inplay` during Saturday's matches (goal-window bets through the bet delay); `verify` Saturday night and Sunday night → `evidence/weekend/verify.md`.
+
 ### Fri 4 Dec ~05:40 CET: all major sports, live scores, search, full cover (founder request) + design review
 - **Scope (founder decision, logged in PLAN):** 13 competitions with official logos: EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. Live scores + line scores for all (ESPN).
 - **Markets:** football = match result + O/U 2.5 (+ in-play goal windows on flagship leagues); other sports = moneyline + total (Polymarket line closest to 50/50). EPL/UCL open automatically 48 h ahead; any other fixture opens **on demand** ("Open betting", house-budgeted: 24 fixtures/day, free-capital check, rate limit). Verified in production: Hawks v 76ers opened at 49.5/50.5 and total 226.5 from Polymarket.
