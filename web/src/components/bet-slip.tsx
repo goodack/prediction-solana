@@ -10,6 +10,7 @@ import { quoteAcca, signAndSend, txUrl } from "@/lib/client/api";
 import { decimalOdds, estimateReturn, fmtOdds, sidePrice, usd } from "@/lib/client/odds";
 import { findMarket, useApp, type Selection } from "./store";
 import type { StateView } from "@/lib/state-types";
+import { systemCombos, systemsFor, type SystemBet } from "@/lib/pricing/systems";
 
 const DEFAULT_SINGLE = "5";
 const DEFAULT_ACCA = "5";
@@ -29,10 +30,33 @@ function useNow(ms = 1000) {
 
 export const FOLD_NAMES = FOLDS;
 
+
+
 /** Short leg name for the multiple's summary line (a draw needs its match). */
 const legName = (l: Selection) => (l.kind === "1X2:D" ? `Draw (${l.fixtureName})` : l.label);
 
 /** Indicative acca odds (same rule as the house quote: shorter of fair/spot per leg, 5% per leg). */
+function legOdds(state: StateView | null, l: Selection): number | null {
+  const m = findMarket(state, l.market)?.market;
+  if (!m || m.status !== "open" || m.price == null) return null;
+  const spot = l.side === "yes" ? m.price : 1 - m.price;
+  const fair = l.side === "yes" ? m.seedPrice : 1 - m.seedPrice;
+  return 1 / Math.max(spot, fair);
+}
+
+/** Potential return of a system bet if every leg wins, at `stake` per bet. */
+function systemReturns(state: StateView | null, legs: Selection[], sys: SystemBet, stake: number): number {
+  let total = 0;
+  for (const c of systemCombos(legs.length, sys)) {
+    const odds = c.map((i) => legOdds(state, legs[i]));
+    if (odds.some((o) => o == null)) return 0;
+    const raw = (odds as number[]).reduce((a, b) => a * b, 1);
+    // singles pay AMM odds (~fee-adjusted); multiples carry 5% per leg
+    total += stake * (c.length === 1 ? raw * 0.98 : Math.floor(raw * Math.pow(1 - LEG_MARGIN, c.length) * 100) / 100);
+  }
+  return total;
+}
+
 export function indicativeOdds(state: StateView | null, legs: Selection[]): number | null {
   let odds = 1;
   for (const l of legs) {
@@ -49,6 +73,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   const { selections, state, me, burner, removeSelection, clearSelections, pushReceipt, refreshMe, receipts } = useApp();
   const [stakes, setStakes] = useState<Record<string, string>>({});
   const [accaStake, setAccaStake] = useState(DEFAULT_ACCA);
+  const [sysStakes, setSysStakes] = useState<Record<string, string>>({});
   const [quote, setQuote] = useState<{ quote: AccaQuote; sig: string } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -118,8 +143,15 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   const accaReturns = accaOdds ? accaAmount * accaOdds : 0;
   const singles = selections.map((s) => ({ s, stake: Number(singleStake(s.id)) || 0 }));
   const singlesStake = singles.reduce((a, x) => a + x.stake, 0);
-  const totalStake = singlesStake + accaAmount;
-  const betCount = singles.filter((x) => x.stake > 0).length + (accaAmount > 0 ? 1 : 0);
+  const systems = accaPossible ? systemsFor(legs.length) : [];
+  const sysRows = systems.map((sys) => {
+    const per = Number(sysStakes[sys.key] ?? "") || 0;
+    const bets = systemCombos(legs.length, sys).length;
+    return { sys, per, bets, total: per * bets, returns: per > 0 ? systemReturns(state, legs, sys, per) : 0 };
+  });
+  const sysStake = sysRows.reduce((a, r) => a + r.total, 0);
+  const totalStake = singlesStake + accaAmount + sysStake;
+  const betCount = singles.filter((x) => x.stake > 0).length + (accaAmount > 0 ? 1 : 0) + sysRows.reduce((a, r) => a + (r.per > 0 ? r.bets : 0), 0);
   const balance = me?.usdc ?? 0;
   const accaBlocked = accaAmount > 0 && (!quote || !!quoteError);
 
@@ -154,9 +186,35 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         pushReceipt({ title: "Accumulator not placed", detail: msg, ok: false });
       }
     }
+    for (const r of sysRows) {
+      if (!(r.per > 0)) continue;
+      const cs = systemCombos(legs.length, r.sys);
+      let placed = 0;
+      for (const [n, c] of cs.entries()) {
+        setBusy(`${r.sys.name}: placing ${n + 1} of ${cs.length}`);
+        const ls = c.map((i) => legs[i]);
+        try {
+          if (ls.length === 1) {
+            await signAndSend(burner, { kind: "single", market: ls[0].market, side: ls[0].side, amount: r.per });
+          } else {
+            const q = await quoteAcca(burner.publicKey.toBase58(), ls.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), r.per);
+            await signAndSend(burner, { kind: "acca", quote: q.quote, sig: q.sig });
+          }
+          placed++;
+        } catch (e) {
+          setError(`${r.sys.name} (${ls.map(legName).join(", ")}): ${(e as Error).message}`);
+        }
+      }
+      pushReceipt({
+        title: `${r.sys.name} placed: ${placed} of ${cs.length} bets`,
+        detail: `${usd(r.per)} mUSDC per bet, ${usd(placed * r.per)} mUSDC total`,
+        ok: placed === cs.length,
+      });
+    }
     setBusy(null);
     clearSelections();
     setStakes({});
+    setSysStakes({});
     setAccaStake(DEFAULT_ACCA);
     refreshMe();
     onDone?.();
@@ -202,6 +260,30 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
             <p className="rounded-m bg-faint p-3 text-xs text-muted">{accaNote}</p>
           )}
           {accaPossible && accaNote && <p className="text-xs text-muted">{accaNote}</p>}
+          {sysRows.length > 0 && (
+            <div className="space-y-2 pt-1">
+              <h3 className="text-sm font-medium text-muted">Full cover</h3>
+              <p className="text-xs text-muted">Every combination of your picks, so you can still win if a leg loses. Stake is per bet.</p>
+              <ul className="space-y-2">
+                {sysRows.map((r) => (
+                  <li key={r.sys.key} className="rounded-m bg-faint p-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-medium">{r.sys.name}</span>
+                        <span className="ml-2 text-xs text-muted num">{r.bets} bets</span>
+                        <div className="truncate text-xs text-muted">{r.sys.hint}</div>
+                      </div>
+                      {r.per > 0 && <span className="shrink-0 text-xs text-muted num">Total {usd(r.total)}</span>}
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <StakeInput value={sysStakes[r.sys.key] ?? ""} onChange={(v) => setSysStakes((x) => ({ ...x, [r.sys.key]: v }))} label={`${r.sys.name} stake per bet`} />
+                      <Returns value={r.returns} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
@@ -217,6 +299,14 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
             <span className="num font-semibold text-chalk">{usd(accaReturns)} mUSDC</span>
           </div>
         )}
+        {sysRows
+          .filter((r) => r.per > 0)
+          .map((r) => (
+            <div key={r.sys.key} className="flex justify-between text-muted">
+              <span>{r.sys.name} returns if all win</span>
+              <span className="num font-semibold text-chalk">{usd(r.returns)} mUSDC</span>
+            </div>
+          ))}
       </div>
 
       <div>

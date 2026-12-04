@@ -5,7 +5,7 @@ import { chromium } from "playwright";
   const out = process.argv[3] ?? "../.context/shots";
   const n = Number(process.argv[4] ?? 4);
   const browser = await chromium.launch();
-  for (const [name, vp] of [["desktop", { width: 1440, height: 1100 }], ["phone", { width: 390, height: 844 }]] as const) {
+  for (const [name, vp] of [["desktop", { width: 1440, height: 2000 }], ["phone", { width: 390, height: 844 }]] as const) {
     const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 2 });
     await page.goto(base, { waitUntil: "networkidle" });
     await page.waitForTimeout(3000);

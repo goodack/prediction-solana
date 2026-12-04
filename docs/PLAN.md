@@ -126,7 +126,7 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 5. **Judge at any time:** "Live now" empty → **Replay: Chelsea v Liverpool** → the full experience in accelerated time. On Tue/Wed evening: live Champions League.
 
 ### A11. Scope: solo build tiers
-**Sports scope: Premier League + Champions League only.** EPL for the weekend tests and TxODDS settlement; UCL for live games during judging (Tue 8 / Wed 9).
+**Sports scope (updated 4 Dec by the founder): all major leagues and sports; EPL + UCL markets open automatically, others on demand.** EPL for the weekend tests and TxODDS settlement; UCL for live games during judging (Tue 8 / Wed 9).
 
 | Tier | Ship by | Items |
 |---|---|---|
@@ -294,6 +294,7 @@ sequenceDiagram
 | 3 Dec | Pool economics: shares, 06:00 CET epochs, 80/10/10, high-water mark, protocol first-loss, circuit-breaker, per-leg acca margin |
 | 3 Dec | Solo; EPL + UCL only; all on Vercel Pro |
 | 3 Dec | Brand: Accana, "The house is open." Floodlight direction (dark-first; Flare/Card/Proof/Stand/Night/Chalk); Big Shoulders Display + IBM Plex Sans; Live-A logo whose ball shows live / suspended / settled |
+| 4 Dec | **Founder: scope widened to all major leagues/sports** (EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB): live scores + data for all; markets auto for EPL/UCL, on demand ("Open betting", budgeted) for the rest; search by team/league/market; full-cover bets; accas set in advance (markets 48 h ahead, at-cost epoch valuation) |
 | 3 Dec | Founder ground rules: three bet types first-class in Tier 1 (match-result singles, in-play, accas); official club + competition logos throughout (footer disclaimer only); brand at brand/BRAND.md; frontend-design + motion-design skills for a premium feel |
 
 ---

@@ -62,6 +62,9 @@ export function pickLabel(f: Pick<FixtureView, "home" | "away">, m: MarketView, 
   if (m.kind === "1X2:A") return f.away.short;
   if (m.kind === "1X2:D") return "Draw";
   if (m.kind === "OU25") return side === "yes" ? "Over 2.5 goals" : "Under 2.5 goals";
+  if (m.kind === "ML:H") return f.home.short;
+  if (m.kind === "ML:A") return f.away.short;
+  if (m.kind === "TOT") return `${side === "yes" ? "Over" : "Under"} ${m.label}`;
   if (m.window) {
     const range = `${m.window.start}'–${m.window.end === 45 || m.window.end === 90 ? `${m.window.end}'+` : `${m.window.end}'`}`;
     return side === "yes" ? `Goal ${range}` : `No goal ${range}`;
@@ -71,6 +74,8 @@ export function pickLabel(f: Pick<FixtureView, "home" | "away">, m: MarketView, 
 
 export function marketTitle(m: MarketView): string {
   if (m.kind.startsWith("1X2")) return "Match result";
+  if (m.kind.startsWith("ML")) return "Moneyline";
+  if (m.kind === "TOT") return "Total";
   if (m.kind === "OU25") return "Total goals";
   return "Goal window";
 }

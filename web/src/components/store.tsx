@@ -24,7 +24,7 @@ export interface Receipt {
   at: number;
 }
 
-export type View = { tab: "match"; fixtureId?: string } | { tab: "bets" } | { tab: "house" };
+export type View = { tab: "match"; fixtureId?: string } | { tab: "live" } | { tab: "bets" } | { tab: "house" };
 
 interface Ctx {
   state: StateView | null;
@@ -44,6 +44,11 @@ interface Ctx {
   funding: boolean;
   topUp: () => Promise<void>;
   stale: boolean;
+  /** "all", a sport ("soccer", "basketball"…) or a league code ("nba"). */
+  filter: string;
+  setFilter: (f: string) => void;
+  openBetting: (fixtureId: string) => Promise<void>;
+  opening: string | null;
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -60,6 +65,7 @@ function parseHash(): View {
   const h = window.location.hash.slice(1);
   if (h === "bets") return { tab: "bets" };
   if (h === "house") return { tab: "house" };
+  if (h === "live") return { tab: "live" };
   const m = h.match(/^m=(.+)$/);
   return { tab: "match", fixtureId: m ? decodeURIComponent(m[1]) : undefined };
 }
@@ -74,6 +80,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [slipOpen, setSlipOpen] = useState(false);
   const [funding, setFunding] = useState(false);
   const [stale, setStale] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [opening, setOpening] = useState<string | null>(null);
   const fundedOnce = useRef(false);
 
   useEffect(() => {
@@ -85,7 +93,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setView = useCallback((v: View) => {
-    const hash = v.tab === "bets" ? "#bets" : v.tab === "house" ? "#house" : v.fixtureId ? `#m=${encodeURIComponent(v.fixtureId)}` : "#";
+    const hash = v.tab === "bets" ? "#bets" : v.tab === "house" ? "#house" : v.tab === "live" ? "#live" : v.fixtureId ? `#m=${encodeURIComponent(v.fixtureId)}` : "#";
     window.history.replaceState(null, "", hash === "#" ? window.location.pathname : hash);
     setViewState(v);
   }, []);
@@ -181,12 +189,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const openBetting = useCallback(
+    async (fixtureId: string) => {
+      setOpening(fixtureId);
+      try {
+        const r = await fetch("/api/markets/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fixtureId }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error ?? "Couldn't open betting");
+        pushReceipt({ title: "Betting is open", detail: j.source === "polymarket" ? "Priced from Polymarket" : "Priced from our model", ok: true });
+      } catch (e) {
+        pushReceipt({ title: "Couldn't open betting", detail: (e as Error).message, ok: false });
+      } finally {
+        setOpening(null);
+      }
+    },
+    [pushReceipt],
+  );
+
   const removeSelection = useCallback((id: string) => setSelections((xs) => xs.filter((x) => x.id !== id)), []);
   const clearSelections = useCallback(() => setSelections([]), []);
 
   const value = useMemo(
-    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale }),
-    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale],
+    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening }),
+    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

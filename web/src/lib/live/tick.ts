@@ -12,6 +12,7 @@ import { fairPrices, type FairPrices } from "../feeds/fair";
 import { parseReplayId } from "../feeds/replay";
 import type { Fixture } from "../feeds/types";
 import { allFixtures } from "./fixtures";
+import { leagueByCode } from "../leagues";
 import { CFG, plan, type Action } from "./plan";
 import { planAutoReplay } from "./autoreplay";
 
@@ -33,6 +34,8 @@ async function fairFor(f: Fixture, markets: MarketState[]): Promise<FairPrices> 
   const seed = (k: string) => ms.find((m) => m.parsed!.kind === k)?.initialPriceBps;
   const [h, d, a, o] = [seed("1X2:H"), seed("1X2:D"), seed("1X2:A"), seed("OU25")];
   if (h && d && a && o) return { home: h / 1e4, draw: d / 1e4, away: a / 1e4, over25: o / 1e4, source: "polymarket" };
+  const [mh, ma, tot] = [seed("ML:H"), seed("ML:A"), ms.find((m) => m.parsed!.kind === "TOT")];
+  if (mh && ma && tot) return { home: mh / 1e4, draw: 0, away: ma / 1e4, over25: tot.initialPriceBps / 1e4, totalLine: Number(tot.parsed!.label), source: "polymarket" };
   const hit = fairCache.get(f.id);
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.fair;
   // replays price off the source match (its Polymarket event is closed, so use the model)
@@ -54,7 +57,10 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   const fair = new Map<string, FairPrices>();
   for (const f of fixtures) {
     const ko = new Date(f.kickoff).getTime() / 1000;
-    const relevant = f.phase === "1H" || f.phase === "2H" || (f.phase === "pre" && ko - now < (CFG.prematchHours + 1) * 3600);
+    // price only what the loop may act on: flagship leagues, replays, and fixtures with markets
+    const lg = leagueByCode(f.league);
+    const active = !!f.replay || !!lg?.auto || markets.some((m) => m.parsed?.eventId === f.id);
+    const relevant = active && (f.phase === "1H" || f.phase === "2H" || f.phase === "live" || (f.phase === "pre" && ko - now < (CFG.prematchHours + 1) * 3600));
     if (relevant) fair.set(f.id, await fairFor(f, markets));
   }
   const fairNow = new Map<string, FairPrices>();
@@ -150,7 +156,9 @@ async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets
   // Daily window 06:00–08:00 CET. Nothing may be in play or awaiting its result: every market
   // past its end_ts (kick-off for pre-match, window end for in-play) must have settled. Markets
   // that haven't kicked off are valued at cost on-chain, so they don't block the epoch.
-  const inPlay = fixtures.some((f) => f.phase === "1H" || f.phase === "HT" || f.phase === "2H");
+  // only fixtures we have markets on matter (other leagues' games don't touch the pool)
+  const ours = new Set(markets.filter((m) => !m.resolved).map((m) => m.parsed?.eventId));
+  const inPlay = fixtures.some((f) => ours.has(f.id) && (f.phase === "1H" || f.phase === "HT" || f.phase === "2H" || f.phase === "live"));
   const unsettled = markets.some((m) => !m.resolved && m.endTs <= now);
   if (due && hourUtc >= 5 && hourUtc < 7 && !inPlay && !unsettled) {
     const e = BigInt(pool.epoch.toString());

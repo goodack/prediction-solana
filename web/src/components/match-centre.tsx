@@ -2,7 +2,9 @@
 import type { FixtureView, MarketView } from "@/lib/state-types";
 import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
 import { useApp } from "./store";
-import { ballState, isLive, kickoffTime, dayLabel, marketsOf, windowRange } from "./fixture-utils";
+import { ballState, isLive, kickoffTime, dayLabel, marketsOf, twoWay, windowRange } from "./fixture-utils";
+import { leagueByCode } from "@/lib/leagues";
+import { prematchOpensAt } from "@/lib/schedule";
 
 const BALL_TEXT = { live: "Markets live", suspended: "Suspended", settled: "All settled", idle: "Pre-match" } as const;
 
@@ -21,7 +23,7 @@ function Scoreboard({ f }: { f: FixtureView }) {
         </span>
         <span className={`flex items-center gap-1.5 ${state === "suspended" ? "text-card" : state === "settled" ? "text-proof" : ""}`}>
           <LogoBall state={state} size={20} />
-          {BALL_TEXT[state]}
+          {f.markets.length === 0 ? (isLive(f) ? "Live" : f.phase === "FT" ? "Full time" : "Pre-match") : BALL_TEXT[state]}
         </span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-5 pt-4 sm:gap-6 sm:px-6">
@@ -41,14 +43,14 @@ function Scoreboard({ f }: { f: FixtureView }) {
               </span>
               <span className={`mt-2 flex items-center gap-1.5 text-sm ${live && f.phase !== "HT" ? "font-semibold text-flare" : "text-muted"}`}>
                 {live && f.phase !== "HT" && <LiveDot />}
-                {f.phase === "HT" ? "Half-time" : f.phase === "FT" ? "Full time" : f.clock}
+                {f.phase === "HT" ? "Half-time" : f.phase === "FT" ? (twoWay(f) ? f.detail || "Final" : "Full time") : f.phase === "live" ? f.detail : f.clock}
               </span>
             </>
           )}
         </div>
         <Side name={f.away.short} logo={f.away.logo} align="start" />
       </div>
-      {f.phase !== "pre" && <MinuteTrack f={f} />}
+      {f.phase !== "pre" && (twoWay(f) ? <LineScore f={f} /> : <MinuteTrack f={f} />)}
     </header>
   );
 }
@@ -58,6 +60,48 @@ function Side({ name, logo, align }: { name: string; logo: string; align: "start
     <div className={`flex min-w-0 flex-col items-center gap-2 sm:flex-row ${align === "end" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
       <Crest src={logo} alt={name} size={56} className="sm:h-16 sm:w-16" />
       <span className="font-display line-clamp-2 text-center text-title sm:text-left sm:text-h">{name}</span>
+    </div>
+  );
+}
+
+/** Period-by-period scores for US sports (quarters / periods / halves). */
+function LineScore({ f }: { f: FixtureView }) {
+  const n = Math.max(f.periods?.home.length ?? 0, f.periods?.away.length ?? 0);
+  if (!n) return null;
+  const label = (i: number) => (f.sport === "hockey" ? (i < 3 ? `P${i + 1}` : i === 3 ? "OT" : "SO") : i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ""}`);
+  return (
+    <div className="overflow-x-auto px-4 pb-4 sm:px-6">
+      <table className="w-full text-sm num" aria-label="Line score">
+        <thead>
+          <tr className="text-xs text-muted">
+            <th className="py-1 text-left font-normal" />
+            {Array.from({ length: n }).map((_, i) => (
+              <th key={i} className="w-10 py-1 text-right font-normal">
+                {label(i)}
+              </th>
+            ))}
+            <th className="w-12 py-1 text-right font-normal">T</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(["home", "away"] as const).map((side) => (
+            <tr key={side} className="border-t border-line">
+              <td className="py-1.5">
+                <span className="flex items-center gap-2">
+                  <Crest src={f[side].logo} alt={f[side].short} size={16} />
+                  {f[side].abbr}
+                </span>
+              </td>
+              {Array.from({ length: n }).map((_, i) => (
+                <td key={i} className="py-1.5 text-right text-muted">
+                  {f.periods?.[side][i] ?? ""}
+                </td>
+              ))}
+              <td className="py-1.5 text-right font-semibold">{f.score[side]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -199,11 +243,42 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
   if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
   const f = state.fixtures.find((x) => x.id === fixtureId) ?? state.fixtures.find((x) => isLive(x) && x.markets.length > 0) ?? state.fixtures.find(isLive) ?? state.fixtures.find((x) => x.phase === "pre" && x.markets.some((m) => m.status === "open")) ?? state.fixtures.find((x) => x.phase === "pre") ?? state.fixtures[0];
   if (!f) return <p className="text-muted">No fixtures right now.</p>;
-  const { home, draw, away, ou } = marketsOf(f);
+  const { home, draw, away, ou, tot } = marketsOf(f);
+  const lg = leagueByCode(f.league);
+  const noMarkets = f.markets.length === 0;
+  if (twoWay(f)) {
+    return (
+      <article className="space-y-3" aria-label={`${f.home.name} v ${f.away.name}`}>
+        <Scoreboard f={f} />
+        {noMarkets ? (
+          <OpenBetting f={f} />
+        ) : (
+          <>
+            <MarketBlock title="Moneyline" note={closedNote(f, [home, away])}>
+              <div className="grid grid-cols-2 gap-2">
+                <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
+                <OddsButton fixture={f} market={away} side="yes" label={f.away.short} />
+              </div>
+            </MarketBlock>
+            <MarketBlock title={`Total ${lg?.pointsWord ?? "points"}`} note={closedNote(f, [tot])}>
+              <div className="grid grid-cols-2 gap-2">
+                <OddsButton fixture={f} market={tot} side="yes" label={tot ? `Over ${tot.label}` : "Over"} />
+                <OddsButton fixture={f} market={tot} side="no" label={tot ? `Under ${tot.label}` : "Under"} />
+              </div>
+            </MarketBlock>
+          </>
+        )}
+        <OnChainNote f={f} />
+      </article>
+    );
+  }
   return (
     <article className="space-y-3" aria-label={`${f.home.name} v ${f.away.name}`}>
       <Scoreboard f={f} />
-      <GoalWindow f={f} />
+      {lg?.auto ? <GoalWindow f={f} /> : null}
+      {noMarkets && !lg?.auto ? <OpenBetting f={f} /> : null}
+      {!(noMarkets && !lg?.auto) && (
+      <>
       <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])}>
         <div className="grid grid-cols-3 gap-2">
           <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
@@ -217,14 +292,51 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
           <OddsButton fixture={f} market={ou} side="no" label="Under 2.5" />
         </div>
       </MarketBlock>
-      {f.markets.length > 0 && (
-        <p className="px-1 text-xs text-muted">
-          Every price is a PREDICT pm-AMM market on Solana devnet, created and backed by the community pool.{" "}
-          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${f.markets[0].address}?cluster=devnet`} target="_blank" rel="noreferrer">
-            See it on-chain
-          </a>
-        </p>
+      </>
       )}
+      <OnChainNote f={f} />
     </article>
+  );
+}
+
+function OnChainNote({ f }: { f: FixtureView }) {
+  if (f.markets.length === 0) return null;
+  return (
+    <p className="px-1 text-xs text-muted">
+      Every price is a PREDICT pm-AMM market on Solana devnet, created and backed by the community pool.{" "}
+      <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${f.markets[0].address}?cluster=devnet`} target="_blank" rel="noreferrer">
+        See it on-chain
+      </a>
+    </p>
+  );
+}
+
+/** Leagues without automatic markets: anyone can open betting on a fixture (budgeted by the house). */
+function OpenBetting({ f }: { f: FixtureView }) {
+  const { openBetting, opening, state } = useApp();
+  const now = state?.serverTime ?? 0;
+  const ko = new Date(f.kickoff).getTime() / 1000;
+  const opensAt = prematchOpensAt(f.kickoff);
+  let body: React.ReactNode;
+  if (f.phase !== "pre") body = <p className="text-sm text-muted">{f.phase === "FT" ? "There were no markets on this match." : "No markets on this match. Live scores keep updating here."}</p>;
+  else if (now < opensAt)
+    body = <p className="text-sm text-muted">Betting can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
+  else if (ko - now < 30 * 60) body = <p className="text-sm text-muted">Too close to the start to open markets.</p>;
+  else
+    body = (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-prose text-sm text-muted">
+          No markets on this match yet. Open betting and the house creates them on-chain, priced from Polymarket, for everyone.
+        </p>
+        <button onClick={() => openBetting(f.id)} disabled={opening === f.id} className="h-11 rounded-m bg-flare px-5 font-semibold text-night disabled:opacity-60">
+          {opening === f.id ? "Opening betting" : "Open betting"}
+        </button>
+      </div>
+    );
+  return (
+    <section className="rounded-l bg-stand p-4 sm:p-5">
+      <h2 className="mb-2 font-display text-lead">Markets</h2>
+      {body}
+    </section>
   );
 }

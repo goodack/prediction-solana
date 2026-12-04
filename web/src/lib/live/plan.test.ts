@@ -12,7 +12,8 @@ const team = (id: string, name: string) => ({ id, name, short: name, abbr: name.
 const source: Fixture = {
   id: "401879213",
   espnId: "401879213",
-  league: "eng.1",
+  league: "epl",
+  sport: "soccer",
   leagueName: "Premier League",
   leagueLogo: "",
   kickoff: "2026-11-28T15:00:00Z",
@@ -229,5 +230,33 @@ describe("tiered seeding", () => {
     const costBasis = new Map([["1X2:H", 40_000_000n], ["1X2:D", 40_000_000n], ["1X2:A", 120_000_000n], ["OU25", 100_000_000n]]);
     const acts = plan({ now: ko - 5 * 3600, fixtures: [f], markets, closed: new Set(), fair: fairS, costBasis }).filter((a) => a.type === "topup");
     expect(acts.map((a) => a.type === "topup" && [a.market, a.amount])).toEqual([["1X2:H", 80_000_000n], ["1X2:D", 80_000_000n]]);
+  });
+});
+
+describe("other sports", () => {
+  const nba: Fixture = {
+    ...source, id: "nba:401810001", espnId: "401810001", league: "nba", sport: "basketball", leagueName: "NBA", leagueLogo: "",
+    phase: "pre", minute: 0, clock: "", score: { home: 0, away: 0 }, goals: [], kickoff: "2030-01-04T01:00:00Z",
+  };
+  const ko = Math.floor(new Date(nba.kickoff).getTime() / 1000);
+  const fairN = new Map([[nba.id, { home: 0.6, draw: 0, away: 0.4, over25: 0.5, totalLine: 226.5, source: "polymarket" as const }]]);
+  const mk = (kind: string, label: string, extra: Partial<MarketState> = {}): MarketState => ({
+    address: kind, marketId: "0", authority: "pda", name: "", parsed: { eventId: nba.id, kind, label }, startTs: 0, endTs: ko,
+    lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: 0, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 5000, price: 0.5, suspended: false, ...extra,
+  });
+  it("doesn't open non-flagship leagues by itself", () => {
+    expect(plan({ now: ko - 10 * 3600, fixtures: [nba], markets: [], closed: new Set(), fair: fairN }).filter((a) => a.type === "create")).toHaveLength(0);
+  });
+  it("completes moneyline + total once betting has been opened on demand", () => {
+    const acts = plan({ now: ko - 10 * 3600, fixtures: [nba], markets: [mk("ML:H", "Lakers")], closed: new Set(), fair: fairN }).filter((a) => a.type === "create");
+    expect(acts.map((a) => a.type === "create" && [a.kind, a.label])).toEqual([["ML:A", nba.away.short], ["TOT", "226.5"]]);
+  });
+  it("settles moneyline and totals at full time; no goal windows in play", () => {
+    const live = { ...nba, phase: "live" as const };
+    expect(plan({ now: ko + 600, fixtures: [live], markets: [], closed: new Set(), fair: fairN }).some((a) => a.type === "create")).toBe(false);
+    const ft = { ...nba, phase: "FT" as const, score: { home: 110, away: 118 } };
+    const ms = [mk("ML:H", "x", { suspended: true }), mk("ML:A", "y", { suspended: true }), mk("TOT", "226.5", { suspended: true })];
+    const res = plan({ now: ko + 9000, fixtures: [ft], markets: ms, closed: new Set(), fair: fairN }).filter((a) => a.type === "resolve");
+    expect(res.map((a) => a.type === "resolve" && [a.market, a.side])).toEqual([["ML:H", "no"], ["ML:A", "yes"], ["TOT", "yes"]]);
   });
 });

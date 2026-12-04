@@ -7,10 +7,13 @@ import { FixtureList } from "./fixture-list";
 import { House } from "./house";
 import { MatchCentre } from "./match-centre";
 import { MyBets } from "./my-bets";
+import { LiveScores } from "./live-scores";
+import { Search } from "./search";
 import { AppProvider, useApp, type View } from "./store";
 
 const TABS: { tab: View["tab"]; label: string }[] = [
   { tab: "match", label: "Matchday" },
+  { tab: "live", label: "Live" },
   { tab: "bets", label: "My bets" },
   { tab: "house", label: "Own the house" },
 ];
@@ -54,6 +57,7 @@ function Wallet() {
 
 function Header() {
   const { view, setView, stale } = useApp();
+  const [searchOpen, setSearchOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-night/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-6 px-4 lg:px-6">
@@ -73,11 +77,25 @@ function Header() {
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto hidden w-full max-w-sm xl:block">
+          <Search />
+        </div>
+        <div className="ml-auto flex items-center gap-3 xl:ml-0">
           {stale && <span className="text-xs text-muted">Reconnecting</span>}
+          <button onClick={() => setSearchOpen((o) => !o)} aria-label="Search" aria-expanded={searchOpen} className="grid h-10 w-10 place-items-center rounded-full bg-stand ring-1 ring-line xl:hidden">
+            <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4">
+              <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
           <Wallet />
         </div>
       </div>
+      {searchOpen && (
+        <div className="border-t border-line px-4 py-3 xl:hidden">
+          <Search onDone={() => setSearchOpen(false)} />
+        </div>
+      )}
     </header>
   );
 }
@@ -94,6 +112,7 @@ function Centre() {
   const { view } = useApp();
   if (view.tab === "bets") return <MyBets />;
   if (view.tab === "house") return <House />;
+  if (view.tab === "live") return <LiveScores />;
   return <MatchCentre fixtureId={view.fixtureId} />;
 }
 
@@ -152,9 +171,8 @@ function PhoneChrome() {
           </div>
         </div>
       )}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-3 border-t border-line bg-night/95 backdrop-blur">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-4 border-t border-line bg-night/95 backdrop-blur">
         {TABS.map((t) => {
-          const active = view.tab === t.tab && !(t.tab === "match" && view.tab === "match" && view.fixtureId);
           const activeAny = view.tab === t.tab;
           return (
             <button
@@ -163,7 +181,7 @@ function PhoneChrome() {
               aria-current={activeAny ? "page" : undefined}
               className={`text-sm font-medium ${activeAny ? "text-chalk" : "text-muted"}`}
             >
-              <span className={`mx-auto mb-1 block h-0.5 w-6 rounded-full ${activeAny ? "bg-flare" : "bg-transparent"} ${active ? "" : ""}`} />
+              <span className={`mx-auto mb-1 block h-0.5 w-6 rounded-full ${activeAny ? "bg-flare" : "bg-transparent"}`} />
               {t.label}
             </button>
           );

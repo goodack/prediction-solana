@@ -16,6 +16,10 @@ import { goalTimelineMinute } from "../feeds/replay";
 import { lambdaFromOver25, windowProb, type FairPrices } from "../feeds/fair";
 import type { MarketKind } from "../chain/names";
 import { prematchOpensAt } from "../schedule";
+import { leagueByCode } from "../leagues";
+
+/** Pre-match kinds: football 1X2 + O/U 2.5, other sports moneyline + total. */
+export const isPrematchKind = (k: string) => k.startsWith("1X2:") || k === "OU25" || k.startsWith("ML:") || k === "TOT";
 
 export const CFG = {
   prematchHours: Number(process.env.PREMATCH_HOURS ?? 48),
@@ -109,15 +113,27 @@ export function plan(i: PlanInput): Action[] {
 
     // ---- pre-match: create. Trading ends on-chain at kick-off (end_ts = kick-off), so nobody
     // can trade a pre-match market in play, even directly on the pm-AMM.
+    // Flagship leagues open automatically; any other fixture opens on demand (its first market
+    // is created by /api/markets/open) and the loop completes the set.
+    const lg = leagueByCode(f.league);
     const opens = f.replay ? 0 : prematchOpensAt(f.kickoff, CFG.prematchHours);
-    if (f.phase === "pre" && i.now >= opens && ko - i.now > 420 && fair) {
+    const wanted = f.replay || lg?.auto || ms.some((m) => isPrematchKind(m.parsed!.kind));
+    if (wanted && f.phase === "pre" && i.now >= opens && ko - i.now > 420 && fair) {
       const endTs = ko;
-      const want: [MarketKind, string, number][] = [
-        ["1X2:H", f.home.short, fair.home],
-        ["1X2:D", "Draw", fair.draw],
-        ["1X2:A", f.away.short, fair.away],
-        ["OU25", "Over 2.5", fair.over25],
-      ];
+      const line = fair.totalLine ?? lg?.totalLine ?? 0;
+      const want: [MarketKind, string, number][] =
+        f.sport === "soccer" || !f.sport
+          ? [
+              ["1X2:H", f.home.short, fair.home],
+              ["1X2:D", "Draw", fair.draw],
+              ["1X2:A", f.away.short, fair.away],
+              ["OU25", "Over 2.5", fair.over25],
+            ]
+          : [
+              ["ML:H", f.home.short, fair.home],
+              ["ML:A", f.away.short, fair.away],
+              ["TOT", String(line), fair.over25],
+            ];
       for (const [kind, label, p] of want) {
         // thin far out, full depth near kick-off (topped up below)
         const seed = ko - i.now > CFG.topUpHours * 3600 && !f.replay ? CFG.earlySeed : CFG.prematchSeed;
@@ -128,7 +144,10 @@ export function plan(i: PlanInput): Action[] {
     // ---- pre-match: pull drifted prices back to the live fair price (Polymarket only)
     const now = i.fairNow?.get(f.id);
     if (f.phase === "pre" && now?.source === "polymarket") {
-      const target: Record<string, number> = { "1X2:H": now.home, "1X2:D": now.draw, "1X2:A": now.away, OU25: now.over25 };
+      const target: Record<string, number> = { "1X2:H": now.home, "1X2:D": now.draw, "1X2:A": now.away, OU25: now.over25, "ML:H": now.home, "ML:A": now.away };
+      // a total's fair price only applies if Polymarket's line is the one we opened at
+      const tot = ms.find((m) => m.parsed!.kind === "TOT");
+      if (tot && now.totalLine != null && Number(tot.parsed!.label) === now.totalLine) target.TOT = now.over25;
       for (const m of ms) {
         const t = target[m.parsed!.kind];
         if (t == null || m.resolved || m.suspended || m.price == null) continue;
@@ -142,7 +161,7 @@ export function plan(i: PlanInput): Action[] {
     if (f.phase === "pre" && ko - i.now <= CFG.topUpHours * 3600 && ko - i.now > 600 && i.costBasis) {
       for (const m of ms) {
         const k = m.parsed!.kind;
-        if (!(k.startsWith("1X2:") || k === "OU25") || m.resolved || m.suspended) continue;
+        if (!isPrematchKind(k) || m.resolved || m.suspended) continue;
         const cost = i.costBasis.get(m.address);
         if (cost == null) continue;
         const gap = CFG.prematchSeed - cost;
@@ -153,12 +172,13 @@ export function plan(i: PlanInput): Action[] {
     // ---- pre-match: close at kick-off, resolve at full time
     for (const m of ms) {
       const k = m.parsed!.kind;
-      if (!(k.startsWith("1X2:") || k === "OU25")) continue;
+      if (!isPrematchKind(k)) continue;
       // withdraw the pool's liquidity just before kick-off, while the market can still be traded
       if (!m.resolved && !m.suspended && (f.phase !== "pre" || i.now >= ko - 90)) out.push({ type: "suspend", market: m.address, fixtureId: f.id, reason: "kick-off" });
       if (!m.resolved && f.phase === "FT" && i.now > m.endTs) {
         const { home: h, away: a } = f.score;
-        const yes = k === "1X2:H" ? h > a : k === "1X2:D" ? h === a : k === "1X2:A" ? a > h : h + a >= 3;
+        const yes =
+          k === "1X2:H" || k === "ML:H" ? h > a : k === "1X2:D" ? h === a : k === "1X2:A" || k === "ML:A" ? a > h : k === "TOT" ? h + a > Number(m.parsed!.label) : h + a >= 3;
         out.push({ type: "resolve", market: m.address, fixtureId: f.id, side: yes ? "yes" : "no", why: `FT ${h}-${a}` });
       }
     }

@@ -18,6 +18,9 @@ function usePick() {
     else if (kind === "1X2:A") pick = f?.away.short ?? "Away";
     else if (kind === "1X2:D") pick = "Draw";
     else if (kind === "OU25") pick = side === "yes" ? "Over 2.5 goals" : "Under 2.5 goals";
+    else if (kind === "ML:H") pick = f?.home.short ?? "Home";
+    else if (kind === "ML:A") pick = f?.away.short ?? "Away";
+    else if (kind === "TOT") pick = `${side === "yes" ? "Over" : "Under"} ${m?.label ?? ""}`;
     else if (kind?.startsWith("GW:") && m) pick = `${side === "yes" ? "Goal" : "No goal"} ${windowRange(m)}`;
     return { f, name, pick };
   };

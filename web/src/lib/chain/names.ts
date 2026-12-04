@@ -9,7 +9,7 @@ import { createHash } from "crypto";
  *   OU25                     YES = over 2.5 goals
  *   GW:<openUnixMinute>      in-play goal window (YES = a goal inside the window)
  */
-export type MarketKind = "1X2:H" | "1X2:D" | "1X2:A" | "OU25" | `GW:${number}`;
+export type MarketKind = "1X2:H" | "1X2:D" | "1X2:A" | "OU25" | "ML:H" | "ML:A" | "TOT" | `GW:${number}`;
 
 export interface ParsedName {
   eventId: string;

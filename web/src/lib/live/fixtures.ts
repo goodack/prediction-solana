@@ -1,18 +1,21 @@
 /**
- * The fixture universe the loop and the app work from: EPL + UCL from ESPN (yesterday → +3 days)
- * plus any replays that exist on-chain (their schedule is encoded in the fixture key).
+ * The fixture universe the loop and the app work from: every covered league from ESPN
+ * (4 days back → 3 days ahead) plus replays that exist on-chain (their schedule is encoded in
+ * the fixture key) and any fixture our markets reference that fell outside the window.
  */
 import type { MarketState } from "../chain/pmamm";
-import { fetchEvent, fetchFixtures, LEAGUES } from "../feeds/espn";
+import { fetchEvent, fetchFixtures, LEAGUES as FLAGSHIP } from "../feeds/espn";
 import { parseReplayId, replayAt } from "../feeds/replay";
 import type { Fixture } from "../feeds/types";
+import { parseFixtureId } from "../leagues";
 
 let espnCache: { at: number; fixtures: Fixture[] } | null = null;
 const sourceCache = new Map<string, Fixture>();
 
-export async function espnFixtures(maxAgeMs = 2_500): Promise<Fixture[]> {
+/** Leagues with open markets need second-by-second scores; the rest refresh every 30 s. */
+export async function espnFixtures(maxAgeMs = 2_500, hot: Set<string> = new Set()): Promise<Fixture[]> {
   if (espnCache && Date.now() - espnCache.at < maxAgeMs) return espnCache.fixtures;
-  const fixtures = await fetchFixtures(4, 3, maxAgeMs);
+  const fixtures = await fetchFixtures({ daysBack: 4, daysAhead: 3, liveTtlMs: maxAgeMs, hot });
   if (fixtures.length || !espnCache) espnCache = { at: Date.now(), fixtures };
   return espnCache.fixtures;
 }
@@ -20,7 +23,7 @@ export async function espnFixtures(maxAgeMs = 2_500): Promise<Fixture[]> {
 export async function replaySource(espnId: string): Promise<Fixture | null> {
   const hit = sourceCache.get(espnId);
   if (hit) return hit;
-  for (const lg of LEAGUES) {
+  for (const lg of FLAGSHIP) {
     const f = await fetchEvent(espnId, lg);
     if (f && f.phase === "FT") {
       sourceCache.set(espnId, f);
@@ -30,9 +33,20 @@ export async function replaySource(espnId: string): Promise<Fixture | null> {
   return null;
 }
 
-/** ESPN fixtures + live replays + any ESPN fixtures referenced by markets but outside the range. */
+/** League codes that currently have unresolved markets. */
+export function hotLeagues(markets: MarketState[]): Set<string> {
+  const hot = new Set<string>();
+  for (const m of markets) {
+    if (m.resolved || !m.parsed) continue;
+    const { code } = parseFixtureId(m.parsed.eventId);
+    if (code) hot.add(code);
+  }
+  return hot;
+}
+
+/** ESPN fixtures + live replays + fixtures referenced by markets but outside the window. */
 export async function allFixtures(markets: MarketState[], nowUnix: number): Promise<Fixture[]> {
-  const base = await espnFixtures();
+  const base = await espnFixtures(2_500, hotLeagues(markets));
   const ids = new Set(base.map((f) => f.id));
   const out = [...base];
   const referenced = new Set(markets.filter((m) => !m.resolved || m.parsed?.eventId.startsWith("R")).map((m) => m.parsed?.eventId).filter(Boolean) as string[]);
@@ -42,9 +56,11 @@ export async function allFixtures(markets: MarketState[], nowUnix: number): Prom
     if (r) {
       const src = await replaySource(r.espnId);
       if (src) out.push(replayAt(src, r, nowUnix));
-    } else if (/^\d+$/.test(id)) {
-      for (const lg of LEAGUES) {
-        const f = await fetchEvent(id, lg);
+    } else {
+      const { code, espnId } = parseFixtureId(id);
+      if (!/^\d+$/.test(espnId)) continue;
+      for (const lg of code ? [code] : FLAGSHIP.map((l) => l.code)) {
+        const f = await fetchEvent(espnId, lg);
         if (f) {
           out.push(f);
           break;
