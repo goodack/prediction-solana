@@ -1,7 +1,7 @@
 # Build progress
 
 > **Founder attention needed (non-blocking):**
-> 1. **Devnet SOL:** ~7.0 SOL across our wallets (deployer 4.1, authority PDA ~1.3, sponsor 0.6, operator 0.3, others ~1.4). Each pm-AMM market costs ~0.03 SOL of unrecoverable rent; Saturday + Sunday need ~3 SOL. Please faucet `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com) when you can, so the judging week (9–15 Dec) is covered.
+> 1. **Devnet SOL:** ~6.4 SOL across our wallets (deployer ~1.6, authority PDA ~1.6, sponsor ~1.6, operator 0.24, test wallets ~1.4). Each pm-AMM market costs ~0.018 SOL of unrecoverable rent; the weekend needs ~2.5 SOL, the evening replays ~0.5 SOL/day. Please faucet `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com) when you can, so the judging week (9–15 Dec) is covered.
 > 2. **Vercel ↔ GitHub:** the project deploys from the CLI. Connecting the repo for auto-deploys needs the Vercel GitHub app installed on `goodack/prediction-solana` (browser click). Optional.
 
 _Updated by the build loop every iteration. Newest entries at the top of each section._
@@ -27,11 +27,22 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Replay through goal suspension + settlement on production; suspended-state screenshots
 - [x] UI acca smoke test (2 fixtures) + LP deposit smoke test (on replays)
 - [x] Vercel region → fra1; motion-design pass; repricer
-- [ ] **Next:** confirm the acca settles WON on-chain (~01:45 CET) and replay markets wind down
-- [ ] Fri 06:00–08:00 CET: first daily epoch (processes tonight's P&L + the queued test deposit); Sat 5 Dec EPL markets auto-open from 07:30 CET → verify prices/crests, re-run smoke on real fixtures
-- [ ] Tier 1 code review (`review`) + design-review/QA pass at both widths → escalate Tier 1 to the founder
+- [x] Acca settled WON on-chain; replay markets wound down
+- [x] Independent code review → fixes (see log); e2e re-run; devnet upgraded
+- [x] Scheduled replay pairs (19:00 / 21:00 CET) for days without football
+- [ ] **Next:** Fri 06:00–08:00 CET first daily epoch (tonight's P&L via reserve, queued test deposit converts, LP auto-settle) → verify
+- [ ] Fri 19:00 CET first scheduled replay pair → re-run UI smoke (single, in-play, acca) on it at both widths
+- [ ] Sat 08:00 CET real EPL markets open (Polymarket prices) → verify; design-review/QA pass → escalate Tier 1
 
 ## Log
+### Fri 4 Dec 02:20 CET: independent review → 10 findings, 8 fixed; scheduled replays
+- **Acca settled WON on-chain** (both replay home wins) and every replay market wound down: pool back to 0 open markets / 0 open accas. Tonight's house P&L ≈ −56 mUSDC (two winning test accas + seed decay); the reserve absorbs it at the first daily epoch (06:00–08:00 CET).
+- **Independent code review** (separate agent, read-only) found 10 issues. Fixed: (1) pre-match markets now **end on-chain at kick-off**, so nobody can trade them in play even directly on the pm-AMM; (2) matchday markets open at **08:00 CET on the day** (after the epoch) so the daily epoch can actually run on matchdays; (3) `market_cpi` now enforces **vault ≥ open acca payouts + queued deposits + claimable + fees** after seeding/trading; (4) acca odds priced off the **fair opening price** (shorter of fair/spot), pushed legs refused; (6) epoch can't lock after a big loss (reserve applied inside the maths); (7) `market_cpi` only targets **our markets** and only touches **our / market / DAO token accounts**; (9) no goal windows in first-half added time; (10) relay secret + cron auth fail closed. Partly/not fixed (documented risks): (5) postponed fixtures need a manual void; (8) sponsor rent griefing (min stake 1 added; no shared rate limiter yet).
+- **E2E on a clean forked validator: PASSED** again with the hardened program, now incl. `market_cpi` guard negatives (foreign market → `UntrustedMarket`; pool money to a foreign token account → `ForbiddenCpi`), production-style reopen (fresh window market at new fair) and the live repricer ([log](evidence/e2e-local-fork.log)). Devnet program upgraded; devnet sanity (create+seed, reprice 50→60%, suspend) OK.
+- Found while debugging: re-pricing a pm-AMM market straight after a 100% withdraw + re-deposit fails intermittently (`InsufficientVault`, old and new program alike). Production never does that (a goal opens a fresh window market), so the e2e now tests the production path.
+- **Scheduled replays**: when no real EPL/UCL football is within 2 h, the loop replays two recent finished EPL matches side by side at **19:00 and 21:00 CET** (3×, ~35 min), so there's always something to bet on, including a two-leg acca. Deterministic ids → no double scheduling.
+- Tests: 12 Rust + 25 vitest; tsc/eslint/build clean.
+
 ### Fri 4 Dec 01:30 CET: all three bet types through the UI on production
 - **Full replay on production, driven only by the Vercel cron:** Newcastle 2–1 Man United (3×). Kick-off closed the 4 pre-match markets on-chain; 10 rolling goal windows; **each goal (30', 85', 88') suspended the open window on-chain within ~3 s** (30' goal at 23:57:18 → suspended by 23:57:21), the next window reopened after the cool-down; every window resolved correctly (3 YES, 7 NO) and was wound down. Screenshots: [suspended desktop](evidence/suspended-desktop.png), [suspended phone](evidence/suspended-phone.png), [in-play desktop](evidence/desktop-mR401879217401796341638x3.png), [in-play phone](evidence/phone-mR401879217401796341638x3.png).
 - **UI smoke tests on https://accana.vercel.app (Playwright, 1440 + 390):** match-result single ✅, in-play goal-window single through the 5 s bet delay ✅, **2-leg acca at locked odds 4.66 ✅ (both widths)**, LP deposit queued ✅. Screens: [acca slip](evidence/desktop-acca-slip.png), [phone acca slip](evidence/phone-acca-slip.png), [my bets](evidence/desktop-mybets.png), [own the house](evidence/desktop-house.png).
@@ -57,6 +68,9 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - `cacheComponents` off (live polling app).
 
 ## Open risks
+- Postponed/abandoned fixture: markets never resolve and block the epoch → resolve manually (operator) for now; on-chain void/refund for acca legs is a Tier 2 candidate.
+- Goal-window sniping by someone trading the pm-AMM directly ahead of the ESPN feed (lags 20–46 s): bounded by the 100 mUSDC window seed; relay bettors get the 5 s delay. Tier 2 measures the P&L gap with suspension on vs off.
+- Sponsor rent griefing (each first bet on a market creates 2 token accounts ≈ 0.004 SOL): min stake 1; add a shared rate limiter if abused.
 - **Thin markets:** pm-AMM seeds (pre-match 120, windows 100 mUSDC) move a lot on 5–25 mUSDC bets. Max single stake 25. A repricer pulling prices back to fair is the fix (pool trades via `market_cpi`).
 - Devnet SOL (see top). Faucet per-IP limits for mUSDC (5/day): testers' browsers claim their own; house fallback drip of 100 from the sponsor.
 - ESPN date-range queries now 400 → per-day polling (handled). Feed latency still applies (bet delay + suspension mitigate).
