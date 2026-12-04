@@ -241,7 +241,15 @@ function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | un
 export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
   const { state } = useApp();
   if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
-  const f = state.fixtures.find((x) => x.id === fixtureId) ?? state.fixtures.find((x) => isLive(x) && x.markets.length > 0) ?? state.fixtures.find(isLive) ?? state.fixtures.find((x) => x.phase === "pre" && x.markets.some((m) => m.status === "open")) ?? state.fixtures.find((x) => x.phase === "pre") ?? state.fixtures[0];
+  // default to something you can bet on: live with markets, then upcoming with open prices
+  const open = (x: FixtureView) => x.markets.some((m) => m.status === "open");
+  const f =
+    state.fixtures.find((x) => x.id === fixtureId) ??
+    state.fixtures.find((x) => isLive(x) && open(x)) ??
+    state.fixtures.find((x) => x.phase === "pre" && open(x)) ??
+    state.fixtures.find((x) => isLive(x) && x.markets.length > 0) ??
+    state.fixtures.find(isLive) ??
+    state.fixtures[0];
   if (!f) return <p className="text-muted">No fixtures right now.</p>;
   const { home, draw, away, ou, tot } = marketsOf(f);
   const lg = leagueByCode(f.league);

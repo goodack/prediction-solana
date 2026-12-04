@@ -44,7 +44,7 @@ interface Ctx {
   funding: boolean;
   topUp: () => Promise<void>;
   stale: boolean;
-  /** "all", a sport ("soccer", "basketball"…) or a league code ("nba"). */
+  /** "top" (flagship + anything with markets), "all", or a league code ("nba"). */
   filter: string;
   setFilter: (f: string) => void;
   openBetting: (fixtureId: string) => Promise<void>;
@@ -80,7 +80,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [slipOpen, setSlipOpen] = useState(false);
   const [funding, setFunding] = useState(false);
   const [stale, setStale] = useState(false);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("top");
   const [opening, setOpening] = useState<string | null>(null);
   const fundedOnce = useRef(false);
 

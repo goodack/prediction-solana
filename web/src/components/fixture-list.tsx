@@ -89,16 +89,19 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
   );
 }
 
-/** League chips: All + every league with fixtures in view. */
+/** "Top": what you can bet on now. Flagship leagues plus any fixture with markets. */
+export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay;
+
+/** League chips: Top, All, then every league with fixtures in view. */
 export function LeagueChips({ fixtures }: { fixtures: FixtureView[] }) {
   const { filter, setFilter } = useApp();
   const present = LEAGUES.filter((l) => fixtures.some((f) => f.league === l.code));
   const liveCount = (code?: string) => fixtures.filter((f) => isLive(f) && (!code || f.league === code)).length;
   return (
     <div role="tablist" aria-label="Leagues" className="scrollbar-thin -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
-      {[{ code: "all", name: "All", logo: "" }, ...present].map((l) => {
+      {[{ code: "top", name: "Top", logo: "" }, { code: "all", name: "All", logo: "" }, ...present].map((l) => {
         const on = filter === l.code;
-        const n = liveCount(l.code === "all" ? undefined : l.code);
+        const n = l.code === "top" ? fixtures.filter((f) => isLive(f) && isTop(f)).length : liveCount(l.code === "all" ? undefined : l.code);
         return (
           <button
             key={l.code}
@@ -125,7 +128,7 @@ export function FixtureList() {
   const { state, view, setView, filter } = useApp();
   if (!state) return <ListSkeleton />;
   const all = sortFixtures(state.fixtures);
-  const fixtures = filter === "all" ? all : all.filter((f) => f.league === filter);
+  const fixtures = filter === "all" ? all : filter === "top" ? all.filter(isTop) : all.filter((f) => f.league === filter);
   const activeId = view.tab === "match" ? view.fixtureId : undefined;
   const select = (f: FixtureView) => setView({ tab: "match", fixtureId: f.id });
   const live = fixtures.filter(isLive);

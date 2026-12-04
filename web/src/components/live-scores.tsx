@@ -133,7 +133,8 @@ export function LiveScores() {
   const { state, filter } = useApp();
   if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
   const all = state.fixtures.filter((f) => !f.replay || isLive(f));
-  const fs = filter === "all" ? all : all.filter((f) => f.league === filter);
+  // live scores cover every league; "Top" means everything here
+  const fs = filter === "all" || filter === "top" ? all : all.filter((f) => f.league === filter);
   const now = state.serverTime * 1000;
   const live = fs.filter(isLive);
   const soon = fs.filter((f) => f.phase === "pre" && new Date(f.kickoff).getTime() - now < 6 * 3600_000);
