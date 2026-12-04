@@ -11,11 +11,11 @@ import { LiveScores } from "./live-scores";
 import { Search } from "./search";
 import { AppProvider, useApp, type View } from "./store";
 
-const TABS: { tab: View["tab"]; label: string }[] = [
+const TABS: { tab: View["tab"]; label: string; short?: string }[] = [
   { tab: "match", label: "Matchday" },
   { tab: "live", label: "Live" },
   { tab: "bets", label: "My bets" },
-  { tab: "house", label: "Own the house" },
+  { tab: "house", label: "Own the house", short: "House" },
 ];
 
 function Wallet() {
@@ -182,7 +182,7 @@ function PhoneChrome() {
               className={`text-sm font-medium ${activeAny ? "text-chalk" : "text-muted"}`}
             >
               <span className={`mx-auto mb-1 block h-0.5 w-6 rounded-full ${activeAny ? "bg-flare" : "bg-transparent"}`} />
-              {t.label}
+              {t.short ?? t.label}
             </button>
           );
         })}
@@ -200,7 +200,7 @@ function Layout() {
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 pb-36 pt-4 lg:grid lg:grid-cols-[340px_minmax(0,1fr)_380px] lg:gap-6 lg:px-6 lg:pb-8">
         {/* Fixtures rail (desktop) / list screen (phone) */}
         <aside className={`${phoneShowsList ? "block" : "hidden"} lg:block lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto scrollbar-thin`}>
-          <p className="mb-4 hidden px-3 font-display text-h lg:block">The house is open.</p>
+          <h1 className="mb-4 hidden px-3 font-display text-h lg:block">The house is open.</h1>
           <FixtureList />
         </aside>
         {/* Match centre / my bets / house */}
