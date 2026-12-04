@@ -32,9 +32,19 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Scheduled replay pairs (19:00 / 21:00 CET) for days without football
 - [ ] **Next:** Fri 06:00–08:00 CET first daily epoch (tonight's P&L via reserve, queued test deposit converts, LP auto-settle) → verify
 - [ ] Fri 19:00 CET first scheduled replay pair → re-run UI smoke (single, in-play, acca) on it at both widths
-- [ ] Sat 08:00 CET real EPL markets open (Polymarket prices) → verify; design-review/QA pass → escalate Tier 1
+- [x] Real EPL markets open (48 h horizon) with Polymarket prices; design review done
+- [ ] On-demand budget/SOL watch (each opened fixture ≈ 0.05 SOL + 120–360 mUSDC seeds)
+- [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~05:40 CET: all major sports, live scores, search, full cover (founder request) + design review
+- **Scope (founder decision, logged in PLAN):** 13 competitions with official logos: EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. Live scores + line scores for all (ESPN).
+- **Markets:** football = match result + O/U 2.5 (+ in-play goal windows on flagship leagues); other sports = moneyline + total (Polymarket line closest to 50/50). EPL/UCL open automatically 48 h ahead; any other fixture opens **on demand** ("Open betting", house-budgeted: 24 fixtures/day, free-capital check, rate limit). Verified in production: Hawks v 76ers opened at 49.5/50.5 and total 226.5 from Polymarket.
+- **Live scores** tab (in play / starting soon / results across sports, each linked to its markets), **search** (teams, leagues, market words like "over", "draw", "goal window"), league chips with a default **Top** view (bettable now).
+- **Full cover** on the slip ("still win if a leg loses"): Doubles, Trebles, Trixie, Patent, Yankee, Lucky 15, Canadian, Lucky 31, with per-bet stake, bet count and returns; each combination is its own on-chain acca (singles inside Patent/Lucky go to the AMM).
+- **Design review** ([report](evidence/design-review-2026-12-04.md)): 7 findings fixed (phone home 15,671 → 1,860 px via Top view; default match is bettable; 44 px touch targets; nav label; h1; caption sizes; display weight 800). Design B− → B+, AI slop A−.
+- Tests: 33 vitest (+ multi-sport planner, full-cover counts); tsc/eslint/build clean.
+
 ### Fri 4 Dec ~04:15 CET: shop-style bet slip (founder feedback)
 - Founder: "Always provide the acca winnings as a betting shop would." The slip no longer has Singles/Acca tabs: singles are listed first, then **Multiples**, which appears automatically once there are picks from 2+ matches (Double, Treble, 4-fold, 5-fold) with the odds, a default 5 mUSDC stake and **potential returns always shown**; odds are indicative until the house quote locks them (30 s, auto-refreshed). Total stake + accumulator returns + one "Place bets" button stay pinned at the bottom (phone sheet too); the phone slip bar shows e.g. "4-fold at 106.85". Singles stakes start empty when there are several picks, as on a shop slip.
 - Smoke test (localhost against devnet, both widths): Double on two real Saturday fixtures placed at locked 4.11 (5 → 20.55) + LP deposit. Screens: [desktop](evidence/desktop-slip-multiples.png), [phone](evidence/phone-slip-multiples.png).
