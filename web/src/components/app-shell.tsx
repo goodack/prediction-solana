@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { usd } from "@/lib/client/odds";
 import { exportBurner } from "@/lib/client/wallet";
-import { BetSlip } from "./bet-slip";
+import { BetSlip, FOLD_NAMES, indicativeOdds } from "./bet-slip";
 import { FixtureList } from "./fixture-list";
 import { House } from "./house";
 import { MatchCentre } from "./match-centre";
@@ -121,7 +121,10 @@ function Toast() {
 
 /** Phone: bottom tabs, a docked slip bar, and the slip as a sheet. */
 function PhoneChrome() {
-  const { view, setView, selections, slipOpen, setSlipOpen } = useApp();
+  const { view, setView, selections, slipOpen, setSlipOpen, state } = useApp();
+  const legs = selections.filter((s) => !s.inPlay);
+  const accaOk = legs.length >= 2 && legs.length <= 5 && new Set(legs.map((l) => l.fixtureId)).size === legs.length;
+  const accaOdds = accaOk ? indicativeOdds(state, legs) : null;
   useEffect(() => {
     if (selections.length === 0) setSlipOpen(false);
   }, [selections.length, setSlipOpen]);
@@ -129,8 +132,11 @@ function PhoneChrome() {
     <div className="lg:hidden">
       {selections.length > 0 && !slipOpen && (
         <button onClick={() => setSlipOpen(true)} className="fixed inset-x-3 bottom-[76px] z-40 flex h-12 items-center justify-between rounded-m bg-flare px-4 font-semibold text-night shadow-xl">
-          <span>Bet slip</span>
-          <span className="grid h-7 min-w-7 place-items-center rounded-full bg-night px-2 text-sm text-chalk num">{selections.length}</span>
+          <span className="flex items-center gap-2">
+            Bet slip
+            <span className="grid h-7 min-w-7 place-items-center rounded-full bg-night px-2 text-sm text-chalk num">{selections.length}</span>
+          </span>
+          {accaOdds && <span className="num text-sm">{FOLD_NAMES[legs.length].replace(" accumulator", "")} at {accaOdds.toFixed(2)}</span>}
         </button>
       )}
       {slipOpen && (

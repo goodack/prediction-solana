@@ -40,8 +40,10 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
     await page.waitForTimeout(400);
   }
   if (name === "phone") await page.getByRole("button", { name: /^Bet slip/ }).click();
-  await page.getByRole("tab", { name: /^Acca/ }).click();
-  const place = page.getByRole("button", { name: /^Place acca at/ });
+  // shop-style slip: singles start empty, the Double shows odds + returns with a default stake
+  const slip = name === "phone" ? page.locator("[role=dialog]") : page.locator("aside").last();
+  await slip.locator("section[aria-label=Multiples]").getByText(/Locked for/).waitFor({ timeout: 20_000 });
+  const place = slip.getByRole("button", { name: /^Place bet: / });
   await place.waitFor({ timeout: 20_000 });
   console.log(`[${name}] ${await place.innerText()}`);
   await page.screenshot({ path: `${out}/${name}-acca-slip.png` });

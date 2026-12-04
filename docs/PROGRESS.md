@@ -35,6 +35,10 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] Sat 08:00 CET real EPL markets open (Polymarket prices) → verify; design-review/QA pass → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~04:15 CET: shop-style bet slip (founder feedback)
+- Founder: "Always provide the acca winnings as a betting shop would." The slip no longer has Singles/Acca tabs: singles are listed first, then **Multiples**, which appears automatically once there are picks from 2+ matches (Double, Treble, 4-fold, 5-fold) with the odds, a default 5 mUSDC stake and **potential returns always shown**; odds are indicative until the house quote locks them (30 s, auto-refreshed). Total stake + accumulator returns + one "Place bets" button stay pinned at the bottom (phone sheet too); the phone slip bar shows e.g. "4-fold at 106.85". Singles stakes start empty when there are several picks, as on a shop slip.
+- Smoke test (localhost against devnet, both widths): Double on two real Saturday fixtures placed at locked 4.11 (5 → 20.55) + LP deposit. Screens: [desktop](evidence/desktop-slip-multiples.png), [phone](evidence/phone-slip-multiples.png).
+
 ### Fri 4 Dec ~03:45 CET: founder feedback → accas can be set in advance
 - Founder: "Shouldn't I be able to set the acca in advance?" Yes. Replaced the 08:00-on-matchday rule: **markets open 48 h before kick-off** (a weekend acca can be built on Friday evening). All 7 Saturday fixtures are live now with Polymarket prices.
 - To keep the daily epoch possible with markets open, the program now tracks each market's **cost basis** and the epoch (operator-cranked, 06:00–08:00 CET, only when nothing is in play or awaiting a result) values **not-yet-started markets at cost** and **open acca stakes as unearned**. No information exists before kick-off, so nobody can join ahead of a known win. E2E proves it: an epoch with 4 open markets + an open acca moved the share price only by the 0.30 creator fees.
