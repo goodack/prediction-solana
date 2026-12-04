@@ -63,7 +63,7 @@ function Wallet() {
                 onClick={() => setShowPct(!showPct)}
                 className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${showPct ? "bg-flare" : "bg-faint ring-1 ring-line"}`}
               >
-                <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-transform ${showPct ? "translate-x-[18px] bg-night" : "translate-x-0.5 bg-chalk"}`} />
+                <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full transition-transform ${showPct ? "translate-x-[18px] bg-night" : "translate-x-0.5 bg-chalk"}`} />
               </button>
             </label>
           </div>

@@ -7,7 +7,8 @@
     "acca": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
     "full-cover": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
     "multisport": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
-    "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh"
+    "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh",
+    "cashout-2026-12-05": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt"
   },
   "bets": [
     {
@@ -745,6 +746,130 @@
       "stake": 50,
       "legs": [],
       "sig": "yvQRuew6QkaTWAAV2Cpptp22gVXGVbWKXEsCc1sRkeXSpngzM3g3uaTGJGeacEU3qvhrrJhKNGvb5pxm1oN1V5d"
+    },
+    {
+      "id": "cashout-2026-12-05-26",
+      "wallet": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt",
+      "persona": "cashout-2026-12-05",
+      "type": "single",
+      "placedAt": "2026-12-04T13:05:23.045Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "4FiZsC65Bd87h11Z5waiEQdJJGhTsApebinaPNs7SLoT",
+          "fixtureId": "401879213",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Chelsea v Liverpool)"
+        }
+      ],
+      "sig": "5uegLzafNF6pbQRoemzp37WansQ2rtLossBtMRTYT7CooiQcwevVouNz5ghqSQdcxQiMrRzBbQDieLWNctHU2aB1",
+      "shares": 33.524687,
+      "odds": 3.352,
+      "plan": "now",
+      "cashOut": {
+        "at": "2026-12-04T13:05:38.463Z",
+        "expect": 9.6,
+        "got": 9.603868,
+        "via": "amm",
+        "inPlay": false,
+        "minute": "before kick-off",
+        "sig": "4YZnptKvNYj6tPy6ffRvLC6GDcmpCgLN1K2GgV94q5E1RPf9q6q96c4XVx3U88BkGSuC7Gv22WpHJJzw6HYZqMSh"
+      }
+    },
+    {
+      "id": "cashout-2026-12-05-27",
+      "wallet": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt",
+      "persona": "cashout-2026-12-05",
+      "type": "acca",
+      "placedAt": "2026-12-04T13:05:26.046Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "8AcN8KRzQU41zXWs7N2L9zxWxL5BE1Vb6tZH4XFkEdHW",
+          "fixtureId": "401879216",
+          "kind": "1X2:H",
+          "label": "Bournemouth",
+          "side": "yes",
+          "pick": "Bournemouth"
+        },
+        {
+          "market": "Ck9r7yPzMTL7QxNYbjyaFQoy44riQAXUgTVpgGmMjrs6",
+          "fixtureId": "401879215",
+          "kind": "1X2:H",
+          "label": "Aston Villa",
+          "side": "yes",
+          "pick": "Aston Villa"
+        }
+      ],
+      "sig": "j96MG7EHDNQvh1CRXdykk47VEx9TkWnB9DrtQoWUn5mymAtMmUwcMDrTefXq5UU7rQPL73bgnoqkQL6yfTcdomD",
+      "odds": 1.98,
+      "payout": 9.9,
+      "acca": "g1nhShkQQhpxGHC4ieMQiGSLwj5NyF7RpQShPtd5anS",
+      "plan": "now",
+      "cashOut": {
+        "at": "2026-12-04T13:05:41.497Z",
+        "expect": 3.76,
+        "got": 3.76,
+        "via": "house",
+        "inPlay": false,
+        "minute": "before kick-off",
+        "sig": "3UDJmnAyocvVWBSovaJgcxngV7ZpDBBBqkBEDoUgg9bdK6tASwdxwayaXpzuebqcX1TqWZzjr6D6sdptnzS7Zmqs"
+      }
+    },
+    {
+      "id": "cashout-2026-12-05-28",
+      "wallet": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt",
+      "persona": "cashout-2026-12-05",
+      "type": "single",
+      "placedAt": "2026-12-04T13:05:27.915Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "FsW1io5bMKtspeAdZMd1EuzjNkEdq4y9ypMqqkBHgaPz",
+          "fixtureId": "401879211",
+          "kind": "1X2:H",
+          "label": "Leeds",
+          "side": "yes",
+          "pick": "Leeds"
+        }
+      ],
+      "sig": "5SPxatgeWweFuvSeQYaKNMu4wLpurAhjfBm6vTUEUXX9qJ9uWGWL5Y8EJrU2w5kY6v2v7vndwHEYDR5B3qEQEiy4",
+      "shares": 14.245402,
+      "odds": 1.425,
+      "plan": "inplay"
+    },
+    {
+      "id": "cashout-2026-12-05-29",
+      "wallet": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt",
+      "persona": "cashout-2026-12-05",
+      "type": "acca",
+      "placedAt": "2026-12-04T13:05:29.875Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "DLUGe9U4eusqbct34MkEZcgrZyGaf2o8geRDi1BrFCsW",
+          "fixtureId": "401879213",
+          "kind": "1X2:A",
+          "label": "Liverpool",
+          "side": "yes",
+          "pick": "Liverpool"
+        },
+        {
+          "market": "FFQNG6h2q3he96tdiEGEf25X1HrqTNnfQpveHJ4QbQqq",
+          "fixtureId": "401879214",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "sig": "3ajQKWBEDWEaVwLKQ8b1ueHxgwwhvxkYjJdk7pf8y3JqLnMZaqinDxSayCQE9yQVkhVYZuKhptt71PLguL54jsXs",
+      "odds": 2.81,
+      "payout": 14.05,
+      "acca": "DAZPfndmjW9vSidyyzFNotwTfD36zCQSpVzmgEWCHmz9",
+      "plan": "inplay"
     }
   ]
 }

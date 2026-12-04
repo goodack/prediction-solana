@@ -3,8 +3,9 @@
  * same path as a browser), a ledger of what each bet should pay, and an independent verifier.
  *
  *   npx tsx scripts/weekend.ts place   [--base https://accana.vercel.app] [--day 2026-12-05]
- *   npx tsx scripts/weekend.ts inplay  [--minutes 120]     # goal-window bets on live matches
- *   npx tsx scripts/weekend.ts verify                       # after full time: check + collect
+ *   npx tsx scripts/weekend.ts cashout [--day 2026-12-05]  # cash-out scenarios (some now, some held for in play)
+ *   npx tsx scripts/weekend.ts inplay  [--minutes 120]     # goal-window bets + in-play cash outs on live matches
+ *   npx tsx scripts/weekend.ts verify                       # after full time: check + collect (and check cash outs)
  *
  * Wallet keys: ~/.config/matchday/keys/synth/*.json (never committed).
  * Ledger:      docs/evidence/weekend/ledger.json (public keys + tx signatures only).
@@ -19,7 +20,7 @@ import * as P from "../src/lib/chain/pda";
 import { fetchMarket } from "../src/lib/chain/pmamm";
 import { fetchEvent } from "../src/lib/feeds/espn";
 import { parseFixtureId } from "../src/lib/leagues";
-import type { StateView, FixtureView, MarketView } from "../src/lib/state-types";
+import type { StateView, FixtureView, MarketView, MeView } from "../src/lib/state-types";
 import { rpcUrl } from "./lib";
 
 const arg = (k: string, d: string) => {
@@ -57,6 +58,9 @@ interface BetRecord {
   system?: string; // full-cover family
   sig?: string;
   error?: string;
+  /** Cash-out scenario: "now" (straight after placing), "inplay" (once a leg is in play), "gw" (goal window, a minute later). */
+  plan?: "now" | "inplay" | "gw";
+  cashOut?: { at: string; expect?: number; got?: number; via?: "amm" | "house"; inPlay?: boolean; minute?: string; sig?: string; error?: string };
 }
 interface Ledger {
   created: string;
@@ -185,6 +189,81 @@ function combos<T>(xs: T[], k: number): T[][] {
   return [...combos(t, k - 1).map((c) => [h, ...c]), ...combos(t, k)];
 }
 
+// ------------------------------------------------------------------ cash out
+
+const meOf = async (kp: Keypair): Promise<MeView> => (await fetch(`${BASE}/api/me?w=${kp.publicKey.toBase58()}`)).json();
+
+/** Cash a bet out exactly as the app does: read the value from /api/me, then build/sign/relay with it. */
+async function cashOut(l: Ledger, b: BetRecord, kp: Keypair, note = ""): Promise<boolean> {
+  const me = await meOf(kp);
+  const co =
+    b.type === "acca"
+      ? me.accas.find((a) => a.address === b.acca)?.cashOut
+      : me.positions.find((p) => p.market === b.legs[0].market && p.side === b.legs[0].side)?.cashOut;
+  const at = new Date().toISOString();
+  if (!co?.available) {
+    console.log(`  … ${b.persona}: cash out ${b.legs.map((x) => x.pick).join(" + ")} not available yet (${co ? co.reason : "no open bet"})`);
+    return false;
+  }
+  const pre = await usdc(kp.publicKey);
+  try {
+    const sig =
+      b.type === "acca"
+        ? await signAndSend(kp, { kind: "cashout_acca", acca: b.acca, expect: co.value })
+        : await signAndSend(kp, { kind: "cashout_single", market: b.legs[0].market, side: b.legs[0].side, expect: co.value });
+    const got = +((await usdc(kp.publicKey)) - pre).toFixed(6);
+    b.cashOut = { at, expect: co.value, got, via: co.via, inPlay: co.inPlay, minute: note, sig };
+    console.log(`  ✓ ${b.persona}: cashed out ${b.type} ${b.legs.map((x) => x.pick).join(" + ")} (stake ${b.stake}) for ${got} [shown ${co.value}, ${co.via}${co.inPlay ? ", in play" : ""}${note ? `, ${note}` : ""}]`);
+  } catch (e) {
+    b.cashOut = { at, expect: co.value, via: co.via, inPlay: co.inPlay, minute: note, error: (e as Error).message };
+    console.log(`  ✗ ${b.persona}: cash out ${b.legs.map((x) => x.pick).join(" + ")}: ${b.cashOut.error}`);
+  }
+  save(l);
+  return true;
+}
+
+/**
+ * Cash-out scenarios on one day's fixtures, from a dedicated wallet:
+ *   before kick-off  a single sold back to the AMM; a double bought back by the pool
+ *   held for in play a match-result single (pool buy-back after ~15'), a double with a leg in play
+ *                    (`inplay` cashes these out; it also cashes out goal-window bets a minute in)
+ */
+async function cashoutPlace() {
+  const l = load();
+  const day = arg("--day", "2026-12-05");
+  const s = await state();
+  const E = s.fixtures.filter((f) => f.phase === "pre" && f.kickoff.startsWith(day) && !f.replay && f.league === "epl" && f.markets.some((m) => m.status === "open"));
+  console.log(`${E.length} EPL fixtures with open markets on ${day}`);
+  if (E.length < 4) throw new Error("need at least 4 open EPL fixtures");
+  const kp = wallet(`cashout-${day}`);
+  const persona = `cashout-${day}`;
+  l.wallets[persona] = kp.publicKey.toBase58();
+  await fund(kp, 80);
+  console.log(`${persona} ${kp.publicKey.toBase58()} ${await usdc(kp.publicKey)} mUSDC`);
+  const last = () => l.bets[l.bets.length - 1];
+  const mark = (plan: BetRecord["plan"]) => {
+    const b = last();
+    if (b?.persona === persona && b.sig) b.plan = plan;
+    save(l);
+    return b?.sig ? b : null;
+  };
+
+  // before kick-off: single → AMM sale
+  await single(l, persona, kp, leg(E[0], "1X2:D"), 10);
+  const s1 = mark("now");
+  // before kick-off: double → pool buy-back
+  await acca(l, persona, kp, [leg(E[1], favourite(E[1])), leg(E[2], favourite(E[2]))], 5);
+  const a1 = mark("now");
+  // held for in play
+  await single(l, persona, kp, leg(E[3], favourite(E[3])), 10);
+  mark("inplay");
+  await acca(l, persona, kp, [leg(E[0], favourite(E[0])), leg(E[E.length - 1], "OU25", "yes")], 5);
+  mark("inplay");
+
+  await new Promise((r) => setTimeout(r, 6_000)); // let /api/me see the new positions
+  for (const b of [s1, a1]) if (b) await cashOut(l, b, kp, "before kick-off");
+}
+
 // ------------------------------------------------------------------ commands
 
 async function place() {
@@ -280,7 +359,20 @@ async function inplay() {
       await single(l, "inplay", kp, { market: w.address, fixtureId: f.id, kind: w.kind, label: w.label, side: Math.random() < 0.5 ? "yes" : "no", pick: "" } as LegRef, 3);
       const last = l.bets[l.bets.length - 1];
       last.legs[0].pick = pickName(f, w, last.legs[0].side);
+      // one goal-window bet per match is cashed out (AMM sale in play) on the next pass
+      if (last.sig && !l.bets.some((b) => b.plan === "gw" && b.legs[0].fixtureId === f.id)) last.plan = "gw";
       save(l);
+    }
+    // in-play cash outs: goal-window bets a pass after placing; held bets once a leg is ≥ 15' in
+    const live = new Map(s.fixtures.map((f) => [f.id, f]));
+    for (const b of l.bets.filter((x) => x.sig && !x.cashOut?.sig && (x.plan === "gw" || x.plan === "inplay"))) {
+      if (b.cashOut?.error && Date.now() - new Date(b.cashOut.at).getTime() < 120_000) continue; // back off after a refusal
+      const fx = b.legs.map((g) => live.get(g.fixtureId)).filter(Boolean) as FixtureView[];
+      const ready = b.plan === "gw" ? Date.now() - new Date(b.placedAt).getTime() > 50_000 : fx.some((f) => f.phase === "HT" || ((f.phase === "1H" || f.phase === "2H") && f.minute >= 15));
+      if (!ready) continue;
+      const f = fx.find((x) => ["1H", "HT", "2H"].includes(x.phase));
+      const ok = await cashOut(l, b, wallet(b.persona), f ? `${f.home.short} v ${f.away.short} ${f.clock} ${f.score.home}-${f.score.away}` : "");
+      if (!ok && b.plan === "gw") b.plan = undefined; // the window closed first: nothing to cash out
     }
     await new Promise((r) => setTimeout(r, 20_000));
   }
@@ -340,6 +432,22 @@ async function verify() {
     let status = "pending";
     let check = true;
     const kp = wallet(b.persona);
+    if (b.cashOut?.sig) {
+      // Cashed out: the money arrived (within the 3% slippage allowance of what the app showed)
+      // and the chain agrees: acca status CashedOut with payout = amount paid; single shares gone.
+      const c = b.cashOut;
+      let chainOk = true;
+      if (b.type === "acca") {
+        const acc = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.toBase58() === b.acca));
+        chainOk = acc?.account.status === 3 && Math.abs(acc.account.payout.toNumber() / 1e6 - (c.got ?? 0)) < 0.000001;
+      }
+      const okAmt = (c.got ?? 0) >= (c.expect ?? 0) * 0.97 - 0.000001;
+      const ok = chainOk && okAmt;
+      if (ok) pass++;
+      else fail++;
+      rows.push(`| ${b.persona} | ${b.type} cash out${c.inPlay ? " (in play)" : ""} | ${b.legs.map((x) => x.pick).join(" + ")} | ${b.stake} | ${b.odds ?? ""} | cashed out ${c.got} via ${c.via === "amm" ? "AMM sale" : "house buy-back"} (shown ${c.expect}${c.minute ? `, ${c.minute}` : ""})${chainOk ? "" : ", chain disagrees"} | ${ok ? "✅" : "❌"} |`);
+      continue;
+    }
     if (allKnown && b.type === "single") {
       status = won ? `won ${b.shares}` : "lost";
       if (won) {
@@ -394,7 +502,7 @@ async function verify() {
   console.log(md);
 }
 
-const main = { place, inplay, verify }[CMD as "place" | "inplay" | "verify"];
+const main = { place, inplay, verify, cashout: cashoutPlace }[CMD as "place" | "inplay" | "verify" | "cashout"];
 if (!main) throw new Error(`unknown command ${CMD}`);
 main()
   .then(() => process.exit(0))
