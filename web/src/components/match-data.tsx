@@ -268,9 +268,11 @@ function MatchPitch({ f, data }: { f: FixtureView; data: Data | null }) {
 // ------------------------------------------------------------------------- stats
 
 function StatLine({ r, big = false }: { r: StatRow; big?: boolean }) {
+  // records and streaks ("6-4", "W2") aren't quantities: no bar for them
+  const comparable = ![r.home, r.away].some((v) => /[a-z]/i.test(v.replace(/%$/, "")) || /^\d+-\d+$/.test(v));
   const total = r.homeNum + r.awayNum;
   const hp = total > 0 ? (r.homeNum / total) * 100 : 50;
-  const lead = r.homeNum === r.awayNum ? 0 : r.homeNum > r.awayNum ? -1 : 1;
+  const lead = !comparable || r.homeNum === r.awayNum ? 0 : r.homeNum > r.awayNum ? -1 : 1;
   return (
     <li className="py-2">
       <div className="mb-1.5 grid grid-cols-[1fr_auto_1fr] items-baseline gap-3">
@@ -278,10 +280,12 @@ function StatLine({ r, big = false }: { r: StatRow; big?: boolean }) {
         <span className="text-center text-xs text-muted">{r.label}</span>
         <span className={`num text-right ${big ? "font-display text-h" : "text-sm font-semibold"} ${lead === -1 ? "text-muted" : ""}`}>{r.away}</span>
       </div>
-      <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        <span className="rounded-l-full bg-chalk" style={{ width: `${hp}%` }} />
-        <span className="flex-1 rounded-r-full bg-chalk/30" />
-      </div>
+      {comparable && (
+        <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+          <span className="rounded-l-full bg-chalk" style={{ width: `${hp}%` }} />
+          <span className="flex-1 rounded-r-full bg-chalk/30" />
+        </div>
+      )}
     </li>
   );
 }
@@ -305,7 +309,7 @@ function MatchStats({ f, data }: { f: FixtureView; data: Data | null }) {
     <section aria-labelledby="stats-h" className="rounded-l bg-stand p-4 sm:p-5">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="stats-h" className="font-display text-lead">
-          Match stats
+          {f.phase === "pre" ? "Season form" : "Match stats"}
         </h2>
         <span className="flex items-center gap-3 text-xs text-muted">
           <span className="flex items-center gap-1.5">
