@@ -23,14 +23,16 @@ export async function ourMarkets(maxAgeMs = 2_000): Promise<MarketState[]> {
   return markets;
 }
 
-export function marketStatus(m: MarketState, now: number): MarketStatus {
+export function marketStatus(m: MarketState, now: number, score?: { home: number; away: number }): MarketStatus {
   if (m.resolved) return "settled";
   if (m.suspended) {
     const k = m.parsed?.kind ?? "";
     // pre-match markets withdrawn at kick-off are closed; windows withdrawn on a goal are suspended
     if (k.startsWith("GW:")) {
       const w = parseWindowLabel(m.parsed!.label);
-      return w && now - m.lastAccrualTs < 90 ? "suspended" : "closed";
+      // Card yellow means a goal suspension only: a window that simply ran out is closed.
+      const goal = !!w && !!score && (score.home !== w.home || score.away !== w.away);
+      return goal && now - m.lastAccrualTs < 90 ? "suspended" : "closed";
     }
     return "closed";
   }
@@ -38,7 +40,7 @@ export function marketStatus(m: MarketState, now: number): MarketStatus {
   return "open";
 }
 
-export function marketView(m: MarketState, now: number): MarketView {
+export function marketView(m: MarketState, now: number, score?: { home: number; away: number }): MarketView {
   const kind = m.parsed?.kind ?? "";
   return {
     address: m.address,
@@ -46,7 +48,7 @@ export function marketView(m: MarketState, now: number): MarketView {
     label: m.parsed?.label ?? m.name,
     price: m.price,
     seedPrice: m.initialPriceBps / 1e4,
-    status: marketStatus(m, now),
+    status: marketStatus(m, now, score),
     winningSide: m.winningSide,
     endTs: m.endTs,
     window: kind.startsWith("GW:") ? parseWindowLabel(m.parsed!.label) ?? undefined : undefined,
@@ -98,11 +100,12 @@ export async function getState(): Promise<StateView> {
   const markets = await ourMarkets();
   const [fixtures, pool] = await Promise.all([allFixtures(markets, now), poolView()]);
   const byFixture = new Map<string, MarketView[]>();
+  const scoreOf = new Map(fixtures.map((f) => [f.id, f.score]));
   for (const m of markets) {
     const id = m.parsed?.eventId;
     if (!id) continue;
     const arr = byFixture.get(id) ?? [];
-    arr.push(marketView(m, now));
+    arr.push(marketView(m, now, scoreOf.get(id)));
     byFixture.set(id, arr);
   }
   const views: FixtureView[] = fixtures
