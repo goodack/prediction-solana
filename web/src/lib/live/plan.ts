@@ -15,6 +15,7 @@ import type { Fixture, Goal } from "../feeds/types";
 import { goalTimelineMinute } from "../feeds/replay";
 import { lambdaFromOver25, windowProb, type FairPrices } from "../feeds/fair";
 import type { MarketKind } from "../chain/names";
+import { prematchOpensAt } from "../schedule";
 
 export const CFG = {
   prematchHours: Number(process.env.PREMATCH_HOURS ?? 30),
@@ -50,7 +51,7 @@ export function parseWindowLabel(label: string): WindowLabel | null {
   return m ? { start: +m[1], end: +m[2], home: +m[3], away: +m[4] } : null;
 }
 
-const halfEnd = (min: number) => (min <= 45 ? 45 : 90);
+const halfEnd = (phase: string) => (phase === "1H" ? 45 : 90);
 
 /** Did a goal land inside the window? (A window ending at 45/90 includes added time.) */
 export function goalInWindow(goals: Goal[], w: WindowLabel): boolean {
@@ -102,9 +103,11 @@ export function plan(i: PlanInput): Action[] {
     const ko = Math.floor(new Date(f.kickoff).getTime() / 1000);
     const fair = i.fair.get(f.id);
 
-    // ---- pre-match: create
-    if (f.phase === "pre" && ko - i.now <= CFG.prematchHours * 3600 && ko - i.now > 120 && fair) {
-      const endTs = ko + Math.round((115 * 60) / speed) + 60;
+    // ---- pre-match: create. Trading ends on-chain at kick-off (end_ts = kick-off), so nobody
+    // can trade a pre-match market in play, even directly on the pm-AMM.
+    const opens = f.replay ? 0 : prematchOpensAt(f.kickoff, CFG.prematchHours);
+    if (f.phase === "pre" && i.now >= opens && ko - i.now > 420 && fair) {
+      const endTs = ko;
       const want: [MarketKind, string, number][] = [
         ["1X2:H", f.home.short, fair.home],
         ["1X2:D", "Draw", fair.draw],
@@ -133,7 +136,8 @@ export function plan(i: PlanInput): Action[] {
     for (const m of ms) {
       const k = m.parsed!.kind;
       if (!(k.startsWith("1X2:") || k === "OU25")) continue;
-      if (!m.resolved && !m.suspended && f.phase !== "pre") out.push({ type: "suspend", market: m.address, fixtureId: f.id, reason: "kick-off" });
+      // withdraw the pool's liquidity just before kick-off, while the market can still be traded
+      if (!m.resolved && !m.suspended && (f.phase !== "pre" || i.now >= ko - 90)) out.push({ type: "suspend", market: m.address, fixtureId: f.id, reason: "kick-off" });
       if (!m.resolved && f.phase === "FT" && i.now > m.endTs) {
         const { home: h, away: a } = f.score;
         const yes = k === "1X2:H" ? h > a : k === "1X2:D" ? h === a : k === "1X2:A" ? a > h : h + a >= 3;
@@ -176,7 +180,8 @@ export function plan(i: PlanInput): Action[] {
     if (live && (!openWindow || willSuspend)) {
       const coolingDown = latest && latest.m.suspended && i.now - latest.m.lastAccrualTs < CFG.cooldownSecs;
       const start = Math.max(f.minute + 1, f.phase === "2H" ? 46 : 1);
-      const end = Math.min(start + CFG.windowMins, halfEnd(start));
+      // windows never span half-time (and none open in first-half added time)
+      const end = Math.min(start + CFG.windowMins, halfEnd(f.phase));
       const sameMinute = latest && latest.opened === Math.floor(i.now / 60);
       if (!willSuspend && !coolingDown && !sameMinute && end - start >= 3) {
         const lambda = lambdaFromOver25(fair?.over25 ?? 0.55);
@@ -202,7 +207,10 @@ export function plan(i: PlanInput): Action[] {
   for (const m of i.markets) {
     if (m.resolved && !i.closed.has(m.address)) out.push({ type: "winddown", market: m.address, fixtureId: m.parsed?.eventId ?? "?" });
     const fid = m.parsed?.eventId;
-    if (!m.resolved && (!fid || !fixtureIds.has(fid)) && i.now > m.endTs + CFG.orphanGraceSecs) {
+    // orphans: only markets whose fixture key isn't an ESPN id or a replay (e.g. test markets);
+    // a failed ESPN fetch must never resolve a real fixture's market
+    const realFixture = !!fid && (/^\d+$/.test(fid) || fid.startsWith("R"));
+    if (!m.resolved && !realFixture && (!fid || !fixtureIds.has(fid)) && i.now > m.endTs + CFG.orphanGraceSecs) {
       out.push({ type: "resolve", market: m.address, fixtureId: fid ?? "?", side: "no", why: "orphan (no fixture)" });
     }
   }

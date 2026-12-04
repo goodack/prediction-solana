@@ -54,5 +54,6 @@ export function server() {
 }
 
 export function relaySecret(): string {
-  return process.env.RELAY_SECRET ?? (process.env.VERCEL ? "" : "dev-relay-secret");
+  // fail closed: the dev secret only exists in `next dev`
+  return process.env.RELAY_SECRET ?? (process.env.NODE_ENV === "development" ? "dev-relay-secret" : "");
 }

@@ -8,7 +8,7 @@ export const maxDuration = 300;
 /** Vercel cron (every minute): run the live loop for ~55 s, ticking every 3 s. */
 export async function GET(req: Request) {
   const auth = req.headers.get("authorization");
-  if (process.env.CRON_SECRET && auth !== `Bearer ${process.env.CRON_SECRET}`) return json({ error: "unauthorized" }, 401);
+  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) return json({ error: "unauthorized" }, 401);
   const { conn, operator, sponsor } = server();
   const lines: string[] = [];
   const r = await runLoop({ conn, operator, sponsor, log: (m) => { lines.push(m); console.log(m); } }, Number(process.env.LOOP_BUDGET_MS ?? 55_000));

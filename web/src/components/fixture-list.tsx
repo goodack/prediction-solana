@@ -2,10 +2,11 @@
 import type { FixtureView } from "@/lib/state-types";
 import { Crest, LiveDot, OddsButton } from "./primitives";
 import { useApp } from "./store";
+import { prematchOpensAt } from "@/lib/schedule";
 import { dayLabel, isLive, marketsOf, sortFixtures, statusText, windowRange } from "./fixture-utils";
 
 function opensAt(kickoff: string): string {
-  const t = new Date(new Date(kickoff).getTime() - 30 * 3600_000);
+  const t = new Date(prematchOpensAt(kickoff) * 1000);
   return `${t.toLocaleDateString("en-GB", { weekday: "short" })} ${t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 }
 

@@ -63,7 +63,7 @@ function fixtureOf(fixtureId: string) {
 }
 
 export async function buildSingle(user: PublicKey, marketAddr: string, side: "yes" | "no", amount: number) {
-  if (!(amount > 0) || amount > MAX_SINGLE_STAKE) throw new RelayError(`Stake must be between 0 and ${MAX_SINGLE_STAKE} mUSDC`);
+  if (!(amount >= 1) || amount > MAX_SINGLE_STAKE) throw new RelayError(`Stake must be between 1 and ${MAX_SINGLE_STAKE} mUSDC`);
   const { conn, sponsor } = server();
   const m = (await ourMarkets(1_000)).find((x) => x.address === marketAddr);
   if (!m) throw new RelayError("Unknown market");
@@ -101,15 +101,21 @@ export async function buildClaim(user: PublicKey, marketAddr: string) {
 
 /** Price an acca from the live AMM prices of its legs and sign the quote (30 s). */
 export async function quoteAcca(user: PublicKey, legs: { market: string; side: 1 | 2 }[], stake: number) {
-  if (!(stake > 0) || stake > MAX_ACCA_STAKE) throw new RelayError(`Acca stake must be between 0 and ${MAX_ACCA_STAKE} mUSDC`);
+  if (!(stake >= 1) || stake > MAX_ACCA_STAKE) throw new RelayError(`Acca stake must be between 1 and ${MAX_ACCA_STAKE} mUSDC`);
   const { conn, quoter } = server();
   const markets = await ourMarkets(1_000);
   const qlegs: QuoteLeg[] = legs.map((l) => {
     const m = markets.find((x) => x.address === l.market);
     if (!m || marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("A leg is no longer available", 409);
     if (m.parsed!.kind.startsWith("GW:")) throw new RelayError("In-play windows can't go in an acca");
-    const p = l.side === 1 ? m.price : 1 - m.price;
-    return { market: l.market, fixtureId: m.parsed!.eventId, side: l.side, fairProb: p };
+    // Locked odds come from the fair price the market opened at (Polymarket), not the thin AMM
+    // spot, which anyone can push for 30 s. Use whichever is shorter, and refuse legs whose spot
+    // has been pushed far from fair.
+    const spot = l.side === 1 ? m.price : 1 - m.price;
+    const seed = m.initialPriceBps / 10_000;
+    const fair = l.side === 1 ? seed : 1 - seed;
+    if (Math.abs(spot - fair) > 0.2) throw new RelayError("A leg's price is moving fast: try again shortly", 409);
+    return { market: l.market, fixtureId: m.parsed!.eventId, side: l.side, fairProb: Math.max(spot, fair) };
   });
   const pool = await A.fetchPool(conn);
   if (!pool || pool.paused) throw new RelayError("The house is closed right now", 503);

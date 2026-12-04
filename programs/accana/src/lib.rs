@@ -28,6 +28,9 @@ pub const BPS: u64 = 10_000;
 
 /// PREDICT pm-AMM program (devnet + mainnet share the id).
 pub const PM_AMM_ID: Pubkey = pubkey!("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
+/// pm-AMM protocol DAO (receives the DAO half of swap fees).
+pub const PM_AMM_DAO: Pubkey = pubkey!("4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph");
+pub const SPL_TOKEN_ID: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 
 pub const POOL_SEED: &[u8] = b"pool";
 pub const AUTHORITY_SEED: &[u8] = b"authority";
@@ -297,19 +300,22 @@ pub mod accana {
         require!(now >= p.last_epoch_ts + p.epoch_interval_secs, AccanaError::EpochNotDue);
         require!(p.liability == 0 && p.open_tickets == 0, AccanaError::OpenExposure);
         require!(p.open_markets == 0, AccanaError::OpenExposure);
-        let equity_now = ctx
+        // Gross = what LPs + the reserve own. If losses ate into the reserve's share of the
+        // vault, the reserve is whatever is left and LP equity is zero (never an error).
+        let gross = ctx
             .accounts
             .vault
             .amount
-            .checked_sub(p.reserve)
-            .and_then(|v| v.checked_sub(p.protocol_fees))
+            .checked_sub(p.protocol_fees)
             .and_then(|v| v.checked_sub(p.pending_deposits))
             .and_then(|v| v.checked_sub(p.claimable))
             .ok_or(AccanaError::InsufficientFunds)?;
+        let reserve_avail = p.reserve.min(gross);
+        let equity_now = gross - reserve_avail;
         let out = math::process_epoch(math::EpochIn {
             equity_now,
             last_equity: p.last_equity,
-            reserve: p.reserve,
+            reserve: reserve_avail,
             protocol_fees: p.protocol_fees,
             total_shares: p.total_shares,
             hwm_price: p.hwm_price,
@@ -364,14 +370,36 @@ pub mod accana {
         let mut disc = [0u8; 8];
         disc.copy_from_slice(&data[..8]);
         require!(pm_ix::ALLOWED.contains(&disc), AccanaError::ForbiddenCpi);
-        let p = &mut ctx.accounts.pool;
-        if p.paused {
-            require!(
-                disc != pm_ix::INITIALIZE_MARKET && disc != pm_ix::DEPOSIT_LIQUIDITY,
-                AccanaError::Paused
-            );
-        }
         let authority_key = ctx.accounts.authority.key();
+        {
+            let p = &ctx.accounts.pool;
+            if p.paused {
+                require!(
+                    disc != pm_ix::INITIALIZE_MARKET && disc != pm_ix::DEPOSIT_LIQUIDITY && disc != pm_ix::SWAP,
+                    AccanaError::Paused
+                );
+            }
+        }
+        // The target market (index 0 for accrue, 1 otherwise) must be one of ours. A new market
+        // in initialize_market gets the PDA as authority because the PDA is the signer.
+        let market_idx = if disc == pm_ix::ACCRUE { 0 } else { 1 };
+        let market_ai = ctx.remaining_accounts.get(market_idx).ok_or(AccanaError::ForbiddenCpi)?;
+        if disc != pm_ix::INITIALIZE_MARKET {
+            let m = read_pm_market(market_ai)?;
+            require_keys_eq!(m.authority, authority_key, AccanaError::UntrustedMarket);
+        }
+        // Every writable SPL token account must belong to the PDA, the market (its vault) or the
+        // pm-AMM DAO (fee account): pool money can't be routed anywhere else.
+        for a in ctx.remaining_accounts.iter() {
+            if a.is_writable && *a.owner == SPL_TOKEN_ID && a.data_len() == 165 {
+                let d = a.try_borrow_data()?;
+                let owner = Pubkey::try_from(&d[32..64]).map_err(|_| error!(AccanaError::ForbiddenCpi))?;
+                require!(
+                    owner == authority_key || owner == *market_ai.key || owner == PM_AMM_DAO,
+                    AccanaError::ForbiddenCpi
+                );
+            }
+        }
         let metas: Vec<AccountMeta> = ctx
             .remaining_accounts
             .iter()
@@ -384,7 +412,31 @@ pub mod accana {
         let ix = Instruction { program_id: PM_AMM_ID, accounts: metas, data };
         let mut infos: Vec<AccountInfo<'info>> = ctx.remaining_accounts.to_vec();
         infos.push(ctx.accounts.pm_amm_program.to_account_info());
-        invoke_signed(&ix, &infos, &[&[AUTHORITY_SEED, &[p.authority_bump]]])?;
+        let bump = ctx.accounts.pool.authority_bump;
+        invoke_signed(&ix, &infos, &[&[AUTHORITY_SEED, &[bump]]])?;
+
+        // Seeding/trading must never spend money the pool owes: open acca payouts, queued
+        // deposits, LP withdrawals and protocol fees stay covered by the vault. The vault is the
+        // PDA's collateral account, present in the forwarded accounts whenever collateral moves.
+        let p = &mut ctx.accounts.pool;
+        let vault_amount = match ctx.remaining_accounts.iter().find(|a| *a.key == p.vault) {
+            Some(v) => {
+                let d = v.try_borrow_data()?;
+                require!(d.len() >= 72, AccanaError::ForbiddenCpi);
+                Some(u64::from_le_bytes(d[64..72].try_into().unwrap()))
+            }
+            None => None,
+        };
+        let owed = p
+            .liability
+            .checked_add(p.pending_deposits)
+            .and_then(|v| v.checked_add(p.claimable))
+            .and_then(|v| v.checked_add(p.protocol_fees))
+            .ok_or(AccanaError::MathOverflow)?;
+        if disc == pm_ix::DEPOSIT_LIQUIDITY || disc == pm_ix::SWAP {
+            let amount = vault_amount.ok_or(AccanaError::ForbiddenCpi)?;
+            require!(amount >= owed, AccanaError::ExposureExceeded);
+        }
         if disc == pm_ix::INITIALIZE_MARKET {
             p.open_markets += 1;
         }

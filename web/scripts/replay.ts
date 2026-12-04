@@ -18,7 +18,7 @@ import { kp, link, log, rpcUrl } from "./lib";
   const startUnix = Math.floor(Date.now() / 1000) + Math.round(Number(mins) * 60);
   const id = replayFixtureId({ espnId, startUnix, speed });
   const fair = await fairPrices(src);
-  const endTs = startUnix + Math.round((115 * 60) / speed) + 60;
+  const endTs = startUnix; // pre-match trading ends on-chain at kick-off
   for (const [kind, label, p] of [["1X2:H", src.home.short, fair.home], ["1X2:D", "Draw", fair.draw], ["1X2:A", src.away.short, fair.away], ["OU25", "Over 2.5", fair.over25]] as const) {
     const r = await H.createMarket({ conn, operator: kp("operator.json") }, { eventId: id, kind, label, endTs, priceBps: Math.round(p * 10_000), seed: CFG.prematchSeed });
     log(`${kind} ${r.market.toBase58()} ${link(r.sig, url)}`);

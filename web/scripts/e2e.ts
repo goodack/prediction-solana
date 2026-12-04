@@ -16,6 +16,7 @@ import * as H from "../src/lib/chain/house";
 import * as M from "../src/lib/chain/pmamm";
 import * as P from "../src/lib/chain/pda";
 import { send } from "../src/lib/chain/tx";
+import { MUSDC as MUSDC_ } from "../src/lib/chain/config";
 import { priceAcca } from "../src/lib/pricing/acca";
 import {
   airdropLocal, chainNow, expectFail, isLocal, kp, link, log, mintLocal, rpcUrl, tokenUi, transferSol, transferUsdc, usdc,
@@ -117,6 +118,15 @@ async function main() {
   const rogueId = BigInt(Date.now());
   await send(conn, [await M.ixInitializeMarket(conn, { authority: deployer.publicKey, id: rogueId, endTs: end, name: `${E2}x|1X2:H|rogue`, initialPriceBps: 5_000 })], [deployer]);
   await expectFail("leg on a market the house didn't create", place({ legs: [{ market: home, side: 1 }, { market: P.marketPda(rogueId), side: 1 }] }), "UntrustedMarket");
+  // market_cpi guards: the operator can't trade pool money into a foreign market, or route it
+  // to a token account that isn't the pool's
+  const h2 = { conn, operator };
+  await expectFail("market_cpi swap into a market the house didn't create", (async () => send(conn, [await A.wrapMarketCpi(conn, operator.publicKey,
+    await M.ixSwap(conn, { signer: P.authorityPda(), market: P.marketPda(rogueId), direction: "usdcToYes", amountIn: 1_000_000n, creator: deployer.publicKey }))], [operator]))(), "UntrustedMarket");
+  const evil = await M.ixSwap(conn, { signer: P.authorityPda(), market: home, direction: "usdcToYes", amountIn: 1_000_000n, creator: P.authorityPda() });
+  evil.keys[6] = { ...evil.keys[6], pubkey: P.ata(MUSDC_, deployer.publicKey) };
+  await expectFail("market_cpi routing pool money to a foreign token account", (async () => send(conn, [await A.wrapMarketCpi(conn, operator.publicKey, evil)], [operator]))(), "ForbiddenCpi");
+  void h2;
   const accaSig = await place();
   const accaAddr = P.accaPda(user.publicKey, 1n);
   log(`(c) acca placed: Chelsea + Over 2.5, stake 10 @ ${q.offeredDecimal} (fair ${q.fairDecimal}, 5%/leg) → payout ${q.payout / 1e6} ${link(accaSig, url)}`);
@@ -130,17 +140,20 @@ async function main() {
   const ws = await M.fetchMarket(conn, win);
   log(`    window suspended=${ws!.suspended} lZero=${ws!.lZero}`);
   await expectFail("bet on a suspended market", swapAs(user, win, "usdcToYes", 5n * U), "Error");
-  log(`    GOAL → suspend match odds (Liverpool) ${link(await H.suspend(h, away), url)}`);
-  const sigs = await H.reopen(h, away, 300n * U, 0.18);
-  log(`    reopen Liverpool at new fair 18%: ${sigs.map((s) => link(s, url)).join(" ")} → price ${((await M.fetchMarket(conn, away))!.price! * 100).toFixed(2)}%`);
-  log(`    redeem pool inventory: ${link(await H.redeemInventory(h, win), url)} ${link(await H.redeemInventory(h, away), url)}`);
+  // production behaviour after a goal: the next window opens as a fresh market at the new fair price
+  const next = await mk(E1, `GW:${Math.floor(Date.now() / 60_000) + 1}`, "Goal 24-34'", 2_200, 200n * U);
+  log(`    next window reopened at fair 22%: price ${((await M.fetchMarket(conn, next))!.price! * 100).toFixed(2)}%`);
+  // repricer on a live market (bets pushed Chelsea from 45% → ~48%; pull it back to fair)
+  const rp = await H.repriceTo(h, home, 0.45);
+  log(`    repricer: Chelsea back to fair 45% ${link(rp, url)} → ${((await M.fetchMarket(conn, home))!.price! * 100).toFixed(2)}%`);
+  log(`    redeem pool inventory: ${link(await H.redeemInventory(h, win), url)}`);
 
   // ---------------------------------------------------------------- resolve + settle
   const wait = end - (await chainNow(conn)) + 3;
   log(`waiting ${wait}s for end_ts…`);
   await new Promise((r) => setTimeout(r, wait * 1000));
   const userPre = await usdc(conn, user.publicKey);
-  for (const [m, side, label] of [[home, "yes", "Chelsea won"], [over, "yes", "Over 2.5"], [away, "no", "Liverpool lost"], [win, "yes", "goal in window"]] as const) {
+  for (const [m, side, label] of [[home, "yes", "Chelsea won"], [over, "yes", "Over 2.5"], [away, "no", "Liverpool lost"], [win, "yes", "goal in window"], [next, "no", "no goal in next window"]] as const) {
     const s = await H.resolveAndWindDown(h, m, side);
     log(`resolve ${label} + pool claim + close_market: ${s.map((x) => link(x, url)).join(" ")}`);
   }

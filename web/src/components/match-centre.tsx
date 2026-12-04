@@ -188,7 +188,7 @@ function MarketBlock({ title, note, children }: { title: string; note?: string; 
 
 function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | undefined {
   const present = ms.filter(Boolean) as MarketView[];
-  if (present.length === 0) return f.phase === "pre" ? "Opens 30 hours before kick-off" : undefined;
+  if (present.length === 0) return f.phase === "pre" ? "Opens on matchday at 08:00 CET" : undefined;
   if (present.every((m) => m.status === "settled")) return "Settled";
   if (f.phase !== "pre") return "Closed at kick-off. Settles at full time";
   return "Odds lock when you place";

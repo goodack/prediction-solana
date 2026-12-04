@@ -22,7 +22,7 @@ if [ ! -f $WORK/musdc.json ]; then
     fs.writeFileSync(process.argv[1]+"/musdc.json", raw.replace(j.account.data[0], d.toString("base64")));
   ' $WORK $DEPLOYER "$PWD"
 fi
-COPYFILE_DISABLE=1 exec solana-test-validator --reset --ledger $WORK/ledger --quiet \
+COPYFILE_DISABLE=1 exec solana-test-validator --reset --ledger $WORK/ledger --quiet --limit-ledger-size 10000000 \
   --rpc-port 18899 --gossip-port 18000 --dynamic-port-range 18001-18040 --faucet-port 19900 -u "$HELIUS_DEVNET_URL" \
   --clone-upgradeable-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y \
   --clone-upgradeable-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s \

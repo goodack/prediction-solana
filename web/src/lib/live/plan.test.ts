@@ -3,6 +3,7 @@ import type { MarketState } from "../chain/pmamm";
 import type { Fixture } from "../feeds/types";
 import { replayAt, replayDurationSecs, type ReplayId } from "../feeds/replay";
 import { goalInWindow, parseWindowLabel, plan, type Action } from "./plan";
+import { prematchOpensAt } from "../schedule";
 
 const team = (id: string, name: string) => ({ id, name, short: name, abbr: name.slice(0, 3).toUpperCase(), logo: "" });
 
@@ -78,7 +79,10 @@ describe("replayed match through the planner", () => {
     for (const k of ["1X2:H", "1X2:D", "1X2:A", "OU25"]) expect(kinds).toContain(k);
     const ko = log.filter((l) => l.a.type === "suspend" && l.a.reason === "kick-off");
     expect(ko).toHaveLength(4);
-    expect(Math.min(...ko.map((l) => l.t))).toBeGreaterThanOrEqual(r.startUnix);
+    // liquidity comes out in the last 90 s before kick-off; trading ends on-chain at kick-off
+    expect(Math.min(...ko.map((l) => l.t))).toBeGreaterThanOrEqual(r.startUnix - 95);
+    const pre = markets.filter((m) => !m.parsed!.kind.startsWith("GW:"));
+    for (const m of pre) expect(m.endTs).toBe(r.startUnix);
   });
 
   it("suspends the open window on each goal, then reopens after a cool-down", () => {
@@ -158,5 +162,28 @@ describe("overlap guard", () => {
     const acts = plan({ now, fixtures: [f], markets: [w("old", "GW:100"), w("new", "GW:101")], closed: new Set(), fair, speed: () => 6 });
     expect(acts.filter((a) => a.type === "suspend").map((a) => "market" in a && a.market)).toEqual(["old"]);
     expect(acts.some((a) => a.type === "create")).toBe(false);
+  });
+});
+
+describe("review fixes", () => {
+  it("opens matchday markets no earlier than 08:00 CET on the day (after the epoch)", () => {
+    expect(new Date(prematchOpensAt("2026-12-05T12:30:00Z") * 1000).toISOString()).toBe("2026-12-05T07:00:00.000Z");
+    expect(new Date(prematchOpensAt("2026-12-05T20:00:00Z") * 1000).toISOString()).toBe("2026-12-05T07:00:00.000Z");
+  });
+  it("never opens a goal window in first-half added time", () => {
+    const r: ReplayId = { espnId: "401879213", startUnix: 1_800_000_000, speed: 6 };
+    const now = r.startUnix + Math.round((46 * 60) / 6); // 46th timeline minute = 45'+1'
+    const f = replayAt(source, r, now);
+    expect(f.phase).toBe("1H");
+    const acts = plan({ now, fixtures: [f], markets: [], closed: new Set(), fair, speed: () => 6 });
+    expect(acts.some((a) => a.type === "create" && a.kind.startsWith("GW:"))).toBe(false);
+  });
+  it("never resolves a real fixture's market as an orphan when its fixture is missing", () => {
+    const m = (eventId: string): MarketState => ({
+      address: eventId, marketId: "0", authority: "pda", name: "", parsed: { eventId, kind: "1X2:H", label: "" }, startTs: 0, endTs: 1000,
+      lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: 0, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 4500, price: 0.45, suspended: false,
+    });
+    const acts = plan({ now: 999_999, fixtures: [], markets: [m("401879213"), m("R1@2x3"), m("tabc")], closed: new Set(), fair });
+    expect(acts.filter((a) => a.type === "resolve").map((a) => "market" in a && a.market)).toEqual(["tabc"]);
   });
 });
