@@ -9,7 +9,7 @@ import { chromium } from "playwright";
   for (const [name, vp] of [["desktop", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]] as const) {
     const page = await browser.newPage({ viewport: vp, deviceScaleFactor: name === "phone" ? 2 : 1 });
     page.on("console", (m) => m.type() === "error" && console.log(`[${name} console]`, m.text().slice(0, 200)));
-    await page.goto(base + "/" + hash, { waitUntil: "networkidle" });
+    await page.goto(base + "/" + hash, { waitUntil: "load" });
     await page.waitForTimeout(3500);
     await page.screenshot({ path: `${out}/${name}${hash ? "-" + hash.replace(/[^a-z0-9]/gi, "") : ""}.png`, fullPage: name === "desktop" ? false : true });
     console.log("saved", name);

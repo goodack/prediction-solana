@@ -23,7 +23,7 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 2 });
   page.on("console", (m) => m.type() === "error" && console.log(`[${name}]`, m.text().slice(0, 160)));
-  await page.goto(base, { waitUntil: "networkidle" });
+  await page.goto(base, { waitUntil: "load" });
   const bal = await waitFunded(page);
   console.log(`[${name}] funded ${bal}`);
   if (name === "phone") {

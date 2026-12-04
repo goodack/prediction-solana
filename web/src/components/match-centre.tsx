@@ -4,6 +4,7 @@ import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
 import { useApp } from "./store";
 import { ballState, isLive, kickoffTime, dayLabel, marketsOf, twoWay, windowRange } from "./fixture-utils";
 import { leagueByCode } from "@/lib/leagues";
+import { MatchData } from "./match-data";
 import { prematchOpensAt } from "@/lib/schedule";
 
 const BALL_TEXT = { live: "Markets live", suspended: "Suspended", settled: "All settled", idle: "Pre-match" } as const;
@@ -276,6 +277,7 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
             </MarketBlock>
           </>
         )}
+        <MatchData f={f} />
         <OnChainNote f={f} />
       </article>
     );
@@ -302,6 +304,7 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
       </MarketBlock>
       </>
       )}
+      <MatchData f={f} />
       <OnChainNote f={f} />
     </article>
   );

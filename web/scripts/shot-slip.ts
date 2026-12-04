@@ -7,7 +7,7 @@ import { chromium } from "playwright";
   const browser = await chromium.launch();
   for (const [name, vp] of [["desktop", { width: 1440, height: 2000 }], ["phone", { width: 390, height: 844 }]] as const) {
     const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 2 });
-    await page.goto(base, { waitUntil: "networkidle" });
+    await page.goto(base, { waitUntil: "load" });
     await page.waitForTimeout(3000);
     const rows = page.locator("nav[aria-label=Fixtures] div.group").filter({ has: page.locator("div.grid-cols-3 button[aria-pressed]:not([disabled])") });
     for (let i = 0; i < n; i++) await rows.nth(i).locator("div.grid-cols-3 button[aria-pressed]:not([disabled])").nth(i % 3).click();
