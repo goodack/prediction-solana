@@ -74,7 +74,7 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
         <div className="mb-1 flex items-center gap-1.5 text-xs text-muted">
           {live && <LiveDot />}
           <span className={`num truncate ${live ? "font-semibold text-flare" : ""}`}>{statusText(f)}</span>
-          {f.replay && <span className="rounded-full border border-line px-1.5 text-[10px] leading-4 text-muted">Replay</span>}
+          {f.replay && <span className="rounded-full border border-line px-1.5 text-xs leading-4 text-muted">Replay</span>}
         </div>
         {[f.home, f.away].map((t, i) => (
           <div key={`${t.id}-${i}`} className="flex items-center gap-2 py-0.5">
@@ -98,7 +98,11 @@ export function LeagueChips({ fixtures }: { fixtures: FixtureView[] }) {
   const present = LEAGUES.filter((l) => fixtures.some((f) => f.league === l.code));
   const liveCount = (code?: string) => fixtures.filter((f) => isLive(f) && (!code || f.league === code)).length;
   return (
-    <div role="tablist" aria-label="Leagues" className="scrollbar-thin -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <div
+      role="tablist"
+      aria-label="Leagues"
+      className="scrollbar-thin -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+    >
       {[{ code: "top", name: "Top", logo: "" }, { code: "all", name: "All", logo: "" }, ...present].map((l) => {
         const on = filter === l.code;
         const n = l.code === "top" ? fixtures.filter((f) => isLive(f) && isTop(f)).length : liveCount(l.code === "all" ? undefined : l.code);
