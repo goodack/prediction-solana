@@ -1,0 +1,197 @@
+/**
+ * ESPN unofficial site API (keyless, no SLA). One scoreboard call per league-day gives fixtures,
+ * live score/clock, line scores and (football) goal details, so the loop polls only that.
+ */
+import { LEAGUES as ALL_LEAGUES, fixtureId, leagueByCode, type League } from "../leagues";
+import type { Fixture, Goal, Phase, Team } from "./types";
+
+const BASE = "https://site.api.espn.com/apis/site/v2/sports";
+/** Back-compat: the flagship football leagues. */
+export const LEAGUES = ALL_LEAGUES.filter((l) => l.auto);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function getJson(url: string): Promise<any> {
+  const u = url + (url.includes("?") ? "&" : "?") + "_=" + Math.floor(Date.now() / 2000);
+  const res = await fetch(u, {
+    headers: { "user-agent": "Mozilla/5.0 (accana demo)", accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!res.ok) throw new Error(`ESPN ${res.status}`);
+  return res.json();
+}
+
+export function ymd(d: Date): string {
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+const SHORT: Record<string, string> = {
+  "AFC Bournemouth": "Bournemouth",
+  "Brighton & Hove Albion": "Brighton",
+  "Manchester United": "Man United",
+  "Manchester City": "Man City",
+  "Nottingham Forest": "Nott'm Forest",
+  "Tottenham Hotspur": "Spurs",
+  "Wolverhampton Wanderers": "Wolves",
+  "West Ham United": "West Ham",
+  "Newcastle United": "Newcastle",
+  "Leeds United": "Leeds",
+  "Ipswich Town": "Ipswich",
+  "Coventry City": "Coventry",
+  "Hull City": "Hull",
+  "Paris Saint-Germain": "PSG",
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function team(c: any, lg: League): Team {
+  const t = c.team ?? {};
+  const name: string = t.displayName ?? t.name ?? "TBD";
+  // US sports: "Lakers", "Chiefs"; football: the club's short name
+  const short = lg.sport === "soccer" ? SHORT[name] ?? t.shortDisplayName ?? name : t.shortDisplayName ?? t.name ?? name;
+  return {
+    id: String(t.id ?? name),
+    name,
+    short,
+    abbr: t.abbreviation ?? name.slice(0, 3).toUpperCase(),
+    logo: t.logo ?? (lg.sport === "soccer" ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : ""),
+    color: t.color,
+  };
+}
+
+export function parseMinute(display: string | undefined): number {
+  if (!display) return 0;
+  const m = display.match(/(\d+)/);
+  return m ? Math.min(Number(m[1]), 120) : 0;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function phaseOf(status: any, lg: League): Phase {
+  const st = status?.type?.state;
+  const name: string = status?.type?.name ?? "";
+  if (/POSTPONED|CANCELED|CANCELLED|ABANDONED|SUSPENDED|DELAYED/.test(name) && st !== "in") return st === "post" ? "FT" : "postponed";
+  if (st === "pre") return "pre";
+  if (st === "post") return "FT";
+  if (lg.sport !== "soccer") return "live";
+  if (name === "STATUS_HALFTIME") return "HT";
+  return (status?.period ?? 1) >= 2 ? "2H" : "1H";
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseEvent(e: any, lgOrCode: League | string): Fixture {
+  const lg = typeof lgOrCode === "string" ? leagueByCode(lgOrCode) ?? ALL_LEAGUES[0] : lgOrCode;
+  const c = e.competitions[0];
+  const h = c.competitors.find((x: any) => x.homeAway === "home") ?? c.competitors[0]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const a = c.competitors.find((x: any) => x.homeAway === "away") ?? c.competitors[1]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const home = team(h, lg);
+  const away = team(a, lg);
+  const phase = phaseOf(c.status, lg);
+  const goals: Goal[] =
+    lg.sport === "soccer"
+      ? (c.details ?? [])
+          .filter((d: any) => d.scoringPlay && !/shootout/i.test(d.type?.text ?? "")) // eslint-disable-line @typescript-eslint/no-explicit-any
+          .map((d: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+            minute: parseMinute(d.clock?.displayValue),
+            display: d.clock?.displayValue ?? "",
+            side: String(d.team?.id) === home.id ? "home" : "away",
+            player: d.athletesInvolved?.[0]?.shortName ?? d.athletesInvolved?.[0]?.displayName,
+          }))
+      : [];
+  const soccer = lg.sport === "soccer";
+  const minute = !soccer ? 0 : phase === "pre" ? 0 : phase === "FT" ? 90 : phase === "HT" ? 45 : parseMinute(c.status?.displayClock);
+  const detail: string = c.status?.type?.shortDetail ?? c.status?.type?.detail ?? "";
+  const ls = (x: any) => (x?.linescores ?? []).map((p: any) => Number(p.value ?? p.displayValue ?? 0)); // eslint-disable-line @typescript-eslint/no-explicit-any
+  return {
+    id: fixtureId(lg, String(e.id)),
+    espnId: String(e.id),
+    league: lg.code,
+    sport: lg.sport,
+    leagueName: lg.name,
+    leagueLogo: lg.logo,
+    kickoff: c.date ?? e.date,
+    home,
+    away,
+    phase,
+    minute,
+    clock: soccer ? (phase === "HT" ? "HT" : phase === "FT" ? "FT" : phase === "pre" ? "" : c.status?.displayClock ?? "") : phase === "live" ? detail : phase === "FT" ? "Final" : "",
+    score: { home: Number(h.score ?? 0), away: Number(a.score ?? 0) },
+    goals,
+    detail,
+    periods: soccer ? undefined : { home: ls(h), away: ls(a) },
+    venue: c.venue?.fullName,
+  };
+}
+
+const dayCache = new Map<string, { at: number; fixtures: Fixture[] }>();
+
+/** One league-day of fixtures (ESPN no longer accepts date ranges). */
+async function leagueDay(lg: League, day: string, ttlMs: number): Promise<Fixture[]> {
+  const key = `${lg.code}:${day}`;
+  const hit = dayCache.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.fixtures;
+  try {
+    const d = await getJson(`${BASE}/${lg.espn}/scoreboard?dates=${day}&limit=200`);
+     
+    const fixtures = (d.events ?? []).filter((e: any) => e.competitions?.[0]?.competitors?.length === 2).map((e: any) => parseEvent(e, lg)); // eslint-disable-line @typescript-eslint/no-explicit-any
+    dayCache.set(key, { at: Date.now(), fixtures });
+    return fixtures;
+  } catch {
+    return hit?.fixtures ?? [];
+  }
+}
+
+export interface FetchOpts {
+  leagues?: League[];
+  daysBack?: number;
+  daysAhead?: number;
+  liveTtlMs?: number; // today's refresh for "hot" leagues
+  hot?: Set<string>; // league codes that need second-by-second scores (markets open / flagship)
+}
+
+/**
+ * Fixtures across leagues from `daysBack` to `daysAhead` (UTC days). Today refreshes every
+ * `liveTtlMs` for hot leagues (30 s otherwise); other days every 5 minutes.
+ */
+export async function fetchFixtures(o: FetchOpts = {}): Promise<Fixture[]> {
+  const leagues = o.leagues ?? ALL_LEAGUES;
+  const today = new Date();
+  const jobs: Promise<Fixture[]>[] = [];
+  for (let i = -(o.daysBack ?? 1); i <= (o.daysAhead ?? 3); i++) {
+    const day = ymd(new Date(today.getTime() + i * 86_400_000));
+    for (const lg of leagues) {
+      const hot = lg.auto || o.hot?.has(lg.code);
+      jobs.push(leagueDay(lg, day, i === 0 || i === -1 ? (hot ? o.liveTtlMs ?? 2_500 : 30_000) : 300_000));
+    }
+  }
+  const all = (await Promise.all(jobs)).flat();
+  const seen = new Set<string>();
+  return all.filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true))).sort((x, y) => x.kickoff.localeCompare(y.kickoff));
+}
+
+/** A single event (replays of finished matches, or fixtures outside the window). */
+export async function fetchEvent(espnId: string, lgOrCode: League | string): Promise<Fixture | null> {
+  const lg = typeof lgOrCode === "string" ? leagueByCode(lgOrCode) : lgOrCode;
+  if (!lg) return null;
+  try {
+    const d = await getJson(`${BASE}/${lg.espn}/summary?event=${espnId}`);
+    const comp = d.header?.competitions?.[0];
+    if (!comp) return null;
+    const ev = { id: d.header.id, date: comp.date, competitions: [{ ...comp, details: comp.details ?? keyEventsToDetails(d) }] };
+    return parseEvent(ev, lg);
+  } catch {
+    return null;
+  }
+}
+
+// summary has goals in keyEvents rather than competitions[0].details
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function keyEventsToDetails(d: any) {
+  return (d.keyEvents ?? [])
+    .filter((k: any) => k.scoringPlay) // eslint-disable-line @typescript-eslint/no-explicit-any
+    .map((k: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+      scoringPlay: true,
+      type: k.type,
+      clock: k.clock,
+      team: k.team,
+      athletesInvolved: k.participants?.map((p: any) => p.athlete), // eslint-disable-line @typescript-eslint/no-explicit-any
+    }));
+}

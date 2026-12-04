@@ -1,0 +1,18 @@
+[   1.6s] initialize_pool https://solscan.io/tx/3Yg6Pi2dkNkVDiGgSrGt2S1Hevmx38JFaSf6zCn53Zjk1Vn4oERCKAyuVXQ6vgPjMJTVMe6VWkwjHVDham3Tg4cz?cluster=devnet
+[   1.7s] pool CqhHAptAt4ynrMSDysHCN45PHa2PShfoiMj7FrbRtjR8 authority Dj2gnp2NQcGPrKGZeToJFrPwy8fwz7bQag4pn4UvXJyr vault 3Fcc1at3S7gL7Yn2wp9QUajRfAJqb1ties62tDauUeBk
+[   3.0s] fund authority 1.5 SOL https://solscan.io/tx/TrerffhXC6wiNKaDL4BdZ558xkQ44Mxy5EKLJJypUQXhkDZrS9Kpzja7wrHg9q2BNtfX2Ts3BnLBg7XNNb5vBcr?cluster=devnet
+[   4.1s] fund operator 0.3 SOL https://solscan.io/tx/EwUXjh1ooNpHhkcmj3SVQjE2XHvPyCHCnX6mLtopEdhxUUmaHRwNrHpzRHegq9UyiZ2NagsbxLkZvKHsCtGVYMn?cluster=devnet
+[   5.1s] move 1000 mUSDC operator.json → deployer https://solscan.io/tx/36iu6L8tz9Tz9wQ8YHkFunV7ESnVom1eeh9vSfM58FGsJzKgWmKUWau7f5RdDjsDfuaw3oBcgGfn7oV74PjRbVTe?cluster=devnet
+[   6.1s] move 1000 mUSDC quoter.json → deployer https://solscan.io/tx/3aXD4vSPv2zKHSrztcVrmhH92oBEB51jua5kaNgAFGK7isMXYPewSNbRJxZ8XYERxYakzgiE76f4BZBkoCSne9JQ?cluster=devnet
+[   7.0s] move 1000 mUSDC txodds-devnet-JCTT.json → deployer https://solscan.io/tx/5LX3STKuXaNwDrcMdZ5ctbPhpmtBA2iMuzWSbc7XYbsxzjqfRPY1NhgpABk3EFBUCWwPkChNKptfmcprPvEmPXB2?cluster=devnet
+[   8.1s] move 1003.74268 mUSDC pmamm-player-DUH8.json → deployer https://solscan.io/tx/4qU7BvCkL8Cin9zy92sStsZkeTDBi2g2maH3j1kCBz1At5EnE2psGE7p8fT3FwmnBnFcXzcp5t8Vy6f2d4HJh8gg?cluster=devnet
+[   9.1s] move 1105 mUSDC acca-test-user.json → deployer https://solscan.io/tx/3S7KzkLjGeKchMA6rpfkzW1ESbkPLr98bbygHwvTtKFuGQern8bcuJRDNutBX59n979g4LBMfaAA3Y3mpZ4AkxH1?cluster=devnet
+[  10.0s] move 256.066695 mUSDC pmamm-builder-YtNY.json → deployer https://solscan.io/tx/2TtfKKGaiGos6tLYZssQzYjaZCqTpmtJ6nyXv1TJpYpLin9zXnpchnLF8heZcAHAkkhZgifJMAa8FTRB6JVRrdVq?cluster=devnet
+[  12.0s] lp_deposit 5764.809375 (first LP: the protocol) https://solscan.io/tx/4aRFv6qXyVxqf13G396TFsqY98bUAU63zBZaE5xC5aBRLgE4mDRP7Jm4VJQc63fnKvQWKKRj3USNepMcr9vXfhE5?cluster=devnet
+[  12.9s] fund_reserve 300 (protocol first-loss) https://solscan.io/tx/45gNkL4BX6evnZKvZ9aiWyTtUyfRqv6joBNdWyPykCPsDE5TzbT9JfcPK18RBB8WYANgXACgvWvgLy6WYtpnJ2k8?cluster=devnet
+[  13.9s] process_epoch #0 https://solscan.io/tx/4MVrMXcYDatAfGhxJsgwtomDUvfa1EH6jdJys29GXER9UdMdJxWX8zV1KFfZDchU8r4aLxKh27ZxL1VxnYokLZgC?cluster=devnet
+[  14.9s] lp_settle https://solscan.io/tx/2QiCuDsAW94BqchsnMKdns5yXBcdj3UBzn2vUuT3eQpLjzzpLhnX46joKw9MAWXRgwtRaeWHEACRK1udmJf1748V?cluster=devnet
+[  15.8s] set_config epoch interval 20h https://solscan.io/tx/5R3mt72tY5bWzNZef4vMt7NMPrnEiVNB5YZf8yJ2TCWZQrH3nFj7eYwDDiXCvGCA55k6HWzRfKGTJkt5juUnJChS?cluster=devnet
+
+[exited with code 144]
+[  15.9s] pool: equity 5764.809375 reserve 300 shares 5764809375 epoch 1 open_markets 0 paused false

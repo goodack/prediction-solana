@@ -16,3 +16,6 @@ test-ledger/
 .context/
 .gstack/
 .DS_Store
+# test artefacts
+.anchor/
+*.so

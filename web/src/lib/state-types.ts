@@ -1,0 +1,95 @@
+// Shapes returned by /api/state and /api/me (client-safe: no server imports).
+import type { Fixture } from "./feeds/types";
+
+export type MarketStatus = "open" | "suspended" | "closed" | "settled";
+
+export interface MarketView {
+  address: string;
+  kind: string; // 1X2:H | 1X2:D | 1X2:A | OU25 | GW:<n>
+  label: string;
+  price: number | null; // YES probability (null when suspended/closed)
+  seedPrice: number; // initial (fair) price
+  status: MarketStatus;
+  winningSide: number; // 0 / 1 YES / 2 NO
+  endTs: number;
+  window?: { start: number; end: number; home: number; away: number };
+  suspendedAt?: number; // unix secs (last accrual when suspended)
+  amm?: { x: number; y: number; lEff: number }; // reserves (base units) for return estimates
+}
+
+export interface FixtureView extends Fixture {
+  markets: MarketView[];
+}
+
+export interface PoolView {
+  equity: number; // mUSDC
+  reserve: number;
+  protocolFees: number;
+  pendingDeposits: number;
+  claimable: number;
+  totalShares: number; // whole shares (6 dp)
+  sharePrice: number; // mUSDC per share
+  hwm: number;
+  epoch: number;
+  lastEpochTs: number;
+  epochIntervalSecs: number;
+  liability: number;
+  openTickets: number;
+  openMarkets: number;
+  paused: boolean;
+  vault: number;
+  capital: number;
+  ticketCap: number;
+  epochs: { epoch: number; price: number; pnl: number; ts: number }[];
+}
+
+export interface StateView {
+  serverTime: number;
+  fixtures: FixtureView[];
+  pool: PoolView | null;
+  program: string;
+  authority: string;
+}
+
+export interface PositionView {
+  market: string;
+  fixtureId: string;
+  kind: string;
+  label: string;
+  side: "yes" | "no";
+  shares: number; // outcome tokens (each pays 1 mUSDC if it wins)
+  price: number | null; // current price of this side
+  status: MarketStatus;
+  won: boolean | null;
+}
+
+export interface AccaLegView {
+  market: string;
+  side: 1 | 2;
+  fixtureId?: string;
+  kind?: string;
+  label?: string;
+  status?: MarketStatus;
+  result?: "won" | "lost" | "pending";
+}
+
+export interface AccaView {
+  address: string;
+  nonce: string;
+  stake: number;
+  odds: number;
+  payout: number;
+  status: "open" | "won" | "lost";
+  placedTs: number;
+  settledTs: number;
+  legs: AccaLegView[];
+}
+
+export interface MeView {
+  wallet: string;
+  usdc: number;
+  sol: number;
+  positions: PositionView[];
+  accas: AccaView[];
+  lp: { shares: number; pendingDeposit: number; pendingWithdrawShares: number; pendingEpoch: number; claimable: number; value: number } | null;
+}

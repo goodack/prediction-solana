@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/* Accana design tokens (source of truth: brand/tokens.css). Six colours, six jobs. */
+@theme {
+  --color-flare: #ff5a1f;   /* primary: CTA, LIVE dot, logo ball, selected price. Night text on it */
+  --color-card: #ffd23f;    /* SUSPENDED only */
+  --color-proof: #2bd687;   /* verified / won / settled / pool profit */
+  --color-stand: #18212b;   /* raised surfaces */
+  --color-night: #0a0e13;   /* ground; text on signals */
+  --color-chalk: #f3efe6;   /* text on dark */
+  --color-muted: rgb(243 239 230 / 0.64);
+  --color-line: rgb(243 239 230 / 0.12);
+  --color-faint: rgb(243 239 230 / 0.06);
+
+  --font-display: var(--font-shoulders), "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --font-sans: var(--font-plex), -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --text-caption: 0.8rem;
+  --text-lead: 1.25rem;
+  --text-title: 1.5625rem;
+  --text-h: 1.953rem;
+  --text-dm: 2.441rem;
+  --text-dl: 3.052rem;
+  --text-dxl: 3.815rem;
+
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-night);
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Display cut of Big Shoulders (optical size 72) */
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Motion identity: one signature curve, three durations (150 / 300 / 600 ms).
+   Entrances use the emphasised decelerate; nothing important is opacity-only. */
+:root {
+  --ease-sig: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+/* Odds tick: the price nudges in the direction it moved and flashes, then settles */
+@keyframes tick-up {
+  0% { color: var(--color-proof); transform: translateY(3px); }
+  40% { color: var(--color-proof); transform: none; }
+  100% { color: inherit; }
+}
+@keyframes tick-down {
+  0% { color: var(--color-muted); transform: translateY(-3px); }
+  40% { transform: none; }
+  100% { color: inherit; }
+}
+.tick-up, .tick-down { display: inline-block; }
+.tick-up { animation: tick-up 600ms var(--ease-sig); }
+.tick-down { animation: tick-down 600ms var(--ease-sig); }
+
+/* Live dot: slow sine breathing (ambient layer) */
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+.live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+
+/* Market state change (live → suspended → next window): the panel flips down like a
+   scoreboard card, so the change reads even in peripheral vision */
+@keyframes flip-in {
+  0% { transform: perspective(700px) rotateX(-70deg) translateY(-4px); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.flip-in { animation: flip-in 300ms var(--ease-enter); transform-origin: top center; backface-visibility: hidden; }
+
+/* Acca leg / receipt settling green: a Proof wash that fades out */
+@keyframes settle {
+  0% { background-color: rgb(43 214 135 / 0.32); }
+  100% { background-color: transparent; }
+}
+.settle { animation: settle 1.2s var(--ease-sig); }
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 300ms var(--ease-sig); }
+
+/* Bottom sheet: rises with the emphasised decelerate */
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.sheet-up { animation: sheet-up 300ms var(--ease-enter); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tick-up, .tick-down, .live-dot, .flip-in, .settle, .sheet-up, .pop { animation: none !important; }
+  * { transition-duration: 0ms !important; }
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }

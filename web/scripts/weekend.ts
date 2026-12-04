@@ -1,0 +1,404 @@
+/**
+ * Synthetic weekend: real devnet wallets placing real bets through the PRODUCTION relay (the
+ * same path as a browser), a ledger of what each bet should pay, and an independent verifier.
+ *
+ *   npx tsx scripts/weekend.ts place   [--base https://accana.vercel.app] [--day 2026-12-05]
+ *   npx tsx scripts/weekend.ts inplay  [--minutes 120]     # goal-window bets on live matches
+ *   npx tsx scripts/weekend.ts verify                       # after full time: check + collect
+ *
+ * Wallet keys: ~/.config/matchday/keys/synth/*.json (never committed).
+ * Ledger:      docs/evidence/weekend/ledger.json (public keys + tx signatures only).
+ */
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import * as A from "../src/lib/chain/accana";
+import { MUSDC } from "../src/lib/chain/config";
+import * as P from "../src/lib/chain/pda";
+import { fetchMarket } from "../src/lib/chain/pmamm";
+import { fetchEvent } from "../src/lib/feeds/espn";
+import { parseFixtureId } from "../src/lib/leagues";
+import type { StateView, FixtureView, MarketView } from "../src/lib/state-types";
+import { rpcUrl } from "./lib";
+
+const arg = (k: string, d: string) => {
+  const i = process.argv.indexOf(k);
+  return i > 0 ? process.argv[i + 1] : d;
+};
+const BASE = arg("--base", "https://accana.vercel.app");
+const CMD = process.argv[2] ?? "place";
+const KEYDIR = path.join(os.homedir(), ".config/matchday/keys/synth");
+const LEDGER = path.join(__dirname, "../../docs/evidence/weekend/ledger.json");
+const conn = new Connection(rpcUrl(), "confirmed");
+
+// ------------------------------------------------------------------ ledger
+
+interface LegRef {
+  market: string;
+  fixtureId: string;
+  kind: string;
+  label: string;
+  side: "yes" | "no";
+  pick: string;
+}
+interface BetRecord {
+  id: string;
+  wallet: string;
+  persona: string;
+  type: "single" | "acca" | "lp";
+  placedAt: string;
+  stake: number;
+  legs: LegRef[];
+  odds?: number; // shown decimal odds (single) or locked odds (acca)
+  shares?: number; // outcome tokens received (single)
+  payout?: number; // locked payout (acca)
+  acca?: string; // acca account
+  system?: string; // full-cover family
+  sig?: string;
+  error?: string;
+}
+interface Ledger {
+  created: string;
+  base: string;
+  wallets: Record<string, string>; // persona -> pubkey
+  bets: BetRecord[];
+}
+const load = (): Ledger => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, "utf8")) : { created: new Date().toISOString(), base: BASE, wallets: {}, bets: [] });
+const save = (l: Ledger) => {
+  fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
+  fs.writeFileSync(LEDGER, JSON.stringify(l, null, 2));
+};
+
+// ------------------------------------------------------------------ wallets + relay
+
+function wallet(persona: string): Keypair {
+  fs.mkdirSync(KEYDIR, { recursive: true, mode: 0o700 });
+  const f = path.join(KEYDIR, `${persona}.json`);
+  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(Array.from(Keypair.generate().secretKey)), { mode: 0o600 });
+  return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(f, "utf8"))));
+}
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(BASE + url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+  return j as T;
+}
+
+/** Exactly what the browser does: build on the server, sign with the wallet, relay. */
+async function signAndSend(kp: Keypair, body: Record<string, unknown>): Promise<string> {
+  const built = await post<{ tx: string; meta: unknown; token: string }>("/api/tx/build", { ...body, user: kp.publicKey.toBase58() });
+  const tx = Transaction.from(Buffer.from(built.tx, "base64"));
+  tx.partialSign(kp);
+  const { sig } = await post<{ sig: string }>("/api/tx/send", { tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"), meta: built.meta, token: built.token });
+  return sig;
+}
+
+async function usdc(owner: PublicKey): Promise<number> {
+  const r = await conn.getTokenAccountBalance(P.ata(MUSDC, owner)).catch(() => null);
+  return r ? Number(r.value.amount) / 1e6 : 0;
+}
+
+async function fund(kp: Keypair, min: number) {
+  if ((await usdc(kp.publicKey)) >= min) return;
+  const f = await fetch("https://pm-amm-devnet.vercel.app/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: kp.publicKey.toBase58(), role: "player" }) })
+    .then((r) => r.json())
+    .catch(() => ({}));
+  if (!f.ok) await post("/api/fund", { user: kp.publicKey.toBase58() }).catch((e) => console.log("  fund fallback failed:", (e as Error).message));
+  for (let i = 0; i < 20 && (await usdc(kp.publicKey)) < Math.min(min, 50); i++) await new Promise((r) => setTimeout(r, 1500));
+}
+
+// ------------------------------------------------------------------ market helpers
+
+const state = async (): Promise<StateView> => (await fetch(BASE + "/api/state")).json();
+
+function pickName(f: FixtureView, m: MarketView, side: "yes" | "no"): string {
+  if (m.kind === "1X2:H" || m.kind === "ML:H") return f.home.short;
+  if (m.kind === "1X2:A" || m.kind === "ML:A") return f.away.short;
+  if (m.kind === "1X2:D") return `Draw (${f.home.short} v ${f.away.short})`;
+  if (m.kind === "OU25") return side === "yes" ? "Over 2.5" : "Under 2.5";
+  if (m.kind === "TOT") return `${side === "yes" ? "Over" : "Under"} ${m.label}`;
+  if (m.window) return `${side === "yes" ? "Goal" : "No goal"} ${m.window.start}-${m.window.end}'`;
+  return m.kind;
+}
+
+function leg(f: FixtureView, kind: string, side: "yes" | "no" = "yes"): LegRef | null {
+  const m = f.markets.find((x) => x.kind === kind && x.status === "open");
+  if (!m) return null;
+  return { market: m.address, fixtureId: f.id, kind, label: m.label, side, pick: pickName(f, m, side) };
+}
+
+const favourite = (f: FixtureView): string => {
+  const h = f.markets.find((m) => m.kind === "1X2:H" || m.kind === "ML:H")?.price ?? 0;
+  const a = f.markets.find((m) => m.kind === "1X2:A" || m.kind === "ML:A")?.price ?? 0;
+  const pre = f.markets.some((m) => m.kind.startsWith("ML:")) ? "ML:" : "1X2:";
+  return pre + (h >= a ? "H" : "A");
+};
+
+async function single(l: Ledger, persona: string, kp: Keypair, lg: LegRef | null, stake: number) {
+  if (!lg) return;
+  const rec: BetRecord = { id: `${persona}-${l.bets.length}`, wallet: kp.publicKey.toBase58(), persona, type: "single", placedAt: new Date().toISOString(), stake, legs: [lg] };
+  const mint = lg.side === "yes" ? P.yesMint(new PublicKey(lg.market)) : P.noMint(new PublicKey(lg.market));
+  const before = await conn.getTokenAccountBalance(P.ata(mint, kp.publicKey)).then((r) => Number(r.value.amount) / 1e6).catch(() => 0);
+  try {
+    rec.sig = await signAndSend(kp, { kind: "single", market: lg.market, side: lg.side, amount: stake });
+    const after = await conn.getTokenAccountBalance(P.ata(mint, kp.publicKey)).then((r) => Number(r.value.amount) / 1e6).catch(() => 0);
+    rec.shares = +(after - before).toFixed(6);
+    rec.odds = +(rec.shares / stake).toFixed(3);
+    console.log(`  ✓ ${persona}: single ${lg.pick} ${stake} → ${rec.shares} shares (returns ${rec.shares})`);
+  } catch (e) {
+    rec.error = (e as Error).message;
+    console.log(`  ✗ ${persona}: single ${lg.pick}: ${rec.error}`);
+  }
+  l.bets.push(rec);
+  save(l);
+}
+
+async function acca(l: Ledger, persona: string, kp: Keypair, legs: (LegRef | null)[], stake: number, system?: string) {
+  const ls = legs.filter(Boolean) as LegRef[];
+  if (ls.length < 2) return;
+  const rec: BetRecord = { id: `${persona}-${l.bets.length}`, wallet: kp.publicKey.toBase58(), persona, type: "acca", placedAt: new Date().toISOString(), stake, legs: ls, system };
+  try {
+    const q = await post<{ quote: { offeredDecimal: number; payout: number; nonce: string }; sig: string }>("/api/acca/quote", {
+      user: kp.publicKey.toBase58(),
+      legs: ls.map((x) => ({ market: x.market, side: x.side === "yes" ? 1 : 2 })),
+      stake,
+    });
+    rec.sig = await signAndSend(kp, { kind: "acca", quote: q.quote, sig: q.sig });
+    rec.odds = q.quote.offeredDecimal;
+    rec.payout = q.quote.payout / 1e6;
+    rec.acca = P.accaPda(kp.publicKey, BigInt(q.quote.nonce)).toBase58();
+    console.log(`  ✓ ${persona}: ${system ?? `${ls.length}-fold`} ${ls.map((x) => x.pick).join(" + ")} ${stake} @ ${rec.odds} → ${rec.payout}`);
+  } catch (e) {
+    rec.error = (e as Error).message;
+    console.log(`  ✗ ${persona}: acca ${ls.map((x) => x.pick).join(" + ")}: ${rec.error}`);
+  }
+  l.bets.push(rec);
+  save(l);
+}
+
+function combos<T>(xs: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  if (xs.length < k) return [];
+  const [h, ...t] = xs;
+  return [...combos(t, k - 1).map((c) => [h, ...c]), ...combos(t, k)];
+}
+
+// ------------------------------------------------------------------ commands
+
+async function place() {
+  const l = load();
+  const day = arg("--day", "2026-12-05");
+  const s = await state();
+  const fixtures = s.fixtures.filter((f) => f.phase === "pre" && f.kickoff.startsWith(day) && f.markets.some((m) => m.status === "open") && !f.replay);
+  const epl = fixtures.filter((f) => f.league === "epl");
+  console.log(`${fixtures.length} fixtures with open markets on ${day} (${epl.length} EPL)`);
+
+  // open betting on one US game on the same day, to exercise on-demand markets
+  const us = s.fixtures.find((f) => ["nba", "nhl"].includes(f.league) && f.phase === "pre" && f.kickoff.startsWith(day) && f.markets.length === 0);
+  if (us) {
+    try {
+      await post("/api/markets/open", { fixtureId: us.id });
+      console.log(`opened betting on ${us.home.short} v ${us.away.short} (${us.league})`);
+    } catch (e) {
+      console.log(`open ${us.id}: ${(e as Error).message}`);
+    }
+  }
+  const s2 = await state();
+  const byId = (id: string) => s2.fixtures.find((f) => f.id === id)!;
+  const E = epl.map((f) => byId(f.id));
+  const usF = us ? byId(us.id) : undefined;
+
+  const personas = ["singles", "draws-unders", "acca", "full-cover", "multisport", "lp"];
+  for (const p of personas) {
+    const kp = wallet(p);
+    l.wallets[p] = kp.publicKey.toBase58();
+    await fund(kp, 100);
+    console.log(`${p} ${kp.publicKey.toBase58()} ${await usdc(kp.publicKey)} mUSDC`);
+  }
+  save(l);
+
+  // 1. singles: the favourite in three EPL games + Over 2.5 in the big one
+  const w1 = wallet("singles");
+  for (const f of E.slice(0, 3)) await single(l, "singles", w1, leg(f, favourite(f)), 10);
+  if (E[0]) await single(l, "singles", w1, leg(E[0], "OU25", "yes"), 5);
+
+  // 2. draws and unders
+  const w2 = wallet("draws-unders");
+  for (const f of E.slice(1, 4)) await single(l, "draws-unders", w2, leg(f, "1X2:D"), 5);
+  for (const f of E.slice(4, 6)) await single(l, "draws-unders", w2, leg(f, "OU25", "no"), 5);
+
+  // 3. accumulators: 4-fold of favourites + a double
+  const w3 = wallet("acca");
+  await acca(l, "acca", w3, E.slice(0, 4).map((f) => leg(f, favourite(f))), 5);
+  await acca(l, "acca", w3, [E[4] && leg(E[4], favourite(E[4])), E[5] && leg(E[5], "OU25", "yes")], 5);
+
+  // 4. full cover: a Yankee on four EPL favourites (6 doubles, 4 trebles, a 4-fold) at 1 per bet
+  const w4 = wallet("full-cover");
+  const yankeeLegs = E.slice(2, 6).map((f) => leg(f, favourite(f))).filter(Boolean) as LegRef[];
+  for (const k of [2, 3, 4]) for (const c of combos(yankeeLegs, k)) await acca(l, "full-cover", w4, c, 1, "Yankee");
+
+  // 5. multi-sport: moneyline + total on the US game, and a cross-sport double
+  const w5 = wallet("multisport");
+  if (usF) {
+    await single(l, "multisport", w5, leg(usF, favourite(usF)), 10);
+    await single(l, "multisport", w5, leg(usF, "TOT", "yes"), 5);
+    if (E[0]) await acca(l, "multisport", w5, [leg(E[0], favourite(E[0])), leg(usF, favourite(usF))], 5);
+  }
+
+  // 6. an LP joins the house
+  const w6 = wallet("lp");
+  const rec: BetRecord = { id: `lp-${l.bets.length}`, wallet: w6.publicKey.toBase58(), persona: "lp", type: "lp", placedAt: new Date().toISOString(), stake: 50, legs: [] };
+  try {
+    rec.sig = await signAndSend(w6, { kind: "lp_deposit", amount: 50 });
+    console.log(`  ✓ lp: deposit 50 queued for the next epoch`);
+  } catch (e) {
+    rec.error = (e as Error).message;
+    console.log(`  ✗ lp: ${rec.error}`);
+  }
+  l.bets.push(rec);
+  save(l);
+  const ok = l.bets.filter((b) => b.sig).length;
+  console.log(`\nledger: ${ok} placed, ${l.bets.length - ok} failed → ${LEDGER}`);
+}
+
+/** Bet on open goal windows of live matches for a while (exercises the 5 s bet delay). */
+async function inplay() {
+  const l = load();
+  const until = Date.now() + Number(arg("--minutes", "120")) * 60_000;
+  const kp = wallet("inplay");
+  l.wallets.inplay = kp.publicKey.toBase58();
+  await fund(kp, 100);
+  const seen = new Set(l.bets.map((b) => b.legs[0]?.market));
+  while (Date.now() < until) {
+    const s = await state();
+    for (const f of s.fixtures.filter((x) => x.phase === "1H" || x.phase === "2H")) {
+      const w = f.markets.find((m) => m.kind.startsWith("GW:") && m.status === "open" && !seen.has(m.address));
+      if (!w) continue;
+      seen.add(w.address);
+      await single(l, "inplay", kp, { market: w.address, fixtureId: f.id, kind: w.kind, label: w.label, side: Math.random() < 0.5 ? "yes" : "no", pick: "" } as LegRef, 3);
+      const last = l.bets[l.bets.length - 1];
+      last.legs[0].pick = pickName(f, w, last.legs[0].side);
+      save(l);
+    }
+    await new Promise((r) => setTimeout(r, 20_000));
+  }
+}
+
+/** Expected outcome of a leg from the final score, worked out independently of the chain. */
+function expected(kind: string, label: string, h: number, a: number, goals: { minute: number; display: string }[]): boolean | null {
+  if (kind === "1X2:H" || kind === "ML:H") return h > a;
+  if (kind === "1X2:A" || kind === "ML:A") return a > h;
+  if (kind === "1X2:D") return h === a;
+  if (kind === "OU25") return h + a >= 3;
+  if (kind === "TOT") return h + a > Number(label);
+  const m = label.match(/^(\d+)-(\d+)@/);
+  if (kind.startsWith("GW:") && m) {
+    const [s, e] = [Number(m[1]), Number(m[2])];
+    return goals.some((g) => {
+      const added = Number(g.display.match(/\+(\d+)/)?.[1] ?? 0);
+      const first = g.minute <= 45;
+      const tl = g.minute === 45 && added ? 45 + Math.min(added, 2) : g.minute === 90 && added ? 90 + Math.min(added, 3) : g.minute;
+      if (e === 45) return first && tl >= s;
+      if (e === 90) return !first && tl >= s;
+      return tl >= s && tl < e && (e <= 45 ? first : !first);
+    });
+  }
+  return null;
+}
+
+async function verify() {
+  const l = load();
+  const results = new Map<string, { h: number; a: number; goals: { minute: number; display: string }[]; final: boolean }>();
+  const rows: string[] = [];
+  let pass = 0, fail = 0, pending = 0;
+  for (const b of l.bets.filter((x) => x.sig && x.type !== "lp")) {
+    const legOk: string[] = [];
+    let allKnown = true;
+    let won = true;
+    for (const g of b.legs) {
+      if (!results.has(g.fixtureId)) {
+        const { code, espnId } = parseFixtureId(g.fixtureId);
+        const f = await fetchEvent(espnId, code ?? "epl");
+        results.set(g.fixtureId, { h: f?.score.home ?? 0, a: f?.score.away ?? 0, goals: f?.goals ?? [], final: f?.phase === "FT" });
+      }
+      const r = results.get(g.fixtureId)!;
+      const m = await fetchMarket(conn, new PublicKey(g.market));
+      if (!r.final || !m?.resolved) {
+        allKnown = false;
+        legOk.push(`${g.pick}: pending`);
+        continue;
+      }
+      const yes = expected(g.kind, g.label, r.h, r.a, r.goals);
+      const wantSide = yes ? 1 : 2;
+      const legWon = (m.winningSide === 1) === (g.side === "yes");
+      if (m.winningSide !== wantSide) legOk.push(`${g.pick}: ✗ chain says ${m.winningSide === 1 ? "YES" : "NO"}, ESPN ${r.h}-${r.a} says ${yes ? "YES" : "NO"}`);
+      else legOk.push(`${g.pick}: ${legWon ? "won" : "lost"} ✓`);
+      won = won && legWon;
+    }
+    let status = "pending";
+    let check = true;
+    const kp = wallet(b.persona);
+    if (allKnown && b.type === "single") {
+      status = won ? `won ${b.shares}` : "lost";
+      if (won) {
+        const pre = await usdc(kp.publicKey);
+        try {
+          await signAndSend(kp, { kind: "claim", market: b.legs[0].market });
+          const got = (await usdc(kp.publicKey)) - pre;
+          check = Math.abs(got - (b.shares ?? 0)) < 0.01;
+          status += ` → collected ${got.toFixed(3)}`;
+        } catch (e) {
+          const msg = (e as Error).message;
+          check = /Nothing to collect/.test(msg); // already collected
+          status += ` → ${msg}`;
+        }
+      }
+    } else if (allKnown && b.type === "acca") {
+      const acc = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.toBase58() === b.acca));
+      const st = acc?.account.status; // 0 open, 1 won, 2 lost
+      const want = won ? 1 : 2;
+      check = st === want;
+      status = `${won ? `won ${b.payout}` : "lost"} (chain: ${st === 1 ? "won" : st === 2 ? "lost" : "open"})`;
+    }
+    const legsBad = legOk.some((x) => x.includes("✗"));
+    if (!allKnown) pending++;
+    else if (check && !legsBad) pass++;
+    else fail++;
+    rows.push(`| ${b.persona} | ${b.type}${b.system ? ` (${b.system})` : ""} | ${b.legs.map((x) => x.pick).join(" + ")} | ${b.stake} | ${b.odds ?? ""} | ${status} | ${!allKnown ? "…" : check && !legsBad ? "✅" : "❌"} |`);
+  }
+  const lp = l.bets.filter((b) => b.type === "lp" && b.sig);
+  const lpRows: string[] = [];
+  for (const b of lp) {
+    const pos = await A.fetchLpPosition(conn, new PublicKey(b.wallet));
+    lpRows.push(`- ${b.wallet.slice(0, 6)}…: deposited ${b.stake}; shares ${pos ? Number(BigInt(pos.shares.toString())) / 1e6 : 0}, queued ${pos ? pos.pendingDeposit.toNumber() / 1e6 : 0}`);
+  }
+  const md = [
+    `# Synthetic weekend: verification (${new Date().toISOString()})`,
+    "",
+    `Relay: ${l.base}. Results computed independently from ESPN final scores, compared with on-chain resolution; winning singles collected through the relay; accas checked on-chain.`,
+    "",
+    `**${pass} passed, ${fail} failed, ${pending} pending** (of ${pass + fail + pending} placed bets)`,
+    "",
+    "| Wallet | Bet | Selection | Stake | Odds | Result | Check |",
+    "|---|---|---|---|---|---|---|",
+    ...rows,
+    "",
+    "LP:",
+    ...lpRows,
+    "",
+  ].join("\n");
+  const out = path.join(path.dirname(LEDGER), "verify.md");
+  fs.writeFileSync(out, md);
+  console.log(md);
+}
+
+const main = { place, inplay, verify }[CMD as "place" | "inplay" | "verify"];
+if (!main) throw new Error(`unknown command ${CMD}`);
+main()
+  .then(() => process.exit(0))
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });

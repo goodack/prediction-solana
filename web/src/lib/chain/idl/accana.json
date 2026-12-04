@@ -1,0 +1,2145 @@
+{
+  "address": "Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R",
+  "metadata": {
+    "name": "accana",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Accana: community-owned house for football betting on PREDICT pm-AMM markets (pool, market authority, accas)"
+  },
+  "instructions": [
+    {
+      "name": "close_market",
+      "docs": [
+        "Operator marks one of our markets as fully wound down (resolved and claimed), so the",
+        "epoch can run. Requires the market to be resolved; the `closed` marker PDA makes it",
+        "idempotent (a second call fails because the marker already exists)."
+      ],
+      "discriminator": [
+        88,
+        154,
+        248,
+        186,
+        48,
+        14,
+        123,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "closed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  111,
+                  115,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "fund_reserve",
+      "docs": [
+        "Protocol co-invests a first-loss slice: tops up the reserve (absorbs losses before LPs)."
+      ],
+      "discriminator": [
+        17,
+        82,
+        71,
+        222,
+        117,
+        210,
+        58,
+        12
+      ],
+      "accounts": [
+        {
+          "name": "funder",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "funder_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initialize_pool",
+      "discriminator": [
+        95,
+        180,
+        10,
+        172,
+        84,
+        174,
+        232,
+        40
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "authority"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        }
+      ],
+      "args": [
+        {
+          "name": "operator",
+          "type": "pubkey"
+        },
+        {
+          "name": "quoter",
+          "type": "pubkey"
+        },
+        {
+          "name": "max_legs",
+          "type": "u8"
+        },
+        {
+          "name": "ticket_cap_bps",
+          "type": "u16"
+        },
+        {
+          "name": "total_cap_bps",
+          "type": "u16"
+        },
+        {
+          "name": "drawdown_bps",
+          "type": "u16"
+        },
+        {
+          "name": "epoch_interval_secs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "kill_switch",
+      "docs": [
+        "Manual kill-switch for the operator (pause only; un-pausing is admin-only)."
+      ],
+      "discriminator": [
+        189,
+        76,
+        222,
+        157,
+        130,
+        131,
+        241,
+        144
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "lp_claim",
+      "discriminator": [
+        180,
+        218,
+        32,
+        157,
+        159,
+        179,
+        141,
+        159
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "lp",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "user_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "lp_deposit",
+      "docs": [
+        "Queue a deposit. The collateral moves into the vault now and converts to shares at the",
+        "next epoch's price (so nobody joins ahead of a known win)."
+      ],
+      "discriminator": [
+        27,
+        77,
+        210,
+        69,
+        12,
+        43,
+        148,
+        16
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Pays rent for the LP account (the gas sponsor for burner wallets)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "lp",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "user_token",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "lp_settle",
+      "docs": [
+        "Convert an LP's queued deposit/withdrawal at the price of the epoch it was queued in."
+      ],
+      "discriminator": [
+        242,
+        66,
+        9,
+        18,
+        135,
+        250,
+        6,
+        175
+      ],
+      "accounts": [
+        {
+          "name": "lp",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "lp.owner",
+                "account": "LpPosition"
+              }
+            ]
+          }
+        },
+        {
+          "name": "epoch_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  112,
+                  111,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "lp.pending_epoch",
+                "account": "LpPosition"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "lp_withdraw",
+      "docs": [
+        "Queue a withdrawal of `shares`; converts to claimable collateral at the next epoch."
+      ],
+      "discriminator": [
+        205,
+        206,
+        130,
+        170,
+        173,
+        51,
+        11,
+        169
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "lp",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u128"
+        }
+      ]
+    },
+    {
+      "name": "market_cpi",
+      "docs": [
+        "Forward one whitelisted pm-AMM instruction, signed by the authority PDA.",
+        "`remaining_accounts` = the target instruction's accounts in IDL order."
+      ],
+      "discriminator": [
+        230,
+        176,
+        40,
+        164,
+        75,
+        79,
+        108,
+        80
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pm_amm_program",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        },
+        {
+          "name": "record",
+          "docs": [
+            "Cost-basis record of the target market (required when pool money goes in)."
+          ],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "record.market",
+                "account": "MarketRecord"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "migrate_pool",
+      "docs": [
+        "One-off: grow the pool account for the new fields (deployed_cost, open_stakes)."
+      ],
+      "discriminator": [
+        55,
+        170,
+        171,
+        123,
+        210,
+        69,
+        39,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "place_acca",
+      "docs": [
+        "Place a locked-odds accumulator. `remaining_accounts` = the N pm-AMM Market accounts, in",
+        "the same order as `sides`. `multiplier_bps` = quoted decimal odds × 10_000 (per-leg",
+        "margin is applied by the quoter, who must co-sign)."
+      ],
+      "discriminator": [
+        158,
+        19,
+        98,
+        6,
+        90,
+        171,
+        77,
+        245
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Pays rent for the ticket (the gas sponsor for burner wallets)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "quoter",
+          "docs": [
+            "Trusted off-chain quoter co-signs the exact (legs, stake, multiplier) tx."
+          ],
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "user_token",
+          "writable": true
+        },
+        {
+          "name": "acca",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  99,
+                  99,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "nonce",
+          "type": "u64"
+        },
+        {
+          "name": "stake",
+          "type": "u64"
+        },
+        {
+          "name": "sides",
+          "type": "bytes"
+        },
+        {
+          "name": "multiplier_bps",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expiry",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "process_epoch",
+      "docs": [
+        "Daily epoch, cranked by the operator in the 06:00–08:00 CET window, when no match is in",
+        "play and every finished match has settled (the operator attests to that; the loop checks",
+        "it). Markets that haven't kicked off are valued at cost and open acca stakes are not yet",
+        "earned, so nobody can join ahead of a known win or leave ahead of a known loss."
+      ],
+      "discriminator": [
+        115,
+        194,
+        215,
+        160,
+        113,
+        154,
+        81,
+        5
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "epoch_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  112,
+                  111,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.epoch",
+                "account": "Pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_config",
+      "discriminator": [
+        108,
+        158,
+        154,
+        175,
+        212,
+        98,
+        52,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "operator",
+          "type": "pubkey"
+        },
+        {
+          "name": "quoter",
+          "type": "pubkey"
+        },
+        {
+          "name": "max_legs",
+          "type": "u8"
+        },
+        {
+          "name": "ticket_cap_bps",
+          "type": "u16"
+        },
+        {
+          "name": "total_cap_bps",
+          "type": "u16"
+        },
+        {
+          "name": "drawdown_bps",
+          "type": "u16"
+        },
+        {
+          "name": "epoch_interval_secs",
+          "type": "i64"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "settle_acca",
+      "docs": [
+        "Permissionless settlement. `remaining_accounts` = the ticket's pm-AMM markets, in order.",
+        "Lost as soon as any leg resolves against the user; won when every leg has resolved for them."
+      ],
+      "discriminator": [
+        116,
+        5,
+        194,
+        88,
+        8,
+        92,
+        175,
+        122
+      ],
+      "accounts": [
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "acca",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  99,
+                  99,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "acca.owner",
+                "account": "Acca"
+              },
+              {
+                "kind": "account",
+                "path": "acca.nonce",
+                "account": "Acca"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "docs": [
+            "Payout destination must belong to the ticket owner."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "track_market",
+      "docs": [
+        "Start tracking a new market's cost basis (call right after initialize_market)."
+      ],
+      "discriminator": [
+        3,
+        24,
+        139,
+        219,
+        72,
+        75,
+        178,
+        177
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "withdraw_protocol_fees",
+      "discriminator": [
+        11,
+        68,
+        165,
+        98,
+        18,
+        208,
+        134,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          },
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "dest_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Acca",
+      "discriminator": [
+        238,
+        251,
+        198,
+        111,
+        134,
+        218,
+        225,
+        17
+      ]
+    },
+    {
+      "name": "ClosedMarket",
+      "discriminator": [
+        99,
+        25,
+        51,
+        254,
+        161,
+        180,
+        148,
+        147
+      ]
+    },
+    {
+      "name": "EpochRecord",
+      "discriminator": [
+        193,
+        72,
+        26,
+        28,
+        161,
+        98,
+        58,
+        132
+      ]
+    },
+    {
+      "name": "LpPosition",
+      "discriminator": [
+        105,
+        241,
+        37,
+        200,
+        224,
+        2,
+        252,
+        90
+      ]
+    },
+    {
+      "name": "MarketRecord",
+      "discriminator": [
+        94,
+        211,
+        91,
+        230,
+        184,
+        177,
+        170,
+        100
+      ]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AccaPlaced",
+      "discriminator": [
+        237,
+        95,
+        72,
+        139,
+        55,
+        128,
+        26,
+        235
+      ]
+    },
+    {
+      "name": "AccaSettled",
+      "discriminator": [
+        185,
+        33,
+        95,
+        239,
+        96,
+        246,
+        248,
+        58
+      ]
+    },
+    {
+      "name": "ConfigChanged",
+      "discriminator": [
+        147,
+        25,
+        86,
+        98,
+        98,
+        77,
+        78,
+        192
+      ]
+    },
+    {
+      "name": "EpochProcessed",
+      "discriminator": [
+        18,
+        238,
+        2,
+        247,
+        238,
+        178,
+        94,
+        138
+      ]
+    },
+    {
+      "name": "LpQueued",
+      "discriminator": [
+        226,
+        24,
+        71,
+        69,
+        124,
+        100,
+        28,
+        93
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotPmAmmMarket",
+      "msg": "Account is not a pm-AMM Market"
+    },
+    {
+      "code": 6001,
+      "name": "BadLegCount",
+      "msg": "Leg count out of range or remaining_accounts mismatch"
+    },
+    {
+      "code": 6002,
+      "name": "QuoteExpired",
+      "msg": "Quote expired"
+    },
+    {
+      "code": 6003,
+      "name": "ZeroStake",
+      "msg": "Amount must be > 0"
+    },
+    {
+      "code": 6004,
+      "name": "BadMultiplier",
+      "msg": "Multiplier must be > 1x"
+    },
+    {
+      "code": 6005,
+      "name": "BadSide",
+      "msg": "Side must be 1 (YES) or 2 (NO)"
+    },
+    {
+      "code": 6006,
+      "name": "UntrustedMarket",
+      "msg": "Market not created by the Accana authority"
+    },
+    {
+      "code": 6007,
+      "name": "LegClosed",
+      "msg": "Leg market already resolved or expired"
+    },
+    {
+      "code": 6008,
+      "name": "DuplicateLeg",
+      "msg": "Duplicate leg"
+    },
+    {
+      "code": 6009,
+      "name": "CorrelatedLegs",
+      "msg": "Two legs on the same match"
+    },
+    {
+      "code": 6010,
+      "name": "MathOverflow",
+      "msg": "Math overflow"
+    },
+    {
+      "code": 6011,
+      "name": "ZeroPrice",
+      "msg": "Share price is zero"
+    },
+    {
+      "code": 6012,
+      "name": "ExposureExceeded",
+      "msg": "Pool exposure limit exceeded"
+    },
+    {
+      "code": 6013,
+      "name": "BadQuoter",
+      "msg": "Quoter signer mismatch"
+    },
+    {
+      "code": 6014,
+      "name": "AlreadySettled",
+      "msg": "Ticket already settled"
+    },
+    {
+      "code": 6015,
+      "name": "LegMismatch",
+      "msg": "Leg account does not match ticket"
+    },
+    {
+      "code": 6016,
+      "name": "NotSettleable",
+      "msg": "Not settleable yet: legs still open and none lost"
+    },
+    {
+      "code": 6017,
+      "name": "Unauthorized",
+      "msg": "Unauthorized"
+    },
+    {
+      "code": 6018,
+      "name": "Paused",
+      "msg": "Pool is paused"
+    },
+    {
+      "code": 6019,
+      "name": "ForbiddenCpi",
+      "msg": "pm-AMM instruction not allowed"
+    },
+    {
+      "code": 6020,
+      "name": "EpochNotDue",
+      "msg": "Epoch not due yet"
+    },
+    {
+      "code": 6021,
+      "name": "OpenExposure",
+      "msg": "Open markets or accas: settle before the epoch"
+    },
+    {
+      "code": 6022,
+      "name": "InsufficientFunds",
+      "msg": "Insufficient funds"
+    },
+    {
+      "code": 6023,
+      "name": "SettleFirst",
+      "msg": "Settle the previous epoch's request first"
+    }
+  ],
+  "types": [
+    {
+      "name": "Acca",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "multiplier_bps",
+            "type": "u64"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "leg_count",
+            "type": "u8"
+          },
+          {
+            "name": "legs",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Leg"
+                  }
+                },
+                5
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "placed_ts",
+            "type": "i64"
+          },
+          {
+            "name": "settled_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AccaPlaced",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "acca",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "legs",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AccaSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "acca",
+            "type": "pubkey"
+          },
+          {
+            "name": "won",
+            "type": "bool"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClosedMarket",
+      "docs": [
+        "Marker: this market has been wound down and removed from `open_markets`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "winning_side",
+            "type": "u8"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "paused",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EpochProcessed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u128"
+          },
+          {
+            "name": "pnl",
+            "type": "i64"
+          },
+          {
+            "name": "reserve_cut",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_cut",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_used",
+            "type": "u64"
+          },
+          {
+            "name": "breaker_tripped",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EpochRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u128"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          },
+          {
+            "name": "pnl",
+            "type": "i64"
+          },
+          {
+            "name": "equity",
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fees",
+            "type": "u64"
+          },
+          {
+            "name": "total_shares",
+            "type": "u128"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Leg",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "1 = YES, 2 = NO (matches pm-AMM `winning_side` encoding)"
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LpPosition",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares",
+            "type": "u128"
+          },
+          {
+            "name": "pending_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "pending_withdraw_shares",
+            "type": "u128"
+          },
+          {
+            "name": "pending_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "claimable",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LpQueued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "deposit",
+            "type": "u64"
+          },
+          {
+            "name": "withdraw_shares",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketRecord",
+      "docs": [
+        "Cost basis of one Accana market (for at-cost valuation at the epoch)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "end_ts",
+            "type": "i64"
+          },
+          {
+            "name": "net_out",
+            "docs": [
+              "Collateral the pool put in minus what came back (> 0 = still deployed)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "closed",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "quoter",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "docs": [
+              "Index of the epoch currently collecting deposit/withdraw requests."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "last_epoch_ts",
+            "type": "i64"
+          },
+          {
+            "name": "epoch_interval_secs",
+            "type": "i64"
+          },
+          {
+            "name": "total_shares",
+            "type": "u128"
+          },
+          {
+            "name": "last_equity",
+            "docs": [
+              "LP equity at the end of the last epoch."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fees",
+            "type": "u64"
+          },
+          {
+            "name": "pending_deposits",
+            "type": "u64"
+          },
+          {
+            "name": "pending_withdraw_shares",
+            "type": "u128"
+          },
+          {
+            "name": "claimable",
+            "type": "u64"
+          },
+          {
+            "name": "hwm_price",
+            "type": "u128"
+          },
+          {
+            "name": "liability",
+            "type": "u64"
+          },
+          {
+            "name": "open_tickets",
+            "type": "u64"
+          },
+          {
+            "name": "open_markets",
+            "type": "u32"
+          },
+          {
+            "name": "max_legs",
+            "type": "u8"
+          },
+          {
+            "name": "ticket_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "total_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "drawdown_bps",
+            "type": "u16"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "authority_bump",
+            "type": "u8"
+          },
+          {
+            "name": "deployed_cost",
+            "docs": [
+              "Net collateral sitting in markets that haven't been wound down, at cost (seeds + the",
+              "pool's own trades − cash already returned). Pre-kick-off markets carry no information,",
+              "so the epoch values them at cost instead of waiting for them to settle."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "open_stakes",
+            "docs": [
+              "Stakes of open accas: not earned until the ticket settles (neutral valuation)."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}
