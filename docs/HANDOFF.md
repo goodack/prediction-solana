@@ -1,6 +1,8 @@
 # Resume here (handoff from workspace "honolulu", Fri 4 Dec 2026 ~12:10 CET)
 
-**Branch `build/accana`** (pushed; 29 commits ahead of `main`, no PR yet: the founder hasn't approved a merge). In a new Conductor workspace: `git fetch && git checkout build/accana` (Conductor branches from `main`, which does NOT have this work). Then read this section, `docs/PROGRESS.md` (log, newest first) and `docs/LOOP.md`.
+**Update Fri 4 Dec ~14:15 CET (workspace "pretoria", branch `goodack/fbi37` off `main`, which now has all the `build/accana` work via PR #4):** cash out shipped (program upgraded on devnet, app deployed): see the top of `docs/PROGRESS.md`. Weekend commands now include `weekend.ts cashout --day <date>` (run for Sat; Sun after its markets open) and `inplay` also does in-play cash outs.
+
+**Branch `build/accana`** (merged to `main` as PR #4). Read this section, `docs/PROGRESS.md` (log, newest first) and `docs/LOOP.md`.
 
 **Live:** https://accana.vercel.app (Vercel `kg-d9fb/accana`, deploy: `cd web && npx vercel deploy --prod --yes --token $VERCEL_TOKEN --scope $VERCEL_SCOPE` with `~/.config/matchday/rpc.env` sourced). A Vercel cron runs the live loop every minute; nothing on this Mac needs to stay running.
 
@@ -13,7 +15,7 @@
 - Synthetic weekend: 26/26 Saturday bets placed from 6 real devnet wallets through the production relay (`docs/evidence/weekend/ledger.json`; keys in `~/.config/matchday/keys/synth/`).
 
 ## Next actions (in order)
-1. **Sunday synthetic set:** `cd web && CLUSTER=devnet npx tsx scripts/weekend.ts place --day 2026-12-06` (after Sunday's markets open, Fri 15:00–17:30 CET).
+1. **Sunday synthetic set:** `cd web && CLUSTER=devnet npx tsx scripts/weekend.ts place --day 2026-12-06` then `weekend.ts cashout --day 2026-12-06` (after Sunday's markets open, Fri 15:00–17:30 CET).
 2. **Sat during matches:** `CLUSTER=devnet npx tsx scripts/weekend.ts inplay --minutes 150` (goal-window bets through the 5 s bet delay) alongside the founder's testers.
 3. **Sat night + Sun night:** `CLUSTER=devnet npx tsx scripts/weekend.ts verify` → `docs/evidence/weekend/verify.md` (results recomputed from ESPN, on-chain resolution + acca status checked, winning singles collected).
 4. Watch Saturday's first real live match: goal → suspension → next window; the 2D pitch line-ups appear ~12:30 CET.

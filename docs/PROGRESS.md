@@ -1,7 +1,7 @@
 # Build progress
 
 > **Founder attention needed (non-blocking):**
-> 1. **Devnet SOL:** ~6.4 SOL across our wallets (deployer ~1.6, authority PDA ~1.6, sponsor ~1.6, operator 0.24, test wallets ~1.4). Each pm-AMM market costs ~0.018 SOL of unrecoverable rent; the weekend needs ~2.5 SOL, the evening replays ~0.5 SOL/day. Please faucet `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com) when you can, so the judging week (9–15 Dec) is covered.
+> 1. ~~Devnet SOL~~ topped up by the founder (deployer 10.5 SOL, 4 Dec pm).
 > 2. **Vercel ↔ GitHub:** the project deploys from the CLI. Connecting the repo for auto-deploys needs the Vercel GitHub app installed on `goodack/prediction-solana` (browser click). Optional.
 
 _Updated by the build loop every iteration. Newest entries at the top of each section._
@@ -12,7 +12,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 ## Status
 | Tier | Target | Status |
 |---|---|---|
-| 1: Core | Fri 4 Dec night | **in progress (feature-complete)**: all three bet types + pool deposit work end to end through the deployed UI at both widths; remaining: settlement check, first epoch, real Saturday markets, review + QA |
+| 1: Core | Fri 4 Dec night | **in progress (feature-complete, + cash out)**: all three bet types + pool deposit work end to end through the deployed UI at both widths; remaining: settlement check, first epoch, real Saturday markets, review + QA |
 | 2: Proof | Sun 6 Dec night | not started (replay mode already works: see below) |
 | 3: Reach | Mon 7 Dec night | not started |
 
@@ -37,6 +37,17 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Fri 4 Dec ~14:10 CET: cash out (founder request) + chance-of-winning setting
+- Founder: "I want cash out" (on any bet), decimal odds stay; implied % as a **setting**; no mainnet real-money presence (own money isn't traction).
+- **Program** (devnet upgraded, slot 529392481; program account extended +48 KB): `cash_out_acca` (pool buys the ticket back at a quoter-signed value; refused once a leg has lost or when every leg has won; status CashedOut, `payout` = amount paid) and `cash_out_single` (in play: pool buys the outcome shares; they're claimed in the market's wind-down; price paid joins the cost basis). +1 Rust test (13).
+- **Pricing** (`pricing/cashout.ts`, 7 tests): value = payout × live chance × (1 − 3% per undecided leg before kick-off / 6% in play). Before kick-off the chance is min(AMM spot, opening fair); in play an independent-Poisson model from the pre-match fair prices, the score and minutes left (football 1X2 + O/U 2.5). Other sports: cash out closes at the start.
+- **Singles**: before kick-off and on open goal windows they're **sold back to the AMM** (estimate matched the chain to 0.001 in e2e); once a match market has stopped (in play) the **house buys them back**.
+- **Relay**: `cashout_single` / `cashout_acca`, value re-checked against what the bettor saw (3% allowance), in play through the 5 s delay with a score re-check.
+- **My bets**: "Cash out 9.60" → tap again "Confirm 9.60"; cashed-out tickets show "Cashed out 3.76, would have returned 9.90"; reasons when unavailable (suspended, settling, a leg has lost). Screens: [desktop](evidence/desktop-mybets-cashout.png), [phone](evidence/phone-mybets-cashout.png).
+- **Settings** (wallet menu): "Show chance of winning" puts e.g. 40% under 2.50 on every price + the slip ([phone](evidence/phone-odds-pct.png)).
+- **E2E on a devnet fork: PASSED** ([log](evidence/e2e-local-fork-cashout.log)): AMM sale, acca buy-back before kick-off, in play with a leg won, single buy-back in play, 7 guards (quoter, expiry, value ≥ payout, someone else's ticket, wrong legs, twice, lost leg), vault == books at the end.
+- **Production**: `weekend.ts cashout --day 2026-12-05`: Draw single 10 → cashed out 9.60 (AMM), double 5 → cashed out 3.76 (house); a single and a double held for **in-play cash out Saturday** (`inplay` does them ≥ 15', plus one goal-window cash out per match). `verify` checks every cash out against the chain.
+
 ### Fri 4 Dec ~08:00 CET: 2D pitch + match stats (founder request), design review
 - Match centre now has a **chalk-on-night 2D pitch**: both XIs in their real formations from ESPN (formation string + role depth/flank, tested on 4-2-3-1, 3-4-2-1, 4-4-2, 4-3-3), horizontal on desktop, vertical on phone; **shot map** (located shots; goals as Flare balls); substitutes; **match stats** for every sport (possession, shots, corners…; NHL/NBA team stats; "Season form" before the start). No player movement (founder preference). Replays reveal shots only up to the replayed minute and stats at full time.
 - Design review ([report](evidence/design-review-pitch-2026-12-04.md)): 3 findings fixed incl. odds buttons that were invisible on panels.
