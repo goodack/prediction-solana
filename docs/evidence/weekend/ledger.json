@@ -8,7 +8,8 @@
     "full-cover": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
     "multisport": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
     "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh",
-    "cashout-2026-12-05": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt"
+    "cashout-2026-12-05": "7q5V56vyiAACFCcu9cAcBvpo4ChuED13RwmVEvGyvtSt",
+    "cashout-2026-12-06": "EaErZpN4a4hJsQCbfe6wWhh9wvbiURErkLzoXpVEKP6W"
   },
   "bets": [
     {
@@ -870,6 +871,372 @@
       "payout": 14.05,
       "acca": "DAZPfndmjW9vSidyyzFNotwTfD36zCQSpVzmgEWCHmz9",
       "plan": "inplay"
+    },
+    {
+      "id": "singles-30",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:33.781Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "H2LsLPv8Ad4GYe6gVrKxpdm22QaqqYsWZP8DpPxccEv1",
+          "fixtureId": "401879212",
+          "kind": "1X2:H",
+          "label": "Everton",
+          "side": "yes",
+          "pick": "Everton"
+        }
+      ],
+      "sig": "3sVHQuJ81eumnhQ3sPM8Mgdkh8sahysaibxXU8bAR51EWDEn9fyFNAcvcohmsfBasupUYQKzgQffxkTV91FbHdMF",
+      "shares": 20.941215,
+      "odds": 2.094
+    },
+    {
+      "id": "singles-31",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:36.672Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "DtQcwjhddzkWkPVewNfmpzTtm79CPDdocvyt3MZTxW8P",
+          "fixtureId": "401878748",
+          "kind": "1X2:H",
+          "label": "Newcastle",
+          "side": "yes",
+          "pick": "Newcastle"
+        }
+      ],
+      "sig": "SuY2cvJbTMgp5wWMqmcTX7qUADxy1H7qQmtRmTcGZvtXMNnWhuu2d5MyJhGiGcbrfWUSKcMYTvdibdGFdtKcuQ7",
+      "shares": 16.868975,
+      "odds": 1.687
+    },
+    {
+      "id": "singles-32",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:38.562Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "FFf53ZLrHZM64s5gBrzsZEYRh43zEpUixB6WeBRmefhe",
+          "fixtureId": "401879209",
+          "kind": "1X2:A",
+          "label": "Arsenal",
+          "side": "yes",
+          "pick": "Arsenal"
+        }
+      ],
+      "sig": "52FnBYuxrngChQz9kFM2HPeTos99CmNryPNY84tFgMxtpSAhkreQ31QhrTB6JN9JBFPK2i7tCBdYKGKDbenZR4R9",
+      "shares": 18.345076,
+      "odds": 1.835
+    },
+    {
+      "id": "singles-33",
+      "wallet": "HGWfGvpLNq9zSfcH5RLtvysdb6RqBQT8nqPDTwDqtLxQ",
+      "persona": "singles",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:40.391Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "GM23EsHxa88U6S8SRaLihFpstTFNj6Rhpp3uvsnVeuKU",
+          "fixtureId": "401879212",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "sig": "4Arn2vHwew1eBEDGu33htvSfYHbuDECgMBTnmNHekkrxWgFo6XjAomGkBnYdQ7YXGVcKXHekT398FVYBHSNW6kuz",
+      "shares": 9.688687,
+      "odds": 1.938
+    },
+    {
+      "id": "draws-unders-34",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:42.265Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "73YYwGpSP6v5gviZvkkLXGepyGW9Mf4ZancNctCGt3BG",
+          "fixtureId": "401878748",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Newcastle v Sunderland)"
+        }
+      ],
+      "sig": "Mc55vNuPd7YgDENGiDJTmWrDEbpvS3EA7pc1FvU2GRNZJRzXAa39JcxfLJfnKXM6ChBKsttJ1SK1Rmz7bpXY7Ra",
+      "shares": 15.796609,
+      "odds": 3.159
+    },
+    {
+      "id": "draws-unders-35",
+      "wallet": "8b6jQbmifVG1AU6VaSnXaMSpEQsNVCDyEP1n4cjPPRQP",
+      "persona": "draws-unders",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:44.067Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "2veCurMdVifiimrugV8s4GhC1R9ufTHfNVatCcchxqfi",
+          "fixtureId": "401879209",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Spurs v Arsenal)"
+        }
+      ],
+      "sig": "5DFRCCbESc4Aek6nXxu3pUqFAp655QQSKSBc36B7nehLsBLyn4ip2NEFCMu5koEFiSsCTz9gSPrDPAwpWT1Fm3cN",
+      "shares": 14.994341,
+      "odds": 2.999
+    },
+    {
+      "id": "acca-36",
+      "wallet": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
+      "persona": "acca",
+      "type": "acca",
+      "placedAt": "2026-12-04T16:31:45.905Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "H2LsLPv8Ad4GYe6gVrKxpdm22QaqqYsWZP8DpPxccEv1",
+          "fixtureId": "401879212",
+          "kind": "1X2:H",
+          "label": "Everton",
+          "side": "yes",
+          "pick": "Everton"
+        },
+        {
+          "market": "DtQcwjhddzkWkPVewNfmpzTtm79CPDdocvyt3MZTxW8P",
+          "fixtureId": "401878748",
+          "kind": "1X2:H",
+          "label": "Newcastle",
+          "side": "yes",
+          "pick": "Newcastle"
+        },
+        {
+          "market": "FFf53ZLrHZM64s5gBrzsZEYRh43zEpUixB6WeBRmefhe",
+          "fixtureId": "401879209",
+          "kind": "1X2:A",
+          "label": "Arsenal",
+          "side": "yes",
+          "pick": "Arsenal"
+        }
+      ],
+      "sig": "4qUBGqbbqhRYEdwo1HeZ73kYhN1GcNncKXCr55J6FARtLeMxSHGT8JaNKB6Ny9Q6L3QZYge6etErRgy9DXRhJFG8",
+      "odds": 4.63,
+      "payout": 23.15,
+      "acca": "ArMy6Hboy1q8wEEop3PKwpcFS4y3GtHCADa67uJcXgDt"
+    },
+    {
+      "id": "multisport-37",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:48.616Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "9AX5cYaKHBeDAAMbmSoAukSMpSGNpgjkUWP95qKgox8S",
+          "fixtureId": "nhl:401892864",
+          "kind": "ML:H",
+          "label": "Senators",
+          "side": "yes",
+          "pick": "Senators"
+        }
+      ],
+      "sig": "3wnoxnDvRrcC7EP9LmDeEZX8tAbinEpfbdfMbx5T7wUSxyJfNCcQvxZmTaWj3zLscj3wUeAsASGV3DQ9qfursVAr",
+      "shares": 17.118719,
+      "odds": 1.712
+    },
+    {
+      "id": "multisport-38",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:50.652Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "8zER9h8N3Zs2fgNa3vUV2wFLc4YQ2BhgVBCu3xCcR9DL",
+          "fixtureId": "nhl:401892864",
+          "kind": "TOT",
+          "label": "2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "sig": "3DxxjNiV14P6TFZzFSRjnQ7PAVuQ7aG8Ro1RqBak9YkyCyL2ww5ANUW8tWPB4XNQvBNh1mMRs1XBiaTxLTfN3CU6",
+      "shares": 9.26312,
+      "odds": 1.853
+    },
+    {
+      "id": "multisport-39",
+      "wallet": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
+      "persona": "multisport",
+      "type": "acca",
+      "placedAt": "2026-12-04T16:31:52.633Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "H2LsLPv8Ad4GYe6gVrKxpdm22QaqqYsWZP8DpPxccEv1",
+          "fixtureId": "401879212",
+          "kind": "1X2:H",
+          "label": "Everton",
+          "side": "yes",
+          "pick": "Everton"
+        },
+        {
+          "market": "9AX5cYaKHBeDAAMbmSoAukSMpSGNpgjkUWP95qKgox8S",
+          "fixtureId": "nhl:401892864",
+          "kind": "ML:H",
+          "label": "Senators",
+          "side": "yes",
+          "pick": "Senators"
+        }
+      ],
+      "sig": "4mwYmUKgkBccWopExJrVRUeTrwwGqVBXHLTm4fU25EW315fpRNB6ZDDNf6f662fVMGoQfn7hk1GXWXRA3qFgGoXv",
+      "odds": 2.82,
+      "payout": 14.1,
+      "acca": "3rDQzbunbSPz1VJcYpTnr2p4z9WzSwk42HzWfQ5wuWBj"
+    },
+    {
+      "id": "lp-40",
+      "wallet": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh",
+      "persona": "lp",
+      "type": "lp",
+      "placedAt": "2026-12-04T16:31:54.341Z",
+      "stake": 50,
+      "legs": [],
+      "sig": "3McVhzYBSeHpTsxHNuhtLfdX9oSYFBDkWUJAeKxpX1vWAKPSV3wkTdQbVtx6wuG3ktRQTCidTGEvehw8t5SoZ9yt"
+    },
+    {
+      "id": "cashout-2026-12-06-41",
+      "wallet": "EaErZpN4a4hJsQCbfe6wWhh9wvbiURErkLzoXpVEKP6W",
+      "persona": "cashout-2026-12-06",
+      "type": "single",
+      "placedAt": "2026-12-04T16:31:59.863Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "5eMVbvctH597UVYMAQg1Lb1g1k36GMSdpSjVBWtmAkVz",
+          "fixtureId": "401879212",
+          "kind": "1X2:D",
+          "label": "Draw",
+          "side": "yes",
+          "pick": "Draw (Everton v Fulham)"
+        }
+      ],
+      "sig": "2CBj1WLvAyuM61twZbhyw9q1aeskVHcRxoZv1Xr5h3w8hDYhd7ijTwRXUgrNnpLKa3Qc3aJRRK4V5rKAB7yNHFMq",
+      "shares": 26.110884,
+      "odds": 2.611,
+      "plan": "now",
+      "cashOut": {
+        "at": "2026-12-04T16:32:13.132Z",
+        "expect": 9.6,
+        "got": 9.603908,
+        "via": "amm",
+        "inPlay": false,
+        "minute": "before kick-off",
+        "sig": "JU2Pg5UtgiLFeo1qbbSpS5mZ24stnJQn4Fs9ZDh8rUhxrzkHxCJknaxARE1Z4WyDnriRWnt7RCBFEwgFvdsEtJZ"
+      }
+    },
+    {
+      "id": "cashout-2026-12-06-42",
+      "wallet": "EaErZpN4a4hJsQCbfe6wWhh9wvbiURErkLzoXpVEKP6W",
+      "persona": "cashout-2026-12-06",
+      "type": "acca",
+      "placedAt": "2026-12-04T16:32:02.156Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "DtQcwjhddzkWkPVewNfmpzTtm79CPDdocvyt3MZTxW8P",
+          "fixtureId": "401878748",
+          "kind": "1X2:H",
+          "label": "Newcastle",
+          "side": "yes",
+          "pick": "Newcastle"
+        },
+        {
+          "market": "FFf53ZLrHZM64s5gBrzsZEYRh43zEpUixB6WeBRmefhe",
+          "fixtureId": "401879209",
+          "kind": "1X2:A",
+          "label": "Arsenal",
+          "side": "yes",
+          "pick": "Arsenal"
+        }
+      ],
+      "sig": "5fpnmjVfksitzjML5uETsxsV5yQy3gu2d4y11xCw4VtfEDNiGF8GF7CnLFCX7zE7JAYKABLjnnL4EdhXs96BX4Yn",
+      "odds": 2.55,
+      "payout": 12.75,
+      "acca": "GU6ijDvQw8GJkdKL2mZZ5yiyQ4rb9cDocie6QpXR6Dd6",
+      "plan": "now",
+      "cashOut": {
+        "at": "2026-12-04T16:32:15.655Z",
+        "expect": 3.23,
+        "got": 3.23,
+        "via": "house",
+        "inPlay": false,
+        "minute": "before kick-off",
+        "sig": "zmVo2XXS59Cn5Mzp8aGEcQHLXLVWLdZp7VaBnqJSkgpRnEmmQmpQwBoK2KMgQwekUzX4AkSfhUUHg3F23as1Vdw"
+      }
+    },
+    {
+      "id": "cashout-2026-12-06-43",
+      "wallet": "EaErZpN4a4hJsQCbfe6wWhh9wvbiURErkLzoXpVEKP6W",
+      "persona": "cashout-2026-12-06",
+      "type": "single",
+      "placedAt": "2026-12-04T16:32:03.985Z",
+      "stake": 10,
+      "legs": [
+        {
+          "market": "H2LsLPv8Ad4GYe6gVrKxpdm22QaqqYsWZP8DpPxccEv1",
+          "fixtureId": "401879212",
+          "kind": "1X2:H",
+          "label": "Everton",
+          "side": "yes",
+          "pick": "Everton"
+        }
+      ],
+      "sig": "3LhKhJ6iJ6nFe5uptDfC8ZmRFqGyBTeVfgYoR8Gt7uuWjWFAmbjCYw9Hdbxg8npj3zDbxQFpW6vgfnD1GFZuzQCY",
+      "shares": 17.230165,
+      "odds": 1.723,
+      "plan": "inplay"
+    },
+    {
+      "id": "cashout-2026-12-06-44",
+      "wallet": "EaErZpN4a4hJsQCbfe6wWhh9wvbiURErkLzoXpVEKP6W",
+      "persona": "cashout-2026-12-06",
+      "type": "acca",
+      "placedAt": "2026-12-04T16:32:06.063Z",
+      "stake": 5,
+      "legs": [
+        {
+          "market": "H2LsLPv8Ad4GYe6gVrKxpdm22QaqqYsWZP8DpPxccEv1",
+          "fixtureId": "401879212",
+          "kind": "1X2:H",
+          "label": "Everton",
+          "side": "yes",
+          "pick": "Everton"
+        },
+        {
+          "market": "AacNPFmPrpPrbQ3FLczjQE1EhGy3SHHTbPBx4d5pe1Nh",
+          "fixtureId": "401879209",
+          "kind": "OU25",
+          "label": "Over 2.5",
+          "side": "yes",
+          "pick": "Over 2.5"
+        }
+      ],
+      "error": "A leg's price is moving fast: try again shortly"
     }
   ]
 }
