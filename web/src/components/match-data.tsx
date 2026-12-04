@@ -201,7 +201,7 @@ function MatchPitch({ f, data }: { f: FixtureView; data: Data | null }) {
                 role="tab"
                 aria-selected={view === m}
                 onClick={() => setMode(m)}
-                className={`h-9 rounded-full px-4 font-medium transition-colors ${view === m ? "bg-chalk text-night" : "text-muted hover:text-chalk"}`}
+                className={`h-11 rounded-full px-4 font-medium transition-colors sm:h-9 ${view === m ? "bg-chalk text-night" : "text-muted hover:text-chalk"}`}
               >
                 {m === "lineups" ? "Line-ups" : "Shots"}
               </button>
@@ -243,7 +243,7 @@ function MatchPitch({ f, data }: { f: FixtureView; data: Data | null }) {
           )}
           {view === "lineups" && L && (
             <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-muted hover:text-chalk">Substitutes</summary>
+              <summary className="-mx-1 cursor-pointer rounded-s px-1 py-3 text-muted hover:text-chalk">Substitutes</summary>
               <div className="mt-2 grid grid-cols-2 gap-4">
                 {([L.home, L.away] as const).map((t, i) => (
                   <ul key={i} className="space-y-1">
