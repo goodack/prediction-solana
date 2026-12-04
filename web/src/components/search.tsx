@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FixtureView } from "@/lib/state-types";
 import { LEAGUES } from "@/lib/leagues";
+import { bestScore } from "@/lib/search";
 import { Crest } from "./primitives";
 import { useApp } from "./store";
 import { isLive, kickoffTime, dayLabel, statusText } from "./fixture-utils";
@@ -14,7 +15,6 @@ const MARKET_WORDS: { words: string[]; label: string; test: (k: string) => boole
   { words: ["moneyline", "money line", "to win", "winner", "match result", "1x2", "result"], label: "Match result / moneyline", test: (k) => k.startsWith("1X2:") || k.startsWith("ML:") },
 ];
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export function Search({ onDone }: { onDone?: () => void }) {
   const { state, setView, setFilter } = useApp();
@@ -29,14 +29,22 @@ export function Search({ onDone }: { onDone?: () => void }) {
   }, []);
 
   const results = useMemo(() => {
-    const t = norm(q.trim());
-    if (t.length < 2 || !state) return null;
+    const t = q.trim();
+    if (t.length < 1 || !state) return null;
     const fixtures = state.fixtures.filter((f) => !f.replay || isLive(f));
+    // lossy: rank every fixture by its best team / league name match, live first, then soonest
     const teams = fixtures
-      .filter((f) => [f.home.name, f.away.name, f.home.short, f.away.short, f.home.abbr, f.away.abbr].some((n) => norm(n).includes(t)))
-      .slice(0, 8);
-    const leagues = LEAGUES.filter((l) => norm(l.name).includes(t) || norm(l.short).includes(t));
-    const kinds = MARKET_WORDS.filter((m) => m.words.some((w) => w.includes(t) || t.includes(w)));
+      .map((f) => ({ f, s: bestScore(t, [f.home.name, f.away.name, f.home.short, f.away.short, f.home.abbr, f.away.abbr]) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s || Number(isLive(b.f)) - Number(isLive(a.f)) || a.f.kickoff.localeCompare(b.f.kickoff))
+      .slice(0, 8)
+      .map((x) => x.f);
+    const leagues = LEAGUES.map((l) => ({ l, s: bestScore(t, [l.name, l.short, l.code]) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 4)
+      .map((x) => x.l);
+    const kinds = MARKET_WORDS.filter((m) => t.length >= 2 && bestScore(t, m.words) >= 40);
     const markets = kinds.map((k) => ({
       label: k.label,
       fixtures: fixtures.filter((f) => f.markets.some((m) => m.status === "open" && k.test(m.kind))).slice(0, 5),
