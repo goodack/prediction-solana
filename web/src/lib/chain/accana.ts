@@ -264,7 +264,7 @@ export async function ixCashOutAcca(
 
 export async function ixCashOutSingle(
   conn: Connection,
-  a: { owner: PublicKey; quoter: PublicKey; market: PublicKey; side: "yes" | "no"; shares: bigint | number; value: bigint | number; quoteExpiry: number; record: PublicKey | null },
+  a: { owner: PublicKey; quoter: PublicKey; market: PublicKey; side: "yes" | "no"; shares: bigint | number; value: bigint | number; quoteExpiry: number; record: PublicKey },
 ) {
   const { accana } = programs(conn);
   const mint = a.side === "yes" ? P.yesMint(a.market) : P.noMint(a.market);

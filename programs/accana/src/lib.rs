@@ -700,6 +700,10 @@ pub mod accana {
 
         let pool = &mut ctx.accounts.pool;
         require!(!pool.paused, AccanaError::Paused);
+        require!(
+            value <= math::mul_bps(pool.last_equity.saturating_add(pool.reserve), pool.ticket_cap_bps as u64).map_err(map_math)?,
+            AccanaError::ExposureExceeded
+        );
         pool.liability = pool.liability.saturating_sub(a.payout);
         pool.open_tickets = pool.open_tickets.saturating_sub(1);
         pool.open_stakes = pool.open_stakes.saturating_sub(a.stake);
@@ -731,11 +735,15 @@ pub mod accana {
         let market = ctx.accounts.market.key();
         let m = read_pm_market(&ctx.accounts.market)?;
         require_keys_eq!(m.authority, ctx.accounts.pool.authority, AccanaError::UntrustedMarket);
-        require!(!m.resolved, AccanaError::LegClosed);
-        if let Some(r) = ctx.accounts.record.as_ref() {
-            require!(!r.closed, AccanaError::LegClosed);
-            require_keys_eq!(r.market, market, AccanaError::LegMismatch);
-        }
+        require!(!m.resolved && !ctx.accounts.record.closed, AccanaError::LegClosed);
+        require_keys_eq!(ctx.accounts.record.market, market, AccanaError::LegMismatch);
+        // Only once the market has stopped trading (in play): before that, the AMM is the exit.
+        require!(now >= m.end_ts, AccanaError::MarketStillTrading);
+        let p0 = &ctx.accounts.pool;
+        require!(
+            value <= math::mul_bps(p0.last_equity.saturating_add(p0.reserve), p0.ticket_cap_bps as u64).map_err(map_math)?,
+            AccanaError::ExposureExceeded
+        );
         let mint = ctx.accounts.owner_outcome.mint;
         let (yes, _) = Pubkey::find_program_address(&[b"yes_mint", market.as_ref()], &PM_AMM_ID);
         let (no, _) = Pubkey::find_program_address(&[b"no_mint", market.as_ref()], &PM_AMM_ID);
@@ -772,12 +780,10 @@ pub mod accana {
             .and_then(|v| v.checked_add(p.protocol_fees))
             .ok_or(AccanaError::MathOverflow)?;
         require!(ctx.accounts.vault.amount >= owed, AccanaError::ExposureExceeded);
-        // Tracked markets: the price paid joins the cost basis (claimed back in the wind-down).
-        // Untracked (older) markets are outside the at-cost valuation, like their seeds.
-        if let Some(r) = ctx.accounts.record.as_mut() {
-            r.net_out = r.net_out.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
-            p.deployed_cost = p.deployed_cost.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
-        }
+        // The price paid joins the market's cost basis (claimed back in the wind-down).
+        let r = &mut ctx.accounts.record;
+        r.net_out = r.net_out.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
+        p.deployed_cost = p.deployed_cost.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
         emit!(SingleCashedOut { market, owner: ctx.accounts.owner.key(), mint, shares, value });
         Ok(())
     }
@@ -1083,11 +1089,12 @@ pub struct CashOutSingle<'info> {
     /// CHECK: parsed + validated by read_pm_market.
     pub market: UncheckedAccount<'info>,
     #[account(mut, seeds = [MARKET_RECORD_SEED, market.key().as_ref()], bump = record.bump)]
-    pub record: Option<Account<'info, MarketRecord>>,
+    pub record: Account<'info, MarketRecord>,
     /// The bettor's YES or NO shares of `market` (mint checked in the handler).
     #[account(mut, token::authority = owner)]
     pub owner_outcome: Account<'info, TokenAccount>,
-    #[account(mut, token::mint = owner_outcome.mint, token::authority = authority)]
+    /// The authority's associated account for that mint (the one the wind-down claims from).
+    #[account(mut, associated_token::mint = owner_outcome.mint, associated_token::authority = authority)]
     pub house_outcome: Account<'info, TokenAccount>,
     #[account(mut, token::mint = pool.mint, token::authority = owner)]
     pub owner_token: Account<'info, TokenAccount>,
@@ -1333,4 +1340,6 @@ pub enum AccanaError {
     BadCashOut,
     #[msg("A leg has lost: nothing to cash out")]
     LegLost,
+    #[msg("Market still trading: sell to the AMM instead")]
+    MarketStillTrading,
 }

@@ -202,6 +202,12 @@ async function main() {
     log(`(d) acca cash out before kick-off: stake 5, returns ${payout2 / 1e6} → paid ${got2.toFixed(2)} (status ${after.account.status}, liability ${lb / 1e6} → ${la / 1e6}) ${link(sig2, url)}`);
     if (Math.round(got2 * 1e6) !== co.value || after.account.status !== 3 || lb - la !== payout2) throw new Error("acca cash out accounting off");
     await expectFail("cash out twice", cashAcca(2n, 1n, [home, over]), "AlreadySettled");
+    // the house only buys singles back once the market has stopped trading (the AMM is the exit before)
+    const yesH = BigInt(Math.round((await tokenUi(conn, P.ata(P.yesMint(home), user.publicKey))) * 1e6));
+    await expectFail("house buy-back while the market still trades", (async () => send(conn, [
+      ...M.ixOutcomeAtas(deployer.publicKey, P.authorityPda(), home),
+      await A.ixCashOutSingle(conn, { owner: user.publicKey, quoter: quoter.publicKey, market: home, side: "yes", shares: yesH, value: yesH / 2n, quoteExpiry: (await chainNow(conn)) + 20, record: P.recordPda(home) }),
+    ], [deployer, user, quoter], { feePayer: deployer }))(), "MarketStillTrading");
   }
 
   // ---------------------------------------------------------------- (b) in-play
@@ -232,7 +238,7 @@ async function main() {
         ...M.ixOutcomeAtas(deployer.publicKey, P.authorityPda(), home),
         await A.ixCashOutSingle(conn, {
           owner: user.publicKey, quoter: quoter.publicKey, market: o.market ?? home, side: o.side ?? "yes", shares: yesHome,
-          value: o.value ?? BigInt(co.value), quoteExpiry: (await chainNow(conn)) + 20, record: await A.recordIfExists(conn, o.market ?? home),
+          value: o.value ?? BigInt(co.value), quoteExpiry: (await chainNow(conn)) + 20, record: P.recordPda(o.market ?? home),
         }),
       ], [deployer, user, quoter], { feePayer: deployer }))();
     await expectFail("house buy-back at face value or more", cashSingle({ value: yesHome }), "BadCashOut");

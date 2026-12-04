@@ -18,7 +18,7 @@ import { checkFixtureExposure, priceAcca, signQuote, verifyQuote, QuoteError, ty
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
-import { accaCashOutView, accaLeg, singleCashOutView } from "./cashout";
+import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
 import { CASHOUT_SLIPPAGE, CASHOUT_TTL_SECS } from "../pricing/cashout";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
@@ -38,6 +38,8 @@ export interface BuildMeta {
   kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca";
   user: string;
   market?: string;
+  side?: "yes" | "no";
+  acca?: string;
   inPlay?: boolean;
   fixtureId?: string;
   score?: string; // "h-a" at build time (in-play)
@@ -188,7 +190,7 @@ export async function buildCashOutSingle(user: PublicKey, marketAddr: string, si
   const sharesBase = BigInt(bal?.value.amount ?? "0");
   if (sharesBase <= 0n) throw new RelayError("Nothing to cash out");
   const f = await fixtureOf(m.parsed!.eventId);
-  const co = singleCashOutView(m, side, Number(sharesBase) / U, f, markets, now());
+  const co = singleCashOutView(m, side, Number(sharesBase) / U, f, markets, now(), await liveFairFor([f]));
   if (!co.available) throw new RelayError(`Cash out unavailable: ${co.reason}`, 409);
   checkExpected(co.value, expect);
   const scores: Record<string, string> = co.inPlay && f ? { [f.id]: scoreKey(f) } : {};
@@ -211,7 +213,7 @@ export async function buildCashOutSingle(user: PublicKey, marketAddr: string, si
         shares: sharesBase,
         value: BigInt(Math.round(co.value * U)),
         quoteExpiry: now() + CASHOUT_TTL_SECS,
-        record: await A.recordIfExists(conn, market),
+        record: P.recordPda(market),
       }),
     ];
   }
@@ -219,11 +221,51 @@ export async function buildCashOutSingle(user: PublicKey, marketAddr: string, si
     kind: "cashout_single",
     user: user.toBase58(),
     market: marketAddr,
+    side,
     inPlay: co.inPlay,
     fixtureId: m.parsed!.eventId,
     cashOut: { value: co.value, via: co.via, scores },
     exp: now() + CASHOUT_TTL_SECS,
   });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function valueAcca(payout: number, legs: any[], t: number) {
+  const markets = await ourMarkets(1_000);
+  const state = await getState();
+  const scores: Record<string, string> = {};
+  const fx = legs.map((l) => state.fixtures.find((x) => x.id === markets.find((m) => m.address === l.market.toBase58())?.parsed?.eventId));
+  const live = await liveFairFor(fx);
+  const legStates = legs.map((l, i) => {
+    const m = markets.find((x) => x.address === l.market.toBase58());
+    const f = fx[i];
+    const ls = accaLeg(m, l.side, f, markets, t, live);
+    if (ls.state === "open" && ls.inPlay && f) scores[f.id] = scoreKey(f);
+    return ls;
+  });
+  return { co: accaCashOutView(payout, legStates), scores };
+}
+
+/** Re-price an in-play cash out after the bet delay (the value it was signed at must still hold). */
+async function repriceCashOut(meta: BuildMeta): Promise<number | null> {
+  const { conn } = server();
+  const user = new PublicKey(meta.user);
+  if (meta.kind === "cashout_acca") {
+    const acca = (await A.fetchAccasByOwner(conn, user)).find((x: { publicKey: PublicKey }) => x.publicKey.toBase58() === meta.acca);
+    if (!acca || acca.account.status !== 0) return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const legs = (acca.account.legs as any[]).slice(0, acca.account.legCount);
+    const { co } = await valueAcca(acca.account.payout.toNumber(), legs, now());
+    return co.available ? co.value : null;
+  }
+  const markets = await ourMarkets(0);
+  const m = markets.find((x) => x.address === meta.market);
+  if (!m || !meta.side) return null;
+  const mint = meta.side === "yes" ? P.yesMint(new PublicKey(m.address)) : P.noMint(new PublicKey(m.address));
+  const bal = await conn.getTokenAccountBalance(P.ata(mint, user)).catch(() => null);
+  const f = await fixtureOf(m.parsed!.eventId);
+  const co = singleCashOutView(m, meta.side, Number(bal?.value.amount ?? 0) / U, f, markets, now(), await liveFairFor([f]));
+  return co.available ? co.value : null;
 }
 
 /** Cash out an acca: the house buys the ticket back at the quoter's value. */
@@ -232,20 +274,10 @@ export async function buildCashOutAcca(user: PublicKey, accaAddr: string, expect
   const acca = (await A.fetchAccasByOwner(conn, user)).find((x: { publicKey: PublicKey }) => x.publicKey.toBase58() === accaAddr);
   if (!acca) throw new RelayError("Acca not found for this wallet");
   if (acca.account.status !== 0) throw new RelayError("This acca has already settled");
-  const markets = await ourMarkets(1_000);
-  const state = await getState();
   const t = now();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const legs = (acca.account.legs as any[]).slice(0, acca.account.legCount);
-  const scores: Record<string, string> = {};
-  const legStates = legs.map((l) => {
-    const m = markets.find((x) => x.address === l.market.toBase58());
-    const f = state.fixtures.find((x) => x.id === m?.parsed?.eventId);
-    const ls = accaLeg(m, l.side, f, markets, t);
-    if (ls.state === "open" && ls.inPlay && f) scores[f.id] = scoreKey(f);
-    return ls;
-  });
-  const co = accaCashOutView(acca.account.payout.toNumber(), legStates);
+  const { co, scores } = await valueAcca(acca.account.payout.toNumber(), legs, t);
   if (!co.available) throw new RelayError(`Cash out unavailable: ${co.reason}`, 409);
   checkExpected(co.value, expect);
   const ix = await A.ixCashOutAcca(conn, {
@@ -259,6 +291,7 @@ export async function buildCashOutAcca(user: PublicKey, accaAddr: string, expect
   return finish([ix], {
     kind: "cashout_acca",
     user: user.toBase58(),
+    acca: accaAddr,
     inPlay: co.inPlay,
     cashOut: { value: co.value, via: "house", scores },
     exp: t + CASHOUT_TTL_SECS,
@@ -320,6 +353,12 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
     for (const [id, sc] of Object.entries(meta.cashOut?.scores ?? {})) {
       const f = await fixtureOf(id);
       if (!f || scoreKey(f) !== sc) throw new RelayError("Cash out not accepted: a goal went in during the delay", 409);
+      if (f.phase === "FT") throw new RelayError("Cash out not accepted: the match has finished", 409);
+    }
+    // House buy-backs: price it again now; the signed value must still be covered.
+    if (meta.cashOut?.via === "house") {
+      const v = await repriceCashOut(meta);
+      if (v == null || v < meta.cashOut.value * 0.98) throw new RelayError(`Cash out not accepted: the value changed${v != null ? ` to ${v.toFixed(2)}` : ""}`, 409);
     }
   }
 

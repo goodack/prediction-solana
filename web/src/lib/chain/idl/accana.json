@@ -218,7 +218,6 @@
         {
           "name": "record",
           "writable": true,
-          "optional": true,
           "pda": {
             "seeds": [
               {
@@ -245,7 +244,97 @@
         },
         {
           "name": "house_outcome",
-          "writable": true
+          "docs": [
+            "The authority's associated account for that mint (the one the wind-down claims from)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "authority"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner_outcome.mint",
+                "account": "TokenAccount"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
         },
         {
           "name": "owner_token",
@@ -1963,6 +2052,11 @@
       "code": 6025,
       "name": "LegLost",
       "msg": "A leg has lost: nothing to cash out"
+    },
+    {
+      "code": 6026,
+      "name": "MarketStillTrading",
+      "msg": "Market still trading: sell to the AMM instead"
     }
   ],
   "types": [

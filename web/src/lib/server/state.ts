@@ -9,7 +9,7 @@ import { allFixtures } from "../live/fixtures";
 import { parseWindowLabel } from "../live/plan";
 import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PoolView, PositionView, StateView } from "../state-types";
 import { server } from "./env";
-import { accaCashOutView, accaLeg, singleCashOutView } from "./cashout";
+import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
 
 const U = 1e6;
 let marketCache: { at: number; markets: MarketState[] } | null = null;
@@ -144,6 +144,16 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
     getState().catch(() => null),
   ]);
   const fixtureOf = (id?: string) => (id ? st?.fixtures.find((f) => f.id === id) : undefined);
+  // live Polymarket prices for the in-play matches this wallet has bets on
+  const betMarkets = new Set<string>();
+  for (const t of tokens.value) {
+    const mint = t.account.data.parsed.info.mint;
+    const m = byYes.get(mint) ?? byNo.get(mint);
+    if (m) betMarkets.add(m.address);
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const { account: a } of accas as any[]) if (a.status === 0) for (const l of a.legs.slice(0, a.legCount)) betMarkets.add(l.market.toBase58());
+  const live = await liveFairFor([...betMarkets].map((x) => fixtureOf(byAddr.get(x)?.parsed?.eventId)));
   let usdc = 0;
   const positions: PositionView[] = [];
   for (const t of tokens.value) {
@@ -169,7 +179,7 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
       price: m.price == null ? null : side === "yes" ? m.price : 1 - m.price,
       status,
       won: m.resolved ? (m.winningSide === 1) === (side === "yes") : null,
-      cashOut: m.resolved ? undefined : singleCashOutView(m, side, amt, fx, markets, now),
+      cashOut: m.resolved ? undefined : singleCashOutView(m, side, amt, fx, markets, now, live),
     });
   }
   const accaViews: AccaView[] = accas
@@ -195,7 +205,7 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
                 a.payout.toNumber(),
                 legs.map((l) => {
                   const m = byAddr.get(l.market.toBase58());
-                  return accaLeg(m, l.side, fixtureOf(m?.parsed?.eventId), markets, now);
+                  return accaLeg(m, l.side, fixtureOf(m?.parsed?.eventId), markets, now, live);
                 }),
               )
             : undefined,
