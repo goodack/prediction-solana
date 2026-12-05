@@ -1,6 +1,7 @@
 # Build progress
 
 > **Founder attention needed (non-blocking):**
+> 00. **Devnet SOL** to `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com): deployer 6.25, authority PDA 4.0 after today's incident (below). Market rent for goal windows + automatic leagues needs ~2–3 SOL/day.
 > 0. **Phantom developer app ID** (Phantom Portal → new app, add `accana.vercel.app` and `localhost:3100` as domains) unblocks in-app wallet creation with Google/Apple. Until then, connect + "create one in Solflare" work.
 > 1. ~~Devnet SOL~~ topped up by the founder (deployer 10.5 SOL, 4 Dec pm).
 > 2. **Vercel ↔ GitHub:** the project deploys from the CLI. Connecting the repo for auto-deploys needs the Vercel GitHub app installed on `goodack/prediction-solana` (browser click). Optional.
@@ -14,7 +15,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | Tier | Target | Status |
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
-| 1.5: Accounts | Sun 6 midday | **in progress**: wallet connect + on-chain registration live; next: guest → account linking + sign-up prompt; wallet create waits for the Phantom app ID |
+| 1.5: Accounts | Sun 6 midday | **in progress**: connect, on-chain registration, guest linking live; left: QA pass + escalation; wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
@@ -25,7 +26,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] Wallet create: Phantom Connect embedded wallet (Google / Apple) — **blocked on founder action C2 #7 (Phantom app ID)**; until then ship connect + "Create one in Solflare" (Quick Login) link
 - [x] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
 - [x] Registration screen (handle, 18+, terms) after connect/create; handle in the header + wallet menu (leaderboards come with Blinks/share cards)
-- [ ] Guest → account: link the guest wallet (My bets shows both), move test mUSDC across; "Sign up to save your bets" prompt after a guest's first bet
+- [x] Guest → account: link the guest wallet (My bets shows both), move test mUSDC across; "Sign up to save your bets" prompt after a guest's first bet
 - [ ] QA at 390 + 1440 (connect, create, register, bet, cash out) → escalate Tier 1.5
 
 **Tier 2: Proof**
@@ -48,6 +49,12 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~15:40 CET: incident: goal windows stopped (authority out of SOL) → fixed; guest linking shipped
+- **Incident:** the authority PDA, which pays market rent, ran down to **0.03 SOL** after this morning's automatic opening in every league: the budget was checked once per loop pass, so several fixtures opened per pass. With no rent left, **Chelsea v Liverpool (3–0) got only 1 goal window and the four 15:00 matches none until ~15:35.** Pre-match markets still closed at kick-off and settled correctly.
+- **Fix:** 4 SOL deployer → authority; budget now checked per new fixture, ≤ 2 new automatic fixtures per pass, ≤ 16 per day, **2 SOL kept back** for flagship markets and goal windows (which never wait on the budget); "ALERT authority SOL low" in the loop log under 1 SOL. Deployed; goal windows open again on all four live EPL games.
+- **In-play test run:** the 13:15 run died at start on a network timeout from this Mac (same blip as a hung deploy); restarted ~14:50 with an auto-restart wrapper until 22:45.
+- **Guest → account (Tier 1.5):** with a wallet connected, My bets shows "Your guest bets" (still actionable, signed by the guest key) and "Move X mUSDC to Solflare" (relay `sweep`, house pays fees); "Save your bets" nudge on the empty slip after a guest's first bet ("Create account" / "Not now"). Smoke test `scripts/smoke-guest-link.ts`: guest bet → nudge → connect → guest bet listed → 998 mUSDC moved (wallet 1,000 → 1,998, guest 0). [guest bets](evidence/guest-bets-desktop.png), [nudge](evidence/nudge-desktop.png)
+
 ### Sat 5 Dec ~11:40 CET: on-chain registration (Tier 1.5)
 - **Program**: `register_profile` (handle 3–20 `[a-z0-9_]`, unique via a `["handle", handle]` reservation PDA, **18+ required on-chain**, terms version; the house pays rent) and `update_handle` (old reservation closed, rent back). +1 Rust test (15). Devnet upgraded (slot 529725848, program account +60 KB).
 - **E2E PASSED** with 4 new guards: under-18 → NotAdult, capitals → BadHandle, second account for a wallet / someone else's handle → refused; rename frees the old handle for another wallet.

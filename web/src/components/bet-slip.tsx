@@ -136,6 +136,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       <div className="space-y-4">
         <p className="rounded-m bg-faint p-4 text-sm text-muted">Tap a price to add it here. Picks from two or more matches build an accumulator automatically.</p>
         <Receipts receipts={receipts} />
+        <SaveYourBets />
       </div>
     );
   }
@@ -431,5 +432,36 @@ function Receipts({ receipts }: { receipts: { id: string; title: string; detail:
         </li>
       ))}
     </ul>
+  );
+}
+
+/** After a guest's first bet: nudge them to create an account (not a blocker). */
+function SaveYourBets() {
+  const { signer, me, setRegisterOpen } = useApp();
+  const [hidden, setHidden] = useState(true);
+  const key = signer ? `accana-nudge-dismissed:${signer.publicKey.toBase58()}` : "";
+  useEffect(() => {
+    if (key) setHidden(!!localStorage.getItem(key));
+  }, [key]);
+  if (hidden || !signer || signer.kind !== "guest" || !me || me.profile || (me.positions.length === 0 && me.accas.length === 0)) return null;
+  return (
+    <div className="rounded-m bg-night/50 p-4 ring-1 ring-line">
+      <p className="font-medium">Save your bets</p>
+      <p className="mt-1 text-sm text-muted">Create an account to keep a handle on the leaderboard, or connect Solflare or Phantom from the wallet menu. Guest bets stay yours either way.</p>
+      <div className="mt-3 flex gap-2">
+        <button onClick={() => setRegisterOpen(true)} className="h-11 flex-1 rounded-m bg-chalk font-semibold text-night">
+          Create account
+        </button>
+        <button
+          onClick={() => {
+            localStorage.setItem(key, "1");
+            setHidden(true);
+          }}
+          className="h-11 rounded-m px-4 text-sm text-muted ring-1 ring-line hover:text-chalk"
+        >
+          Not now
+        </button>
+      </div>
+    </div>
   );
 }

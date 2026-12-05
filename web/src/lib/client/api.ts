@@ -21,7 +21,8 @@ type BuildBody =
   | { kind: "cashout_single"; market: string; side: "yes" | "no"; expect?: number }
   | { kind: "cashout_acca"; acca: string; expect?: number }
   | { kind: "register"; handle: string; adult: boolean }
-  | { kind: "rename"; handle: string };
+  | { kind: "rename"; handle: string }
+  | { kind: "sweep"; to: string };
 
 /** Build on the server, sign with the user's wallet (guest or connected), relay (the house pays the fee). */
 export async function signAndSend(signer: AppSigner, body: BuildBody): Promise<string> {

@@ -1,4 +1,4 @@
-import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildProfile, buildSingle, rateLimit, RelayError } from "@/lib/server/relay";
+import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildProfile, buildSingle, buildSweep, rateLimit, RelayError } from "@/lib/server/relay";
 import { fail, json, pubkey } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,8 @@ export async function POST(req: Request) {
       case "register":
       case "rename":
         return json(await buildProfile(user, b.kind, String(b.handle ?? ""), b.adult === true));
+      case "sweep":
+        return json(await buildSweep(user, pubkey(b.to)));
       case "lp_deposit":
       case "lp_withdraw":
       case "lp_claim":

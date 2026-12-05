@@ -82,7 +82,8 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
   const byAddr = new Map(markets.map((m) => [m.address, m]));
-  let budget: { ok: boolean; why: string } | undefined;
+  const opened = new Set<string>();
+  const skipped = new Set<string>();
   for (const a of actions) {
     try {
       if (a.type === "suspend") {
@@ -92,12 +93,18 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
       } else if (a.type === "create") {
         // automatic markets outside the flagship leagues spend from a budget: keep free pool
         // capital and the authority's SOL (market rent) for flagship games, replays and accas
+        // (checked per new fixture, at most 2 per pass, 16 per day; SOL kept back for flagship
+        // markets and goal windows, which never wait on this budget)
         const lgA = leagueByCode(fixtures.find((f) => f.id === a.fixtureId)?.league ?? "");
         if (!a.kind.startsWith("GW:") && !lgA?.auto && lgA?.autoHours && !markets.some((m) => m.parsed?.eventId === a.fixtureId)) {
-          budget ??= await autoBudget(ctx);
-          if (!budget.ok) {
-            log(`SKIP auto-open ${a.fixtureId}: ${budget.why}`);
-            continue;
+          if (!opened.has(a.fixtureId)) {
+            const b = opened.size >= 2 ? { ok: false, why: "2 new fixtures per pass" } : await autoBudget(ctx, markets, now);
+            if (!b.ok) {
+              if (!skipped.has(a.fixtureId)) log(`SKIP auto-open ${a.fixtureId}: ${b.why}`);
+              skipped.add(a.fixtureId);
+              continue;
+            }
+            opened.add(a.fixtureId);
           }
         }
         if (a.kind.startsWith("GW:")) {
@@ -141,14 +148,20 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 }
 
 /** Can the loop open more non-flagship markets right now? (free capital + rent SOL floors) */
-async function autoBudget(ctx: TickCtx): Promise<{ ok: boolean; why: string }> {
+const AUTO_SOL_FLOOR = Number(process.env.AUTO_SOL_FLOOR ?? 2);
+const AUTO_DAILY_CAP = Number(process.env.AUTO_DAILY_CAP ?? 16);
+
+async function autoBudget(ctx: TickCtx, markets: MarketState[], now: number): Promise<{ ok: boolean; why: string }> {
+  const dayStart = now - (now % 86_400);
+  const today = new Set(markets.filter((m) => m.startTs >= dayStart && m.parsed?.eventId.includes(":")).map((m) => m.parsed!.eventId));
+  if (today.size >= AUTO_DAILY_CAP) return { ok: false, why: `${AUTO_DAILY_CAP} automatic fixtures today` };
   const pool = await A.fetchPool(ctx.conn);
   const vault = await H.vaultBalance(ctx.conn);
   const owed = BigInt(pool.liability.toString()) + BigInt(pool.pendingDeposits.toString()) + BigInt(pool.claimable.toString()) + BigInt(pool.protocolFees.toString());
   const free = vault - owed;
   if (free < 2_500_000_000n) return { ok: false, why: `free capital ${Number(free) / 1e6} below 2,500` };
   const sol = (await ctx.conn.getBalance(P.authorityPda())) / 1e9;
-  if (sol < 0.5) return { ok: false, why: `authority SOL ${sol.toFixed(2)} below 0.5 (market rent)` };
+  if (sol < AUTO_SOL_FLOOR) return { ok: false, why: `authority SOL ${sol.toFixed(2)} below ${AUTO_SOL_FLOOR} (kept for flagship markets + goal windows)` };
   return { ok: true, why: "" };
 }
 
@@ -220,6 +233,8 @@ async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets
   // The sponsor pays every relayed fee and bettor rent: shout when it runs low.
   const sponsorSol = (await ctx.conn.getBalance(ctx.sponsor.publicKey)) / 1e9;
   if (sponsorSol < 0.5) ctx.log?.(`ALERT sponsor SOL low: ${sponsorSol.toFixed(3)} (top up ${ctx.sponsor.publicKey.toBase58()})`);
+  const authSol = (await ctx.conn.getBalance(P.authorityPda())) / 1e9;
+  if (authSol < 1) ctx.log?.(`ALERT authority SOL low: ${authSol.toFixed(3)}: market rent (goal windows!) needs it; top up ${P.authorityPda().toBase58()}`);
   const fresh = await A.fetchPool(ctx.conn);
   const lps = await A.fetchAllLps(ctx.conn);
   for (const { account: lp } of lps) {

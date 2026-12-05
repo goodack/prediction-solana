@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { AccaView, CashOutView, PositionView } from "@/lib/state-types";
+import type { AccaView, CashOutView, MeView, PositionView } from "@/lib/state-types";
+import type { AppSigner } from "@/lib/client/signer";
 import { signAndSend } from "@/lib/client/api";
 import { usd } from "@/lib/client/odds";
 import { Crest } from "./primitives";
@@ -107,8 +108,9 @@ function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: stri
   );
 }
 
-function PositionRow({ p }: { p: PositionView }) {
-  const { signer, pushReceipt, refreshMe } = useApp();
+function PositionRow({ p, as }: { p: PositionView; as?: AppSigner }) {
+  const { signer: active, pushReceipt, refreshMe } = useApp();
+  const signer = as ?? active;
   const pickOf = usePick();
   const { f, name, pick } = pickOf(p.fixtureId, p.kind, p.side);
   const [busy, setBusy] = useState(false);
@@ -160,9 +162,10 @@ function PositionRow({ p }: { p: PositionView }) {
   );
 }
 
-function AccaCard({ a }: { a: AccaView }) {
+function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
   const pickOf = usePick();
-  const { signer, pushReceipt, refreshMe } = useApp();
+  const { signer: active, pushReceipt, refreshMe } = useApp();
+  const signer = as ?? active;
   const tone = a.status === "won" ? "text-proof" : a.status === "lost" ? "text-muted" : "text-chalk";
   const cashOut = async (expect: number) => {
     if (!signer) return;
@@ -218,44 +221,118 @@ function AccaCard({ a }: { a: AccaView }) {
   );
 }
 
-export function MyBets() {
-  const { me, signer } = useApp();
-  const [cashed, setCashed] = useState<CashedSingle[]>([]);
-  useEffect(() => {
-    if (!signer) return;
-    const load = () => setCashed(loadCashed(signer.publicKey.toBase58()));
-    load();
-    window.addEventListener("accana-cashed", load);
-    return () => window.removeEventListener("accana-cashed", load);
-  }, [signer]);
-  if (!me) return <div className="h-40 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
+/** One wallet's bets: collect, open (with cash out), settled. `as` signs for a wallet other than the active one. */
+function BetsBody({ me, as, cashed }: { me: MeView; as?: AppSigner; cashed: CashedSingle[] }) {
   const open = me.positions.filter((p) => p.won === null);
   const toCollect = me.positions.filter((p) => p.won === true);
   const settled = me.positions.filter((p) => p.won === false);
   const openAccas = me.accas.filter((a) => a.status === "open");
   const doneAccas = me.accas.filter((a) => a.status !== "open");
-  const empty = me.positions.length === 0 && me.accas.length === 0 && cashed.length === 0;
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-dm">My bets</h1>
-      {empty && <p className="rounded-m bg-stand p-4 text-muted">No bets yet. Pick a price on any match to get started.</p>}
-      {toCollect.length > 0 && <Group title="Ready to collect">{toCollect.map((p) => <PositionRow key={p.market + p.side} p={p} />)}</Group>}
+    <>
+      {toCollect.length > 0 && <Group title="Ready to collect">{toCollect.map((p) => <PositionRow key={p.market + p.side} p={p} as={as} />)}</Group>}
       {(open.length > 0 || openAccas.length > 0) && (
         <Group title="Open">
-          {openAccas.map((a) => <AccaCard key={a.address} a={a} />)}
-          {open.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
+          {openAccas.map((a) => <AccaCard key={a.address} a={a} as={as} />)}
+          {open.map((p) => <PositionRow key={p.market + p.side} p={p} as={as} />)}
         </Group>
       )}
       {(settled.length > 0 || doneAccas.length > 0 || cashed.length > 0) && (
         <Group title="Settled">
           {cashed.map((c) => <CashedSingleRow key={c.sig} c={c} />)}
-          {doneAccas.map((a) => <AccaCard key={a.address} a={a} />)}
-          {settled.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
+          {doneAccas.map((a) => <AccaCard key={a.address} a={a} as={as} />)}
+          {settled.map((p) => <PositionRow key={p.market + p.side} p={p} as={as} />)}
         </Group>
       )}
+    </>
+  );
+}
+
+function useCashed(wallet: string | undefined) {
+  const [cashed, setCashed] = useState<CashedSingle[]>([]);
+  useEffect(() => {
+    if (!wallet) return;
+    const load = () => setCashed(loadCashed(wallet));
+    load();
+    window.addEventListener("accana-cashed", load);
+    return () => window.removeEventListener("accana-cashed", load);
+  }, [wallet]);
+  return cashed;
+}
+
+/**
+ * Bets placed as a guest before connecting a wallet stay with the guest key (acca tickets can't
+ * change owner), so they're shown here, still actionable, and the guest's test mUSDC can move across.
+ */
+function GuestBets() {
+  const { guest, signer, pushReceipt, refreshMe } = useApp();
+  const [gme, setGme] = useState<MeView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cashed = useCashed(guest?.publicKey.toBase58());
+  const connected = signer?.kind === "wallet" ? signer : null;
+  useEffect(() => {
+    if (!guest || !connected) return;
+    let alive = true;
+    const load = () =>
+      fetch(`/api/me?w=${guest.publicKey.toBase58()}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => alive && j && setGme(j))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 10_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [guest, connected]);
+  if (!guest || !connected || !gme) return null;
+  const hasBets = gme.positions.length > 0 || gme.accas.length > 0 || cashed.length > 0;
+  if (!hasBets && gme.usdc < 0.01) return null;
+  const move = async () => {
+    setBusy(true);
+    try {
+      const sig = await signAndSend(guest, { kind: "sweep", to: connected.publicKey.toBase58() });
+      pushReceipt({ title: `Moved ${usd(gme.usdc)} mUSDC to ${connected.label}`, detail: "From your guest wallet in this browser", sig, ok: true });
+      setGme({ ...gme, usdc: 0 });
+      refreshMe();
+    } catch (e) {
+      pushReceipt({ title: "Couldn't move the test money", detail: (e as Error).message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="space-y-4 rounded-l bg-stand/50 p-4 ring-1 ring-line">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lead">Your guest bets</h2>
+          <p className="text-xs text-muted">Placed in this browser before you connected {connected.label}. They stay with the guest wallet and settle as normal.</p>
+        </div>
+        {gme.usdc >= 0.01 && (
+          <button onClick={move} disabled={busy} className="num h-11 rounded-m bg-chalk px-4 text-sm font-semibold text-night disabled:opacity-60">
+            {busy ? "Moving…" : `Move ${usd(gme.usdc)} mUSDC to ${connected.label}`}
+          </button>
+        )}
+      </div>
+      {hasBets && <BetsBody me={gme} as={guest} cashed={cashed} />}
+    </section>
+  );
+}
+
+export function MyBets() {
+  const { me, signer } = useApp();
+  const cashed = useCashed(signer?.publicKey.toBase58());
+  if (!me) return <div className="h-40 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
+  const empty = me.positions.length === 0 && me.accas.length === 0 && cashed.length === 0;
+  return (
+    <div className="space-y-6">
+      <h1 className="font-display text-dm">My bets</h1>
+      {empty && <p className="rounded-m bg-stand p-4 text-muted">{signer?.kind === "wallet" ? `No bets with ${signer.label} yet.` : "No bets yet."} Pick a price on any match to get started.</p>}
+      <BetsBody me={me} cashed={cashed} />
+      <GuestBets />
       {signer && (
         <p className="text-xs text-muted">
-          Wallet {signer.publicKey.toBase58().slice(0, 4)}…{signer.publicKey.toBase58().slice(-4)} on devnet.{" "}
+          {signer.label} {signer.publicKey.toBase58().slice(0, 4)}…{signer.publicKey.toBase58().slice(-4)} on devnet.{" "}
           <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${signer.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
             See every bet on-chain
           </a>

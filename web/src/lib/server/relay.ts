@@ -15,7 +15,7 @@ import * as P from "../chain/pda";
 import { MUSDC } from "../chain/config";
 import { buildTx, sendSigned, TxError } from "../chain/tx";
 import { checkFixtureExposure, priceAcca, signQuote, verifyQuote, QuoteError, type AccaQuote, type QuoteLeg } from "../pricing/acca";
-import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
+import { createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction } from "@solana/spl-token";
 import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
 import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
@@ -46,7 +46,7 @@ export class RelayError extends Error {
 }
 
 export interface BuildMeta {
-  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca" | "register" | "rename";
+  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca" | "register" | "rename" | "sweep";
   user: string;
   market?: string;
   side?: "yes" | "no";
@@ -332,6 +332,20 @@ export async function buildProfile(user: PublicKey, kind: "register" | "rename",
     ix = await A.ixUpdateHandle(conn, { owner: user, payer: sponsor.publicKey, oldHandle: profile.handle, handle: h });
   }
   return finish([ix], { kind, user: user.toBase58(), exp: now() + 60 });
+}
+
+/** Move all of a wallet's test mUSDC to another wallet (guest → connected); the house pays the fee. */
+export async function buildSweep(user: PublicKey, to: PublicKey) {
+  const { conn, sponsor } = server();
+  if (to.equals(user)) throw new RelayError("That's the same wallet");
+  const bal = await conn.getTokenAccountBalance(P.ata(MUSDC, user)).catch(() => null);
+  const amount = BigInt(bal?.value.amount ?? "0");
+  if (amount <= 0n) throw new RelayError("Nothing to move");
+  const ixs = [
+    createAssociatedTokenAccountIdempotentInstruction(sponsor.publicKey, P.ata(MUSDC, to), to, MUSDC),
+    createTransferInstruction(P.ata(MUSDC, user), P.ata(MUSDC, to), user, amount),
+  ];
+  return finish(ixs, { kind: "sweep", user: user.toBase58(), exp: now() + 60 });
 }
 
 export async function buildLp(user: PublicKey, kind: "lp_deposit" | "lp_withdraw" | "lp_claim", amount?: number) {
