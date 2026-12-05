@@ -1,7 +1,7 @@
 # Build progress
 
 > **Founder attention needed (non-blocking):**
-> 00. **Devnet SOL** to `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com): deployer 6.25, authority PDA 4.0 after today's incident (below). Market rent for goal windows + automatic leagues needs ~2–3 SOL/day.
+> 00. **URGENT: devnet SOL** to `NTvfYauFNC5eprcTT2jQbKoeFctqk6Hofs1Ewm9KqSR` (faucet.solana.com): now deployer ~3.2, authority PDA 2.9, operator 1.5, sponsor 1.5 (~9 SOL total). The operator ran dry at ~16:40 (suspensions stopped for ~minutes); see log. Market rent for goal windows + automatic leagues needs ~2–3 SOL/day.
 > 0. **Phantom developer app ID** (Phantom Portal → new app, add `accana.vercel.app` and `localhost:3100` as domains) unblocks in-app wallet creation with Google/Apple. Until then, connect + "create one in Solflare" work.
 > 1. ~~Devnet SOL~~ topped up by the founder (deployer 10.5 SOL, 4 Dec pm).
 > 2. **Vercel ↔ GitHub:** the project deploys from the CLI. Connecting the repo for auto-deploys needs the Vercel GitHub app installed on `goodack/prediction-solana` (browser click). Optional.
@@ -15,7 +15,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | Tier | Target | Status |
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
-| 1.5: Accounts | Sun 6 midday | **in progress**: connect, on-chain registration, guest linking live; left: QA pass + escalation; wallet create waits for the Phantom app ID |
+| 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
@@ -27,7 +27,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
 - [x] Registration screen (handle, 18+, terms) after connect/create; handle in the header + wallet menu (leaderboards come with Blinks/share cards)
 - [x] Guest → account: link the guest wallet (My bets shows both), move test mUSDC across; "Sign up to save your bets" prompt after a guest's first bet
-- [ ] QA at 390 + 1440 (connect, create, register, bet, cash out) → escalate Tier 1.5
+- [x] QA at 390 + 1440 (connect, register, bet, guest linking) → escalate Tier 1.5 (founder: try sign-up; wallet create still waits for the Phantom app ID)
 
 **Tier 2: Proof**
 - [ ] Program: allow single-leg tickets (Polymarket-priced singles at locked odds; cash out + void unchanged)
@@ -49,6 +49,12 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~16:50 CET: Tier 1.5 QA done; second SOL incident (operator) fixed; goal windows EPL/UCL only
+- **Operator ran out of SOL** (0.0003): every suspend/resolve/wind-down failed ("insufficient funds for rent", fee payer), so a goal at 42' (Aston Villa 0–3) left its window open ~3 minutes until I topped the operator up (+1.5 SOL); it suspended within seconds after. Bets through the relay were still refused (build-time score check vs the window's score). Loop now logs **ALERT operator SOL low** under 0.5.
+- **Authority burn:** goal windows were opening on every auto-opened football match (Bundesliga, Serie A…); each window is a new market with rent. Now **goal windows only on EPL/UCL + replays** (test added); authority +1.5 SOL.
+- **QA (phone 390, `scripts/qa-accounts-phone.ts`):** connect (in-wallet browser) → register sheet (all tap targets ≥ 44 px) → handle in the menu → My bets; no horizontal overflow, no page errors. Fixed: toasts covered the open wallet menu (z-order). Desktop flows covered by `smoke-wallet.ts` + `smoke-guest-link.ts`. [register (phone)](evidence/p-register.png), [menu (phone)](evidence/p-menu-registered.png)
+- **Tier 1.5 → escalated to the founder** (try sign-up on phone + laptop). Next: Tier 2 (single-leg tickets → liquidity router).
+
 ### Sat 5 Dec ~15:40 CET: incident: goal windows stopped (authority out of SOL) → fixed; guest linking shipped
 - **Incident:** the authority PDA, which pays market rent, ran down to **0.03 SOL** after this morning's automatic opening in every league: the budget was checked once per loop pass, so several fixtures opened per pass. With no rent left, **Chelsea v Liverpool (3–0) got only 1 goal window and the four 15:00 matches none until ~15:35.** Pre-match markets still closed at kick-off and settled correctly.
 - **Fix:** 4 SOL deployer → authority; budget now checked per new fixture, ≤ 2 new automatic fixtures per pass, ≤ 16 per day, **2 SOL kept back** for flagship markets and goal windows (which never wait on the budget); "ALERT authority SOL low" in the loop log under 1 SOL. Deployed; goal windows open again on all four live EPL games.

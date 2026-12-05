@@ -233,6 +233,8 @@ async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets
   // The sponsor pays every relayed fee and bettor rent: shout when it runs low.
   const sponsorSol = (await ctx.conn.getBalance(ctx.sponsor.publicKey)) / 1e9;
   if (sponsorSol < 0.5) ctx.log?.(`ALERT sponsor SOL low: ${sponsorSol.toFixed(3)} (top up ${ctx.sponsor.publicKey.toBase58()})`);
+  const opSol = (await ctx.conn.getBalance(ctx.operator.publicKey)) / 1e9;
+  if (opSol < 0.5) ctx.log?.(`ALERT operator SOL low: ${opSol.toFixed(3)}: suspensions + settlement stop at 0; top up ${ctx.operator.publicKey.toBase58()}`);
   const authSol = (await ctx.conn.getBalance(P.authorityPda())) / 1e9;
   if (authSol < 1) ctx.log?.(`ALERT authority SOL low: ${authSol.toFixed(3)}: market rent (goal windows!) needs it; top up ${P.authorityPda().toBase58()}`);
   const fresh = await A.fetchPool(ctx.conn);

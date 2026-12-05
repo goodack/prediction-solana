@@ -215,9 +215,9 @@ export function plan(i: PlanInput): Action[] {
       if (!out.some((a) => a.type === "suspend" && a.market === x.m.address)) out.push({ type: "suspend", market: x.m.address, fixtureId: f.id, reason: "window-end" });
     }
 
-    // In-play goal windows only where the house has a book: flagship leagues, replays, and
-    // fixtures someone opened betting on (never every live match in every covered league).
-    const live = (f.phase === "1H" || f.phase === "2H") && !!wanted;
+    // In-play goal windows only on flagship leagues (EPL/UCL) and replays: each window is a new
+    // market with its own rent, so other leagues (opened automatically or on demand) stay pre-match.
+    const live = (f.phase === "1H" || f.phase === "2H") && (!!f.replay || !!lg?.auto);
     const latest = windows[windows.length - 1];
     const openWindow = [...windows].reverse().find((x) => !x.m.resolved && !x.m.suspended);
     const willSuspend = openWindow && out.some((a) => a.type === "suspend" && a.market === openWindow.m.address);

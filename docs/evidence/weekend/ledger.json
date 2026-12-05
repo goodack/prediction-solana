@@ -1298,8 +1298,7 @@
       ],
       "sig": "4HB2mc5d6pXeTZFpvKuMheKuHr5mW9DqYSCp6FK8nMrRnkGkWcPxv1v7LzZEQy3zGzSDdgpu4btca7XRD5grQSGW",
       "shares": 9.824615,
-      "odds": 3.275,
-      "plan": "gw"
+      "odds": 3.275
     },
     {
       "id": "inplay-47",
@@ -1320,8 +1319,7 @@
       ],
       "sig": "3mwhZMWuZU8NtMCc1q1DGg7xk9uUxsmrv4ERVL2e63SncbeoozXPozVZdW8uYkx84hYxs8DLjY5fMpzkuXGSYXoV",
       "shares": 4.13107,
-      "odds": 1.377,
-      "plan": "gw"
+      "odds": 1.377
     },
     {
       "id": "inplay-48",
@@ -1362,7 +1360,16 @@
       "sig": "5J3pN6xTo3BofiF8HwqK11yYPywFMQgt1sCNcdtxzpNgNmZ6n9gL3tEXMYTyMa51dXtasWkTUKYJGuzWRpUXZRKJ",
       "shares": 3.974559,
       "odds": 1.325,
-      "plan": "gw"
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:11.858Z",
+        "expect": 2.88,
+        "got": 2.872236,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Man United v Coventry 0' 0-0",
+        "sig": "3bD1Lm4p8StbBsGT41kuaQBcJkqBcpXTBkYpp1otev1eFvffvioLEwvpqKjjdRMvj5LATf8btDWiVPTgQb2imQMm"
+      }
     },
     {
       "id": "inplay-50",
@@ -1384,7 +1391,171 @@
       "sig": "5Mvq9PbNE1TqZ9pWhjnJ3PEj7FZnMFvFq2JrztxBV2GFVeeqYFyXsxKnMdkjMndd1pVChxTx1qShuUDcUt4x1c7q",
       "shares": 10.779632,
       "odds": 3.593,
-      "plan": "gw"
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:21.516Z",
+        "expect": 2.88,
+        "got": 2.807901,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Rayo v Levante 21' 0-0",
+        "sig": "hiKWG14mgKM3mkX8434NZFhbZEZDV5pXkR7MTQzqbAWG3BoJGQY29CZFjWo13xvtwpw32oPqqCzX8HLmHdSNxqD"
+      }
+    },
+    {
+      "id": "inplay-51",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T15:36:33.223Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "2zNKkHjyZDtCNWLxtR3m3e7kj5EJrUeeGoDhWjfYZoh3",
+          "fixtureId": "bun:401884716",
+          "kind": "GW:29941413",
+          "label": "47-57@0-1",
+          "side": "yes",
+          "pick": "Goal 47-57'"
+        }
+      ],
+      "sig": "2VAsHJVyboWZa6o451iPHYLTeiQ3f9X7Wih9QiwcwtC4jM45wK8TmDUsc8LA3cSfhbWZzUQe11EYWHFzmETQh47L",
+      "shares": 8.037369,
+      "odds": 2.679,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:30.104Z",
+        "expect": 2.88,
+        "got": 2.877453,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Leverkusen v Gladbach 48' 0-1",
+        "sig": "3ku9VMP3u7ZWX3gJfXdaRrL94Dv9PPyPNBWQ5VmBKzpMi4Ud5JbcWchxDE5RPdLWF9Fcs99tYA3rzjmTS7ApxujL"
+      }
+    },
+    {
+      "id": "inplay-52",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T15:36:42.921Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "3n82ZZWdLGb8fmJrFp81f98irVFoBqQMufRwCESpexZq",
+          "fixtureId": "bun:401884717",
+          "kind": "GW:29941414",
+          "label": "47-57@1-1",
+          "side": "yes",
+          "pick": "Goal 47-57'"
+        }
+      ],
+      "sig": "2PhZf9gJbyLyUC29KxxEG7jJUdsu5iSkQSyKwTBX4nWt992WiDEnkD2vknrwfTT17p6gctJLJ7vbr3Tdfomi1mrp",
+      "shares": 8.446146,
+      "odds": 2.815,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:41.766Z",
+        "expect": 2.88,
+        "got": 2.877372,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "RB Leipzig v Mainz 47' 1-1",
+        "sig": "44LPMpDQbu719h7aFqXvH3fgrAWAbfTjfPqJaA7pyVodQm3TdKF9hh3qYxyvCj4dSs9FqWCRdGvrNYW39FQ3yd1u"
+      }
+    },
+    {
+      "id": "inplay-53",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T15:36:51.430Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "FWmA5xv9drnyV5yfhA1DzWugD7Pd3qAwsrLmRX9iwiD6",
+          "fixtureId": "bun:401884715",
+          "kind": "GW:29941415",
+          "label": "47-57@1-1",
+          "side": "yes",
+          "pick": "Goal 47-57'"
+        }
+      ],
+      "sig": "2vbypfGRfTBriYC1ggkvpXfUWJBdydPxZwCSzGdgN236bu8gCe4g82S16zxPn7Zh7cwkhBcuPLZTgAZM1i6u7LbH",
+      "shares": 9.272099,
+      "odds": 3.091,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:50.469Z",
+        "expect": 2.88,
+        "got": 2.876593,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Freiburg v Hoffenheim 47' 1-1",
+        "sig": "fSeCNbCVwAwicKGTtmDGXe5w1p18MCGomKjRGGJdd4juqKaQyeV7h3fo9JvoMqtBdMXYQ5fJ8fhqZL3FEF24bax"
+      }
+    },
+    {
+      "id": "inplay-54",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T15:37:00.016Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "HSEocjhbtgvmqyodUEeRiRBBjioLz5A9kwYDmXCf1n91",
+          "fixtureId": "401879216",
+          "kind": "GW:29941410",
+          "label": "31-41@0-1",
+          "side": "yes",
+          "pick": "Goal 31-41'"
+        }
+      ],
+      "sig": "5aHXtRbZ2CC6fZUQT5JEkvk9HgNCFz6TngDycraLPvgzxD1VQEduuajmi1yXdv6WSP1MHrpmnoBPcgUHbFX4SdGw",
+      "shares": 9.676341,
+      "odds": 3.225,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:37:59.213Z",
+        "expect": 2.88,
+        "got": 2.868732,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Bournemouth v Hull 36' 0-1",
+        "sig": "BEv6wSc7FGM1jiLFUNpi9TuArbsQsSJXG8Y8mdTGYukFnEjSV34vQbrx6SKZ1Kr3w5ir95WMdjG5L4nxA5Z5P1D"
+      }
+    },
+    {
+      "id": "inplay-55",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T15:38:28.059Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "EiLDNevVsG9qbdYyQbMn31yDxhKSSgdARwmbpBf3tr62",
+          "fixtureId": "401879215",
+          "kind": "GW:29941416",
+          "label": "38-45@0-2",
+          "side": "no",
+          "pick": "No goal 38-45'"
+        }
+      ],
+      "sig": "2xbFE2PaiECmsLyaYfNofyfhHEu5VfcrdizwjuBVQiqTmYsy168tg5hK6yh7eEh5i39EM5uC5UX5x879imc6Dom",
+      "shares": 4.129707,
+      "odds": 1.377,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T15:39:45.344Z",
+        "expect": 2.88,
+        "got": 2.879882,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Aston Villa v C Palace 39' 0-2",
+        "sig": "5GHyfQPKwQeYsdSBqTfT2WVFY8fHy42uwvNghJyEJuy8Dx2E2iit2PEHmLFaUqhRKyLjLMfD8eX2YRsRrsE3sfRp"
+      }
     }
   ]
 }

@@ -277,7 +277,7 @@ function Toast() {
   }, [latest]);
   if (!latest || visible !== latest.id) return null;
   return (
-    <div role="status" className="fixed inset-x-3 top-[72px] z-50 lg:hidden">
+    <div role="status" className="fixed inset-x-3 top-[72px] z-30 lg:hidden">
       <div className={`sheet-up rounded-m border-l-4 bg-stand px-4 py-3 shadow-2xl ring-1 ring-line ${latest.ok ? "border-proof" : "border-chalk"}`}>
         <div className="font-medium">{latest.title}</div>
         <div className="text-xs text-muted">{latest.detail}</div>

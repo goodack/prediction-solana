@@ -275,6 +275,14 @@ describe("in-play scope", () => {
     const acts = plan({ now: r.startUnix + 600, fixtures: [live], markets: [], closed: new Set(), fair });
     expect(acts.some((a) => a.type === "create")).toBe(false);
   });
+  it("doesn't open goal windows on a non-flagship match even when it has pre-match markets (rent)", () => {
+    const r: ReplayId = { espnId: "1", startUnix: 1_800_000_000, speed: 1 };
+    const live = { ...replayAt(source, r, r.startUnix + 600), id: "lal:998", league: "lal", replay: undefined };
+    const pre = { address: "m1", marketId: "0", authority: "pda", name: "", parsed: { eventId: "lal:998", kind: "1X2:H", label: "x" }, startTs: 0, endTs: r.startUnix, lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: 0, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 4500, price: null, suspended: true } as MarketState;
+    fair.set("lal:998", fair.get("X")!);
+    const acts = plan({ now: r.startUnix + 600, fixtures: [live], markets: [pre], closed: new Set(), fair });
+    expect(acts.some((a) => a.type === "create" && a.kind.startsWith("GW:"))).toBe(false);
+  });
   it("does open them on a flagship match", () => {
     const r: ReplayId = { espnId: "1", startUnix: 1_800_000_000, speed: 1 };
     const live = { ...replayAt(source, r, r.startUnix + 600), id: "401", league: "epl", replay: undefined };
