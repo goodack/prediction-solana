@@ -29,7 +29,7 @@ function PriceChart({ points }: { points: { epoch: number; price: number }[] }) 
 }
 
 export function House() {
-  const { state, me, burner, pushReceipt, refreshMe } = useApp();
+  const { state, me, signer, pushReceipt, refreshMe } = useApp();
   const [amount, setAmount] = useState("100");
   const [shares, setShares] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -40,10 +40,10 @@ export function House() {
   const settledNeeded = pool.openMarkets > 0 || pool.openTickets > 0;
 
   const run = async (label: string, body: Parameters<typeof signAndSend>[1], ok: string) => {
-    if (!burner) return;
+    if (!signer) return;
     setBusy(label);
     try {
-      const sig = await signAndSend(burner, body);
+      const sig = await signAndSend(signer, body);
       pushReceipt({ title: ok, detail: "Converts at the next epoch", sig, ok: true });
       refreshMe();
     } catch (e) {

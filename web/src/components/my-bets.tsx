@@ -108,15 +108,15 @@ function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: stri
 }
 
 function PositionRow({ p }: { p: PositionView }) {
-  const { burner, pushReceipt, refreshMe } = useApp();
+  const { signer, pushReceipt, refreshMe } = useApp();
   const pickOf = usePick();
   const { f, name, pick } = pickOf(p.fixtureId, p.kind, p.side);
   const [busy, setBusy] = useState(false);
   const collect = async () => {
-    if (!burner) return;
+    if (!signer) return;
     setBusy(true);
     try {
-      const sig = await signAndSend(burner, { kind: "claim", market: p.market });
+      const sig = await signAndSend(signer, { kind: "claim", market: p.market });
       pushReceipt({ title: `Collected ${usd(p.shares)} mUSDC`, detail: `${pick}, ${name}`, sig, ok: true });
       refreshMe();
     } catch (e) {
@@ -126,11 +126,11 @@ function PositionRow({ p }: { p: PositionView }) {
     }
   };
   const cashOut = async (expect: number) => {
-    if (!burner) return;
+    if (!signer) return;
     try {
-      const sig = await signAndSend(burner, { kind: "cashout_single", market: p.market, side: p.side, expect });
+      const sig = await signAndSend(signer, { kind: "cashout_single", market: p.market, side: p.side, expect });
       pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${pick}, ${name}`, sig, ok: true });
-      rememberCashed(burner.publicKey.toBase58(), { market: p.market, side: p.side, fixtureId: p.fixtureId, kind: p.kind, value: expect, sig, at: Date.now() });
+      rememberCashed(signer.publicKey.toBase58(), { market: p.market, side: p.side, fixtureId: p.fixtureId, kind: p.kind, value: expect, sig, at: Date.now() });
       refreshMe();
     } catch (e) {
       pushReceipt({ title: "Couldn't cash out", detail: (e as Error).message, ok: false });
@@ -162,12 +162,12 @@ function PositionRow({ p }: { p: PositionView }) {
 
 function AccaCard({ a }: { a: AccaView }) {
   const pickOf = usePick();
-  const { burner, pushReceipt, refreshMe } = useApp();
+  const { signer, pushReceipt, refreshMe } = useApp();
   const tone = a.status === "won" ? "text-proof" : a.status === "lost" ? "text-muted" : "text-chalk";
   const cashOut = async (expect: number) => {
-    if (!burner) return;
+    if (!signer) return;
     try {
-      const sig = await signAndSend(burner, { kind: "cashout_acca", acca: a.address, expect });
+      const sig = await signAndSend(signer, { kind: "cashout_acca", acca: a.address, expect });
       pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${a.legs.length}-leg acca`, sig, ok: true });
       refreshMe();
     } catch (e) {
@@ -219,15 +219,15 @@ function AccaCard({ a }: { a: AccaView }) {
 }
 
 export function MyBets() {
-  const { me, burner } = useApp();
+  const { me, signer } = useApp();
   const [cashed, setCashed] = useState<CashedSingle[]>([]);
   useEffect(() => {
-    if (!burner) return;
-    const load = () => setCashed(loadCashed(burner.publicKey.toBase58()));
+    if (!signer) return;
+    const load = () => setCashed(loadCashed(signer.publicKey.toBase58()));
     load();
     window.addEventListener("accana-cashed", load);
     return () => window.removeEventListener("accana-cashed", load);
-  }, [burner]);
+  }, [signer]);
   if (!me) return <div className="h-40 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
   const open = me.positions.filter((p) => p.won === null);
   const toCollect = me.positions.filter((p) => p.won === true);
@@ -253,10 +253,10 @@ export function MyBets() {
           {settled.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
         </Group>
       )}
-      {burner && (
+      {signer && (
         <p className="text-xs text-muted">
-          Wallet {burner.publicKey.toBase58().slice(0, 4)}…{burner.publicKey.toBase58().slice(-4)} on devnet.{" "}
-          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${burner.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Wallet {signer.publicKey.toBase58().slice(0, 4)}…{signer.publicKey.toBase58().slice(-4)} on devnet.{" "}
+          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${signer.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
             See every bet on-chain
           </a>
         </p>

@@ -1,6 +1,7 @@
 # Build progress
 
 > **Founder attention needed (non-blocking):**
+> 0. **Phantom developer app ID** (Phantom Portal → new app, add `accana.vercel.app` and `localhost:3100` as domains) unblocks in-app wallet creation with Google/Apple. Until then, connect + "create one in Solflare" work.
 > 1. ~~Devnet SOL~~ topped up by the founder (deployer 10.5 SOL, 4 Dec pm).
 > 2. **Vercel ↔ GitHub:** the project deploys from the CLI. Connecting the repo for auto-deploys needs the Vercel GitHub app installed on `goodack/prediction-solana` (browser click). Optional.
 
@@ -13,14 +14,14 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | Tier | Target | Status |
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
-| 1.5: Accounts | Sun 6 midday | **next**: not started (PLAN §A13) |
+| 1.5: Accounts | Sun 6 midday | **in progress**: signer + wallet connect live; next: on-chain registration; wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
 ## Task queue (in order; the loop takes the first unblocked item)
 **Tier 1.5: Accounts** (PLAN §A13)
-- [ ] Signer abstraction: one interface for the browser (guest) wallet, Wallet Standard wallets and the Phantom Connect embedded wallet; relay unchanged (server-built txs, sponsor pays gas, wallet only signs)
-- [ ] Wallet connect: Solflare first, then Phantom, Backpack (Wallet Standard); devnet note in the UI
+- [x] Signer abstraction: one interface for the browser (guest) wallet, Wallet Standard wallets and the Phantom Connect embedded wallet; relay unchanged (server-built txs, sponsor pays gas, wallet only signs)
+- [x] Wallet connect: Solflare first, then Phantom, Backpack (Wallet Standard); devnet note in the UI; phones get "Open in Solflare / Phantom"
 - [ ] Wallet create: Phantom Connect embedded wallet (Google / Apple) — **blocked on founder action C2 #7 (Phantom app ID)**; until then ship connect + "Create one in Solflare" (Quick Login) link
 - [ ] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
 - [ ] Registration screen (handle, 18+, terms) after connect/create; profile shown in the header, My bets, leaderboards
@@ -47,6 +48,13 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~11:00 CET: build loop started → wallet connect (Tier 1.5)
+- **Signer abstraction**: one `AppSigner` for the guest wallet and any Wallet Standard wallet; transactions stay server-built (HMAC relay, house pays gas), the wallet only signs; a wallet that rewrites the message is refused with a clear error.
+- **Wallet connect**: Solflare listed first (main-track judge), then Phantom, Backpack, any other Wallet Standard wallet; silent reconnect on return; each new wallet is funded once automatically; Disconnect → back to the guest wallet. No wallet installed: links to Solflare/Phantom/Backpack (Solflare can create one with Google/Apple); phones get "Open in Solflare / Phantom" (deep links into the wallet's browser). Devnet note in the menu. Wallet menu closes on Esc / outside tap.
+- **Smoke test** `scripts/smoke-wallet.ts` (mock Solflare registered via the Wallet Standard, Node keypair signs): connect → funded 1,000 → real devnet single placed through the relay → position in /api/me; phone shows the deep links. **Passed locally and on production.** Screens: [guest](evidence/wallet-menu-guest-desktop.png), [connected](evidence/wallet-menu-connected-desktop.png), [phone](evidence/wallet-menu-phone.png).
+- Mac kept awake with `caffeinate` (loop, in-play run and devnet deploys run here; the live app runs on Vercel regardless).
+- Next: program `register_profile` (handle + 18+ on-chain).
+
 ### Sat 5 Dec ~09:50 CET: founder calls → cash out at bookie norms, postponement rules, automatic markets in every league, +5,000 reserve
 - **Cash out ≈ 90% of stake straight after placing** (bookmaker norm): value = 90% × payout × Π live chance ÷ (1 − acca margin)^undecided, never above the ticket's fair value (99% pre-match, 94% in play). Singles/doubles ~89–90%, trebles ~85% (the acca's own 5%/leg compounds).
 - **Postponed / abandoned matches (bookmaker rule):** void unless played within 48 h of the original kick-off. New program instruction `void_acca_leg` (operator): the leg counts as won at odds 1.0, the return drops by that leg's odds (opening price), never below the stake; all legs void = stake back. The loop voids automatically; singles on a void match get **"Claim refund"** (house buys the shares back at the opening price). Void markets are valued at cost, so they don't block the epoch. E2E: double 16.85 → 9.95 after voiding Over 2.5, paid 9.95 on Chelsea's win; 3 new guards.
