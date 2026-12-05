@@ -1,89 +1,91 @@
 bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
 [   0.0s] RPC local fork http://127.0.0.1:18899
-[   1.7s] burner 8RtPvLo4SsHMXtnXJLnZbGNxgdzQekCguJmyv1gjcik1 funded 500 mUSDC, SOL = 0
-[   2.2s] initialize_pool https://explorer.solana.com/tx/4PcnMqKREQb6UVqLVnMP5HAe9Fcq5MP4Gy7P2GrzyNr8oGb6SNP1NDzsxCHKxjX4GEMkJDdQvDrvWmQyb3kvtP6c?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   2.2s] pool PDA CqhHAptAt4ynrMSDysHCN45PHa2PShfoiMj7FrbRtjR8 authority Dj2gnp2NQcGPrKGZeToJFrPwy8fwz7bQag4pn4UvXJyr vault 3Fcc1at3S7gL7Yn2wp9QUajRfAJqb1ties62tDauUeBk
-[   2.6s] fund authority SOL https://explorer.solana.com/tx/23LavttPE3XmowWU4yg3oyXRoShR83FB3X4eV6v6ytioHYVVZGJCW5gksiRsjffatQyd25MN2qw5sF8knvakJ1L9?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   3.1s] lp_deposit 5000 https://explorer.solana.com/tx/3TA2BfRBH1psBUwsoAVUw1iyYc8wnpMJH8KkCd4U82gf9BPxiaRqTiqdpNzpgB7L21XbXLkVX4icEKkdcT3Aeu1X?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   3.1s]   ✓ rejected as expected: zero lp_deposit -> ZeroStake
-[   3.7s] process_epoch #0 https://explorer.solana.com/tx/a7avh72bfJPYqHfmrgpsaY15tWbbxST2NQsFFeSATzthXJrZAb4EHc83JHsRXJCb3cVLfeYeQqxs7nQXWeJop8o?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   4.2s] lp_settle https://explorer.solana.com/tx/2SMyrxrMCWFEzWdtijnypEk57pPpR9ZeGh8C4zgoC6fTxc9RJP4xSTUggzxpcfH9QiQF9t6iVCfkWiHeoMQQr8jN?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   4.7s] fund_reserve 200 (protocol first-loss) https://explorer.solana.com/tx/4vqHRDBwDodhqJ3YX9rctGteRCiARaednHb2vD8UhHRnXrNtRnCquiWMPTuATCMABtdE1gbxXAm5m5U5WcnimmY7?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   4.8s]   LP shares 5000000000 | pool equity 5000 reserve 200 shares 5000000000
-[   5.2s] market tmxabb19pa|1X2:H "Chelsea" CCBmfCFmwXezp5x56GJbDULGJXbDqMqJUytm3M5Jd1gB seed 300 @45% https://explorer.solana.com/tx/3tVcQS3ULzKZogjr6p9wWJxR8VtaZo5L3cLCJtfegs4YKBy9ZQzrzfhNZowGeehiaaJN7yG9cYuv1cTSVZJHsuZ5?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   5.7s] market tmxabb19pa|1X2:A "Liverpool" 9VNSKvThvd619NFYDZ7QVBbtRFyPgkp1Q3VSXyVSxsZD seed 300 @30% https://explorer.solana.com/tx/2iPgT92ANf2iRvwb5sEEP6zeDF1jLHTVG3ErWEzcpwdR9yQvwBia1KWAVn2XhmPF1XPPdAXKvFDE8f2sRbapF79?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   6.2s] market tmxabb19pb|OU25 "Over 2.5" 2SJ71r5WmVTghvfEvbK85VqkAuncDn5zXkfQ3DwPqPd7 seed 300 @55% https://explorer.solana.com/tx/2HUpx1xasLK5hhAJ84X2zKvw64f9CXVSisGxQsCmXvAFxE2qytGtTHuGU1r6Fbjf4VfABZkNHxv8Q62tpRGtrhS3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   6.7s] market tmxabb19pa|GW:29941151 "Goal 20-30'" 9tMUqwVcb91ToshK9joPeeWk2qnbNBm9z727adknsASU seed 200 @25% https://explorer.solana.com/tx/3yHi1E4YTK9A5Gqrdq8JmbLpLiHpZZKdb6D7tJ34JZJQmMm5P5zj1X8JLLCVhofTgMM95TjBTztKH9UJtJQs3Jzh?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   6.7s]   open_markets on-chain = 4
-[   7.2s] (a) single: back Chelsea 20 mUSDC @ 2.22 https://explorer.solana.com/tx/2ba6hic6bMoABycTixEAiBj25tkmuzuB2VmpPNs5Va8tBAHb74gmRnjguGPgpuWqcNNAwHmYxJsimcxJiAh7Cvtf?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   7.2s]     burner YES 42.327921 | price 45.0% → 47.6% | burner SOL 0
-[   7.7s] (a) single: Over 2.5 10 mUSDC https://explorer.solana.com/tx/3333wdtAtya9vnMcgeZ6KLCaYTyzEUS5hWaWF5AsiobY9uLeAAPVaJqrAddpNnWbwdN5EEg39g8ybmnAL5zr7g2w?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   7.7s]   ✓ rejected as expected: same-match legs (Chelsea win + Liverpool win) -> CorrelatedLegs
-[   7.7s]   ✓ rejected as expected: expired quote -> QuoteExpired
-[   7.7s]   ✓ rejected as expected: quote not co-signed by the quoter -> BadQuoter
-[   7.7s]   ✓ rejected as expected: payout above 10% of pool (ticket cap) -> ExposureExceeded
-[   7.7s]   ✓ rejected as expected: 1-leg acca -> BadLegCount
-[   8.2s]   ✓ rejected as expected: leg on a market the house didn't create -> UntrustedMarket
-[   8.2s]   ✓ rejected as expected: market_cpi swap into a market the house didn't create -> UntrustedMarket
-[   8.2s]   ✓ rejected as expected: market_cpi routing pool money to a foreign token account -> ForbiddenCpi
-[   8.6s] (c) acca placed: Chelsea + Over 2.5, stake 10 @ 3.37 (fair 3.74, 5%/leg) → payout 33.7 https://explorer.solana.com/tx/4v6TcCz9C6Cq1QdC45xUyFckro2nsGACwPjzzk1TGfhqtUK5Tj66tiHPLogD8hcoMMcadVpxWPX55vBaN1EWetac?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[   8.6s]   ✓ rejected as expected: settle before any leg resolves -> NotSettleable
-[  10.6s]     + 3 tickets for cash out: Chelsea + Over ×2 @ 3.37, Liverpool + Over @ 5.36
-[  10.6s]     pool liability 111.05 open_tickets 5
-[  10.6s]   ✓ rejected as expected: epoch cranked by someone other than the operator -> Unauthorized
-[  11.1s] process_epoch #1 with 4 open markets + 1 open acca https://explorer.solana.com/tx/5d12JgHuy8QbUZrDBF4GMR2n1psEdyWzdCDKXyo22WBtzcWkV1HWD1K5s8TRxHksyWvcpGjX57hXMYmbkqUnBJXW?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  11.1s]     deployed at cost 1100 | epoch pnl 0.300 (creator fees only) | price 1.000048
-[  12.0s] (d) single cash out (AMM sale): 5 on Liverpool → 15.975459 shares → sold for 4.802 (app estimate 4.802) https://explorer.solana.com/tx/K4HEsfGp1422nYkR39gNRBTqA1RayBFEscobuz3JX6WeYwdxEdvW8spAqqGwJTJUcYeQHg3XgjvF5SaLh93s7pS?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  12.0s]   ✓ rejected as expected: cash out not co-signed by the quoter -> BadQuoter
-[  12.0s]   ✓ rejected as expected: cash out on an expired quote -> QuoteExpired
-[  12.1s]   ✓ rejected as expected: cash out for the full payout or more -> BadCashOut
-[  12.1s]   ✓ rejected as expected: cash out of someone else's ticket -> Error
-[  12.1s]   ✓ rejected as expected: cash out with the wrong leg accounts -> LegMismatch
-[  12.1s]   ✓ rejected as expected: cash out above the stake before any leg has kicked off -> BadCashOut
-[  12.5s] (d) acca cash out before kick-off: stake 5, returns 16.85 → paid 4.45 (status 3, liability 111.05 → 94.2) https://explorer.solana.com/tx/3xJoQhMbrQi1rFvcK37kW5ejcqdggQfDbMYc78yxtx4DWks6wmiuf6gUjZ7V4ok15dCDs55gFmCFSvtbudMrSfYm?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  12.6s]   ✓ rejected as expected: cash out twice -> AlreadySettled
-[  12.6s]   ✓ rejected as expected: house buy-back while the market still trades -> MarketStillTrading
-[  13.0s] (b) in-play: back "goal 20-30'" 15 mUSDC https://explorer.solana.com/tx/2kv4NxSHyx1EZzBB5rn8nMJtQU2ujuYJ3Wz7UTfdsPiEB9K5awm6YA4ADVqjYio918Eu7uXDC5f6NdBGijxpaVae?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  13.5s]     GOAL → suspend window (withdraw 100%) https://explorer.solana.com/tx/64zShxGKsiwBtubhfH5n4t3Uxr4cEeTTuUCvF58YDJmGWLhkfGw2aobETaKg74oRQy1e5bu5kmfMvE6onLpof2VX?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  13.5s]     window suspended=true lZero=0
-[  13.5s]   ✓ rejected as expected: bet on a suspended market -> Error
-[  14.0s] market tmxabb19pa|GW:29941152 "Goal 24-34'" EkMgUrs7S11aXeNFAjSFmU7BBXj7SVfEgbaxbxgqFiFg seed 200 @22% https://explorer.solana.com/tx/dmBvEkA3zAH7JXAPwnQ1UBEciXxYS7ptNZC1dq3sjJ4wSXNH9xeY4G4WLgSkhoMWSDa7aXaqs7aMYdkhPXjciNe?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  14.0s]     next window reopened at fair 22%: price 22.00%
-[  14.5s]     repricer: Chelsea back to fair 45% https://explorer.solana.com/tx/UgV34BjaVRsDn8oqZfuiWBbg5uCcEh8gAknQtdZDShurmn4XQFHiFyyHNEMScwV9AJo118hPEL34PZW8XyfefaK?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 → 45.00%
-[  15.0s]     redeem pool inventory: https://explorer.solana.com/tx/2VJ5F3Y9rPRZrW71GFdmFLGste5xWa1CKortsN1Lrou8bBADe7J1vcphe4zyMEqyQsmpZAqTDrz9iCvA3PmidXac?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[  15.0s] waiting 333s for end_ts…
-[ 348.6s]   ✓ rejected as expected: house buy-back at face value or more -> BadCashOut
-[ 349.0s] (d) single cash out in play (house buy-back): 42.327921 Chelsea shares at 62% → paid 24.66; house holds 42.327921 | cost basis +24.66 https://explorer.solana.com/tx/5oCQmJNXghJquNvVb1psgKdpe6W7QmyuTgSWN1w6BHofd8dheQ7hMiwppJLq8EjNEwXrqd9DRZHLb6oMdqp1Ydk6?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 350.9s] resolve Chelsea won + pool claim (incl. the bought-back shares) + close_market: https://explorer.solana.com/tx/ncnoN62aZSGfqcQkPc7mV1mHrjS4dBtpjRJuP5PFZLJ4tCUwy25xP5QuYvvrnxCJh13cW8XowpdA6cWZmNdzsMh?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/4g4CuM5ZUJzBCauEz58wNGUVwyft4C6hePeTRfYunwWRD39Ty7QZtj1VRt62saAYkuPdtXXhSC4wvbvsRuFxph4o?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/4ULj7j4rUbD4LtNS6owQ5rEXcC4shwNERzRb8ZtyerCDGGWjiMYcbCD53LMHtGcFRpzc17Z8xGKJSg4GvQERgjvm?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/g3M7CAZJnWo688nWYgrgtMRmiB3fX9XfVAEzhHPHR5bRMU9qaXALmgmkYxk4pg6daQ2uixJjempniPpaPwxDga3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 351.4s] (d) acca cash out in play (Chelsea won, Over 2.5 live at 40%): returns 16.85 → paid 6.33 https://explorer.solana.com/tx/5hzcgrH91badvuE68qAfAvzKitbFxw4hoCzCWdq2hQVtjL3Mw42qXKxFMf2d7BLiZ1DgmBT3EjBbiXo5gG5bFW9U?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 351.5s]   ✓ rejected as expected: void by someone other than the operator -> Unauthorized
-[ 351.5s]   ✓ rejected as expected: void that cuts the return below the stake -> BadVoid
-[ 352.0s] (e) void Over 2.5 leg of a Chelsea + Over double (postponed): returns 16.85 → 9.947438 https://explorer.solana.com/tx/4TGwjNmKXKMipDhfNmdR3j8gujmKTMJsK9Wqn5n4YUPM3zbVybTGV3xjAgxJYZcQZuSurxNJSmXNKCGLP3dCwrcQ?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   2.0s] burner BW48J7WTKP2hh5ALDZ4yWBj9wEMTUqPa9Yy52FoKamJM funded 500 mUSDC, SOL = 0
+[   2.5s] initialize_pool https://explorer.solana.com/tx/sUXcfLF6eWunvksjao8MyuzMNJjvkkTTeVhXGwuJxzxB4e3sggBDcLtX71uHY3hz8q2Yu8u8ZmAqiT563idDfT6?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   2.5s] pool PDA CqhHAptAt4ynrMSDysHCN45PHa2PShfoiMj7FrbRtjR8 authority Dj2gnp2NQcGPrKGZeToJFrPwy8fwz7bQag4pn4UvXJyr vault 3Fcc1at3S7gL7Yn2wp9QUajRfAJqb1ties62tDauUeBk
+[   3.1s] fund authority SOL https://explorer.solana.com/tx/5DGbizHjbjFfniD44n1tWCsrHm823sszK9yAiXyJLsADdxBQWwJ7r5zfbHLFjbLDNiLCaPwNzjxNvRs2HFm44U7z?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   3.6s] lp_deposit 5000 https://explorer.solana.com/tx/3CnbDQoz9woUXSuNqjYK9hz23yukGnJxBEDnxMvcERp8vKuVxg2NQJ325QEnbDX7FPx5z1sJM5DqyeAouLm2GD48?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   3.6s]   ✓ rejected as expected: zero lp_deposit -> ZeroStake
+[   4.2s] process_epoch #0 https://explorer.solana.com/tx/5eaTYyoiNiiKekCZZ28WEGinf74Ubx6kMiRaVrTVYzF1jhKxHaKF7DgoCo8iiXyUYooG98iTa2VrtTwrXgxxXHa7?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   4.7s] lp_settle https://explorer.solana.com/tx/24BWC77SFBF24wT8QuxEiRCJCrXqk9vRNQzRzL4mZkYgzFkNa3Rp7SbwCVmQdDihw5GXwwY3x28a8Q8V77QftbmA?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   5.3s] fund_reserve 200 (protocol first-loss) https://explorer.solana.com/tx/4Zcf3fJQ1QPL1XiwCKdm4hmENFWsqz2wSHbDRFC1xzN5XhAyfotUGVyoBNdTFWLJe238gu9YTBGy8REL94WuGLpx?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   5.3s]   LP shares 5000000000 | pool equity 5000 reserve 200 shares 5000000000
+[   5.8s] market tmxalkkeja|1X2:H "Chelsea" 9SKUftb6stppBtthw8LDhKTiiJr8BVyUaFXR4s5G9nps seed 300 @45% https://explorer.solana.com/tx/4YxqjfcpU5D4dfgk9JwHzYcLsRXjsKSAo4YHoTKzyuXxDkAvGvxc6yWnRvq6qaXwHSfgiTvjzGvaeKFMkeahRWFZ?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   6.3s] market tmxalkkeja|1X2:A "Liverpool" BvAv5t7E9RCKzJD9DQyGLn4uHabqophsGZN7qTBMqhAL seed 300 @30% https://explorer.solana.com/tx/2wwRyWj8hEAnXQg4kCFxoyQK9u6uALEWRBoWPZb34oGFEEWRwj53Ca1rG91UnEoFDJ9NsWeJDiHdzLPvgtq1n2WG?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   6.9s] market tmxalkkejb|OU25 "Over 2.5" BQkqK4ucPMpyv77Hh5REEfkGHJLSzZqym6GwbuDyFR7t seed 300 @55% https://explorer.solana.com/tx/4qr6C6kBoNcBK3cH6RRv21SZd9JAriXYNcs7zbGjbJks4W5dgo8HVjTurKpnwBXMz3yRRTtW4MrAa1E4Dm9wWTGF?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   7.4s] market tmxalkkeja|GW:29941438 "Goal 20-30'" VHoD5r1BkaQiKkmQzA2tvVihxioC2BeHzkmBmVudfYi seed 200 @25% https://explorer.solana.com/tx/3XgMGyNKbtNx9JXc4335RvkhkeqZggLKSHrKtMtpDwu7UiaUZyt1Pe5JMqRBA4JpLfR2sEPFGDJbKdmtffR9ZsEA?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   7.4s]   open_markets on-chain = 4
+[   7.9s] (a) single: back Chelsea 20 mUSDC @ 2.22 https://explorer.solana.com/tx/3bnFmuDSwRDtWgAa4n3NEjpgBDU8nRsdJJmutQJxMisAgeGEUBNhmrKdLLhCfGUn4ABXo1dUdWjPxwFfH9zebiPC?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   7.9s]     burner YES 42.327911 | price 45.0% → 47.6% | burner SOL 0
+[   8.5s] (a) single: Over 2.5 10 mUSDC https://explorer.solana.com/tx/2ZQDGePjVPffQVby3fDDsJgaSdNCaQ7gmZpjmAH6tyFvq5MS1nuYhFpyMfp4a1C43j7peh79D3Enna8dFHRUuR4k?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   8.5s]   ✓ rejected as expected: same-match legs (Chelsea win + Liverpool win) -> CorrelatedLegs
+[   8.5s]   ✓ rejected as expected: expired quote -> QuoteExpired
+[   8.5s]   ✓ rejected as expected: quote not co-signed by the quoter -> BadQuoter
+[   8.5s]   ✓ rejected as expected: payout above 10% of pool (ticket cap) -> ExposureExceeded
+[   8.5s]   ✓ rejected as expected: ticket with no legs -> BadLegCount
+[   9.0s]   ✓ rejected as expected: leg on a market the house didn't create -> UntrustedMarket
+[   9.0s]   ✓ rejected as expected: market_cpi swap into a market the house didn't create -> UntrustedMarket
+[   9.0s]   ✓ rejected as expected: market_cpi routing pool money to a foreign token account -> ForbiddenCpi
+[   9.6s] (c) acca placed: Chelsea + Over 2.5, stake 10 @ 3.37 (fair 3.75, 5%/leg) → payout 33.7 https://explorer.solana.com/tx/KSSqxyT21jUukt6HmvURo6mKYEy76NvAykriATSLaK8KsZLS5N3msXEPx2ian8uTqioEbFnfk7T9vcpXHXca5Fv?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[   9.6s]   ✓ rejected as expected: settle before any leg resolves -> NotSettleable
+[  11.6s]     locked-odds single on Over 2.5 @ 1.74 https://explorer.solana.com/tx/2DQMAdmr4PfJLvTLpUEmhmmVE4x3WDRCzCodEg6zGRb9YSiFbyXtEafyjy1d8jPL5vhY2coMFMWRpx2woZRQpPU9?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  12.2s]     + 3 tickets for cash out: Chelsea + Over ×2 @ 3.37, Liverpool + Over @ 5.36
+[  12.2s]     pool liability 118.01 open_tickets 6
+[  12.2s]   ✓ rejected as expected: epoch cranked by someone other than the operator -> Unauthorized
+[  12.7s] process_epoch #1 with 4 open markets + 1 open acca https://explorer.solana.com/tx/5zWfeou6X5ZKFUcekE2bTbanscsDTvQVBZSYB9164ZXjDBzaWcvYB3LLg1xvMkVxxtKDZ1DbKNywpMn4PZsYqaHK?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  12.7s]     deployed at cost 1100 | epoch pnl 0.300 (creator fees only) | price 1.000048
+[  13.8s] (d) single cash out (AMM sale): 5 on Liverpool → 15.97494 shares → sold for 4.802 (app estimate 4.802) https://explorer.solana.com/tx/3p4i11yz9gWBQjP61tZEBbmVeDMHLTs6TV8je77Rs3g1acFNFUYZydsL87hG4nPr4TbDC4P4cVgvPnJvdfQp3nek?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  13.8s]   ✓ rejected as expected: cash out not co-signed by the quoter -> BadQuoter
+[  13.8s]   ✓ rejected as expected: cash out on an expired quote -> QuoteExpired
+[  13.8s]   ✓ rejected as expected: cash out for the full payout or more -> BadCashOut
+[  13.8s]   ✓ rejected as expected: cash out of someone else's ticket -> Error
+[  13.8s]   ✓ rejected as expected: cash out with the wrong leg accounts -> LegMismatch
+[  13.8s]   ✓ rejected as expected: cash out above the stake before any leg has kicked off -> BadCashOut
+[  14.4s] (d) acca cash out before kick-off: stake 5, returns 16.85 → paid 4.45 (status 3, liability 118.01 → 101.16) https://explorer.solana.com/tx/wgBQNEPQn3Geiif2zibiEJ28rBaoabUiGivtpUxqpZ6iBC39GU7qYiKsQyhdS7qh4jPs6jFg9dtyEtNRJeZfz43?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  14.4s]   ✓ rejected as expected: cash out twice -> AlreadySettled
+[  14.4s]   ✓ rejected as expected: house buy-back while the market still trades -> MarketStillTrading
+[  14.9s] (b) in-play: back "goal 20-30'" 15 mUSDC https://explorer.solana.com/tx/coZEVAU6GBBTpjyLLwc6sKwFNR3NbDukRUBaZNSbowsS4jBWyxhZwyKeBNkJzDEwyzUqpRx6LEoanoL6FPpppeA?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  15.4s]     GOAL → suspend window (withdraw 100%) https://explorer.solana.com/tx/FoDXgoRwwDmSBNdaq8g3y7zxeXoANJttncpXqhoq43NyNgvrrrEoFzqycD5SL2uTLTBfYpnnzymPfU6itsEs7mL?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  15.4s]     window suspended=true lZero=0
+[  15.4s]   ✓ rejected as expected: bet on a suspended market -> Error
+[  16.0s] market tmxalkkeja|GW:29941439 "Goal 24-34'" 4K35Yv35UWhZcm9s22mqYaBybFQJmnApxf5cQd8QUUSU seed 200 @22% https://explorer.solana.com/tx/5ENbfvtS1es22cGEHHooFLB6qJdHDMFYxdU3566nA5DArsqhJMFFsbjQL3VK6gKjhXesCTTQkJt4RsBmGgFp4Zr3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  16.0s]     next window reopened at fair 22%: price 22.00%
+[  16.5s]     repricer: Chelsea back to fair 45% https://explorer.solana.com/tx/2BA1m9tqJUah5yh4c7EhsoGTSzFFNuWuCbvgc2MVaf3nszTbvc7aYjiftdHPQMBoNFqKPiTqD2vY5yegynvbnGiW?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 → 45.01%
+[  17.0s]     redeem pool inventory: https://explorer.solana.com/tx/3NUYyFbKfpK1UuKunYdie3u6R69iWsRSdsKxctoj6ntxjNkGyo5NeJPmrzsB1sMPjLEX2dLEkga6GwPKHjC6pcK7?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[  17.0s] waiting 331s for end_ts…
+[ 348.2s]   ✓ rejected as expected: house buy-back at face value or more -> BadCashOut
+[ 348.8s] (d) single cash out in play (house buy-back): 42.327911 Chelsea shares at 62% → paid 24.66; house holds 42.327911 | cost basis +24.66 https://explorer.solana.com/tx/2po5mjQhgeDaULKPX7dqaXkobLXpy9aYWrcRhxUrfHEVduB1kVmPPDpq8KM25nM26L4tg7QJRpqzDTcwwFySNWex?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 350.9s] resolve Chelsea won + pool claim (incl. the bought-back shares) + close_market: https://explorer.solana.com/tx/29a6ZXxBHah3aSQGAaBVL8iztW13P9RuQVFEX1Cv17PrXTaH9wkHKNBqb5hkQEHPdhSo6AFXoJshPnPUtc8ZSH6Q?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/3Rq8gdTJQdjVxr5PToM2tFFATBYj5ERda17GhgvvWUCYym52QW2K3Pbxs8s8SMPTh7yVSgE88KPxmWMjRYqb2SoA?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/5QBVPHuoER5tjvWuGQyJRmy5wNrFPXLK8q1c2ATHLFrMdpeWZw1KazJLSdNeYHXDhE697mpk3vNEE62xDSSFmRqk?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2NsEoeiSpSgNZtWHY7QLgv9KNynQtJKXqhb4cLVj1GdL2PCZHXcdxjK9yVmiAvyCuBFtXZjvnezbSEYZ9azrtfN6?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 351.4s] (d) acca cash out in play (Chelsea won, Over 2.5 live at 40%): returns 16.85 → paid 6.33 https://explorer.solana.com/tx/2QrixJrVm9i3XSZ1UxScFxYnjqzV3Me3LATmPdknCLJVyXbcBPwxqMTGJ4y4gGtUQr7arz2x6W8dfqfupdA8W1z5?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 351.4s]   ✓ rejected as expected: void by someone other than the operator -> Unauthorized
+[ 351.4s]   ✓ rejected as expected: void that cuts the return below the stake -> BadVoid
+[ 351.9s] (e) void Over 2.5 leg of a Chelsea + Over double (postponed): returns 16.85 → 9.947158 https://explorer.solana.com/tx/5jXZauYoi4cKSimLmSrkTmZeFfHPfSfXnmv9WHyKTT9WRA6pVpZos7PmmULHKQLE12mTVv2C2fZ42yLTTFwpg5Pv?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
 [ 352.0s]   ✓ rejected as expected: void the same leg twice -> BadVoid
-[ 352.4s]     settled as won on the remaining leg (Chelsea won): +9.95 | liability 77.35 → 60.5
-[ 354.4s] resolve Liverpool lost + wind-down: https://explorer.solana.com/tx/2PaZvTYkyu7assJVuA5tw2WYDj7QxvisCGfs4FwtAKagjcXhP1GkvdaSHwwQJg9LofgerjTSjsMUdk5QpaAi353?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/4nMLnpAe7WRnexah2HoFH54XC2XVG191r4osZSVy18TiBnTkGYYuTq6FRYvP6tJQ2wJyeR9APbmyibaxmt2tqZR7?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/3jnB417Q16aPbbd2C1K3bh4MXwWNVrb13dENJJTS9ovhPB8geZGNGStwqS1bPowFTZckzht4347Es4dw5axyBBbx?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/5Aphi9kzMa4G9bwM3Rxzn5dGxuP8vZpLT9qtPt3nbuXYpbd613yxW5A23i3uWPDp6eLFsfrBgEkWBw3F87snto7j?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 354.5s]   ✓ rejected as expected: cash out a ticket whose leg has lost -> LegLost
-[ 356.3s] resolve Over 2.5 + pool claim + close_market: https://explorer.solana.com/tx/4a4JBownd79Ze6VKj3HZCHZm1ibbewrjP2HFFbPwgzpXMA4KxpgbjBdgdokvN4KJgNRiBYJa4uQVS5wH9SfyuDD3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/5grCmpGuK1FXMHEGk9Ctfi4sSBPTXQVmzy1WPNE3DZvU4fGHMRhimo8y36KApTAieBeVPtRWi6VXypoZSCryXYf8?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/58eZHuy9uNJjchFVs1Zus7RRqYKCXixV1jZgiab3vvvZgeUgDFLk8XTSyyL1ssikVJMnGdzGJcB5SbRzoQKdPE7g?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2xNSLLRzhJfFWyFeLNYkVQ6rs63Uu8J7DxS18JS4kdKXpwqipmHDCiuxaVR73yTZcvdBRXEmwZk8kQdPzgAUkWja?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 357.9s] resolve goal in window + pool claim + close_market: https://explorer.solana.com/tx/3wbUJ49iniaPmYy7thrtTpKzYbaWKM6rwwaJzGCk4Y5bG9b958gwcMnh7qrSMWhM4jurPZcAC8vNS54a2vVb5RS2?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/3tSHrii1pwVJVdJ3jN4t52PoY1ZfB1m9pxvqcrCZfiZPBNq9ufEyPCCMYMpyAmTusSmVK2p7GqQcocorYVffM2va?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/5NhE5aqGbXchj9TMFdnNne1HRo3qQUTWp29rgc6gfz3GWDTLbrh5dNfpdu4QFdVkvvqavDHqCsx4VwMuFMLjT92U?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 359.8s] resolve no goal in next window + pool claim + close_market: https://explorer.solana.com/tx/4WgCgC7HTVoHjHbvxPJWkPctj1TCD8YLoBYs6iGWookL8HUWAsLTiviZK7nbm6giyGfcYsco9t15sateGi49o4i3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2EwBdHcDoNnqHdQVF4K6vhL9uSp7o7Q8pj1PQkGk6t9L3sdevmtT5Q67Y6gddydYKEyGK7LMebuhiRsfbeeMF6a4?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/zbj72gwxVsddpaYVvXdvVGiEKqYuDGZKnbCMTw8LLKWrRz6aAbEE5rovwUC5qvBn5HL3Nu6HUqDpsGVZpdATkPa?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/3e1HTCpAvRMXM9ug5ktoKMiK6WfLcvanh4FZMb6A9QvZJw661mxrUG294Y3Ta5r5NTZTYi5P6w8RKwzAgXXNBYJz?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 360.8s]     burner claimed singles: +85.403 mUSDC
-[ 361.3s] settle_acca (permissionless) https://explorer.solana.com/tx/44KnssA9s6MbS7vXYt2DxmdoJNvaJZNNEMkiSfpweofzAv6wBzfvCskPfgRy8f5QXxUe4CUf2q6DLB8J7eoT3xZc?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 361.3s]     acca WON: +33.70 mUSDC (expected 33.7)
-[ 361.3s]   ✓ rejected as expected: double settle -> AlreadySettled
-[ 361.3s]   ✓ rejected as expected: settle a cashed-out ticket -> AlreadySettled
-[ 361.8s] settle_acca Liverpool + Over (lost) https://explorer.solana.com/tx/2gcH3bCqtnx2c15hGA2DdME8oyJTz2FrHPjJPFJzd37qtsedsmnnSkGwcpxNWqzLzayLbY3NCbzPuzPhmusMbfSs?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 361.8s]   ✓ rejected as expected: register under 18 -> NotAdult
-[ 361.8s]   ✓ rejected as expected: register a handle with capitals -> BadHandle
-[ 362.3s] (f) register "fan_mxabb19p" (18+, terms v1; house pays rent) https://explorer.solana.com/tx/E8dLvL2wnd1MGf6esiDpAaA9nZN3nwHg4r8ikx2r6ZQg2XZJ4gvFN6uVpeEXMoWyXSVsDWG7YiuGw6w47kgEmxB?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 362.3s]   ✓ rejected as expected: a second account for the same wallet -> already in use
-[ 362.3s]   ✓ rejected as expected: someone else takes the same handle -> already in use
-[ 362.8s]     rename → "fan_mxabb19p_v2" https://explorer.solana.com/tx/3WDWChJ5ym8ag58iHqhHfKKK3vgNrNEKvF5CBStJEQt2gjNLpZBM6uY7qmqbVpFH5F9wiiWiCFqTvrXSL35XgEfd?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 363.3s]     old handle freed: another wallet registers "fan_mxabb19p" https://explorer.solana.com/tx/3BRXQb9sBpbvzj6nRVj8FieWJLtuktjLtyHKkN573nLQAHbHCvvqgnYXJkhE3AGmSLHw4VrVi9jvMhuNR2MRMK1Y?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 363.3s] pool before epoch: open_markets 0 liability 0 vault 5126.208
-[ 363.8s] lp_withdraw 1000 shares https://explorer.solana.com/tx/28yPxyvVubGs4UYABJPSbZJtMiV3oUBULFP5EruhCuWWWDis7FjDw5WKGt4T6dm8dTjQQ1MAEuNP3v6izVRBkvHR?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 364.4s] process_epoch #2 https://explorer.solana.com/tx/2j3fwCbqFkNqS5jeyKGzaPSzmxsryjtonHQUrcTWP9LrERYmrJWQNbpKjRK7RG1kCa8kUarfyXeb4CHLZRBnWWLK?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
-[ 364.4s]     epoch pnl -74.092 price 1.000048 reserve 125.937658 protocol 0.03 equity 4000.192 paused=false
-[ 364.8s]     LP withdrew 1000 shares → +1000.048 mUSDC
-[ 364.8s]     ✓ vault balance == equity + reserve + protocol + pending + claimable (4126.159658)
-[ 364.8s] E2E PASSED
+[ 352.5s]     settled as won on the remaining leg (Chelsea won): +9.95 | liability 84.31 → 67.46
+[ 354.6s] resolve Liverpool lost + wind-down: https://explorer.solana.com/tx/5nnJywfhz5nU9LDKHzhCwVyqTutjJSgEiYYgRu1NjMYNnuXdmPzQB8psfB4kFbvePsbkAvD2ZhrCFy2wAzGiMdKU?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2nJxtYZFEPbsqXo6LXuEVmtW6HF79QieyrYyin3NK8qHHtvQVECQBYYDXPacBtA6Xa1RD7wYvi74zGxNRWmngAme?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/MkcDEoMM4wCmfchXR7YKP6yqpQmX2n2QYgc3hfs2xwfz4ZwqG1LDJUPTdkTUfbEJC3pcWJqWmRgxRGmWckrPFBf?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/5PMUYCG2vETwSxSx8xPqGqSUSb2qqvX97aoviV9yU1vvEnCgoYWYxiSVQMw7Ar1mnXhSiUeagvWpfbk6V3QEC1oz?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 354.6s]   ✓ rejected as expected: cash out a ticket whose leg has lost -> LegLost
+[ 356.7s] resolve Over 2.5 + pool claim + close_market: https://explorer.solana.com/tx/5JiQk1q51gd2gSTd5qg1XmqMUhNcoTBguAUvCu2AZ6Qf3VJNaH4iGXmc3nDkXSWF7dq8VEnwQfqP3KxnwEyvhhW7?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/wdiZCdWriisQ3KTSmCAz71F63zjxxDHsUSgNgHmVmq2oti6p9Ys6u7eBSnyc5s7eLLRJpyxiRHs23c7euBTfEDs?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/4eEXXkwE5MDE3cVz8Z5USGY8fw5ur2fcju9JeMgMLTJyg245m3cciAcGa2jKgRJxgux1gJFuxvUoCfNvZB5vowJP?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2SZeJHQUieRRsaz7k2H4Rzxm1KeTnpu6cw7Y63ZmJpufMJvZ23SoKG56kQK7aFgKpz57LK9Gr1vi6ay9LzJ8dQ2e?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 358.4s] resolve goal in window + pool claim + close_market: https://explorer.solana.com/tx/3qANFfoonzX96dBxEtJGZxpvVPyZ3VzffC2Q7bae3Bqo6wsKqEwam6gERr7EuTB34886FvLM4VEEgRrxxNJCL3SJ?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2wUkcFT7NpxBL5fBs998vKqWN1EpeW1UdBWBspsc2FaWYQhsvzX3PbBgzK7B9ePajesyBXq9zLBZLn1e443cRipp?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/4364h7fmzeTcyj5BW9odMA5gFsAXpWb3sNxFywZAr5XvFqJE6FWHqGasDrDVzvpmRZ759SCZvZRJk7vA4MxcYhxH?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 360.4s] resolve no goal in next window + pool claim + close_market: https://explorer.solana.com/tx/2kJGhS5ND58Ya6wVyCF6oK3UMr2oQWe8E5RjrkrySTAhhoFgzsKqcGTrSEg4JeoKWjuHxaSbvAnrMHCFhBsmUgSi?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/2yTcwZdEnFxC4vHueaaUzJSCepyiy26heqb19gY6W1c7k2C4KF6wihrHKqdiuHVCMPWitMR9GiuvDQ7WJFadtuSq?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/26aDoVZ4AQWdAeCneK5cVKv8QdgYmoxVyV5SPE4Jm5ctMFBXtSXoz8FWuPg3X8NqxG4Ro7jKMoar6oDKKNC5xEFA?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899 https://explorer.solana.com/tx/3BMVJnN75SesaL29691JzaovdynjiT1XBLcfwZVLVaiwbj9TC2PVyt93xuQD86g2f9sR5WTR2xmeKgqKEX8U2neT?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 361.5s]     burner claimed singles: +85.385 mUSDC
+[ 362.0s] settle_acca (permissionless) https://explorer.solana.com/tx/3RXBiBPhsBUnXYhc5Px3x9X7qzeW74WCLkhgQ2mWGDNppWEwM182uSpuWrew3QXjVTQ1yfrLFkTY5xdgnrxjbaZU?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 362.0s]     acca WON: +33.70 mUSDC (expected 33.7)
+[ 362.0s]   ✓ rejected as expected: double settle -> AlreadySettled
+[ 362.0s]   ✓ rejected as expected: settle a cashed-out ticket -> AlreadySettled
+[ 362.6s]     locked-odds single (Over 2.5 won) settled: +6.96 (expected 6.96)
+[ 363.1s] settle_acca Liverpool + Over (lost) https://explorer.solana.com/tx/3FdPCr9y8FghPa4VRQyrY9XYuMt5uBeKTHmV7bqgsu6nU9UtwdK4ybaasNDPV18KmXRbYqUZ19NP4bVir4z8ZwEv?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 363.1s]   ✓ rejected as expected: register under 18 -> NotAdult
+[ 363.1s]   ✓ rejected as expected: register a handle with capitals -> BadHandle
+[ 363.6s] (f) register "fan_mxalkkej" (18+, terms v1; house pays rent) https://explorer.solana.com/tx/2cMWfBbjYj6q6Z3XeMzu6wNPFJkCpqLruo42949cC32CKRkufbgpSHPXpDdYAUtXmbWLQGatRYxfVsfxiDwSpLPq?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 363.6s]   ✓ rejected as expected: a second account for the same wallet -> already in use
+[ 363.6s]   ✓ rejected as expected: someone else takes the same handle -> already in use
+[ 364.2s]     rename → "fan_mxalkkej_v2" https://explorer.solana.com/tx/5jduJ8XQ4nXsJzGj9wZLyjsD9HqJYYxTiWxwzbCzxGEJGU1zXKXyAcAos3p62FieVp5ZyjMHYAYFuG7utqi2zbcs?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 364.7s]     old handle freed: another wallet registers "fan_mxalkkej" https://explorer.solana.com/tx/pBbpEeXFWXpaN8CKibcrkot51gq9QeGwsuvxKJ1dDRsmsMrwacoQAZKGBsvaNaAPa1ryX1H9i4Po8sF9ZuB8w6R?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 364.7s] pool before epoch: open_markets 0 liability 0 vault 5123.266
+[ 365.2s] lp_withdraw 1000 shares https://explorer.solana.com/tx/61Sj8j8XrDqtUmTRsLpJpFer16noPhZNFUNP3VaaYBC1TC2nWXguE4vaMaLNbyrj5P1R6Zr8CEfgQVV746XNCih?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 365.7s] process_epoch #2 https://explorer.solana.com/tx/45txtHpN3oHLJxReNxj3Q7vDG3HW48hcLyTPH7c2zYjXF2w3T28cq3wMhS1pwqnAUeY8NBDssK1k1XrarMpvSh6v?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A18899
+[ 365.7s]     epoch pnl -77.034 price 1.000048 reserve 122.996069 protocol 0.03 equity 4000.192 paused=false
+[ 366.2s]     LP withdrew 1000 shares → +1000.048 mUSDC
+[ 366.2s]     ✓ vault balance == equity + reserve + protocol + pending + claimable (4123.218069)
+[ 366.2s] E2E PASSED
 exit=0

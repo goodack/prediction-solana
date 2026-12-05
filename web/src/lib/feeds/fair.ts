@@ -80,24 +80,44 @@ async function gameEvents(tag: string): Promise<any[]> {
 const mid = (m: { bestBid?: number; bestAsk?: number; lastTradePrice?: number }) =>
   m.bestBid != null && m.bestAsk != null ? (m.bestBid + m.bestAsk) / 2 : m.lastTradePrice ?? NaN;
 
+/** The Polymarket game event for a fixture (null if Polymarket doesn't list it). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function polyEvent(f: Pick<Fixture, "home" | "away" | "kickoff"> & { league?: string }): Promise<any | null> {
+  const lg = leagueByCode(f.league ?? "epl");
+  const ko = new Date(f.kickoff).getTime();
+  for (const tag of lg?.polyTags ?? ["epl", "ucl"]) {
+    const events = await gameEvents(tag);
+    const ev = events.find((e) => {
+      const t = new Date(e.startTime ?? e.endDate).getTime();
+      if (Math.abs(t - ko) > 6 * 3600_000) return false;
+      const [h, a] = String(e.title).split(/\s+(?:vs\.?|@)\s+/i);
+      return !!a && ((sameTeam(h, f.home.name) && sameTeam(a, f.away.name)) || (sameTeam(h, f.away.name) && sameTeam(a, f.home.name)));
+    });
+    if (ev) return ev;
+  }
+  return null;
+}
+
+/** Polymarket's "more markets" companion event (totals etc.), cached with the tag list. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const moreCache = new Map<string, { at: number; ev: any }>();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function polyMoreMarkets(slug: string): Promise<any[]> {
+  const hit = moreCache.get(slug);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.ev?.markets ?? [];
+  const more = await gamma(`/events?slug=${slug}-more-markets`).catch(() => null);
+  moreCache.set(slug, { at: Date.now(), ev: more?.[0] ?? null });
+  return more?.[0]?.markets ?? [];
+}
+
+export { sameTeam };
+
 /** De-vigged pre-match prices for a fixture (falls back to a neutral model). */
 export async function fairPrices(f: Pick<Fixture, "home" | "away" | "kickoff"> & { league?: string }): Promise<FairPrices> {
   const lg = leagueByCode(f.league ?? "epl");
   const fallback = defaultFor(f.league);
   try {
-    const ko = new Date(f.kickoff).getTime();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let ev: any = null;
-    for (const tag of lg?.polyTags ?? ["epl", "ucl"]) {
-      const events = await gameEvents(tag);
-      ev = events.find((e) => {
-        const t = new Date(e.startTime ?? e.endDate).getTime();
-        if (Math.abs(t - ko) > 6 * 3600_000) return false;
-        const [h, a] = String(e.title).split(/\s+(?:vs\.?|@)\s+/i);
-        return !!a && ((sameTeam(h, f.home.name) && sameTeam(a, f.away.name)) || (sameTeam(h, f.away.name) && sameTeam(a, f.home.name)));
-      });
-      if (ev) break;
-    }
+    const ev = await polyEvent(f);
     if (!ev) return fallback;
     if (!lg || lg.sport === "soccer") {
       let home = NaN, draw = NaN, away = NaN;

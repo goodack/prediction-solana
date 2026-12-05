@@ -16,7 +16,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
-| 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
+| 2: Proof | Sun 6 night | **in progress**: single-leg tickets + router API live; next: slip + source tags, paper hedger; then suspension P&L, TxODDS badge |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
 ## Task queue (in order; the loop takes the first unblocked item)
@@ -30,8 +30,8 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] QA at 390 + 1440 (connect, register, bet, guest linking) → escalate Tier 1.5 (founder: try sign-up; wallet create still waits for the Phantom app ID)
 
 **Tier 2: Proof**
-- [ ] Program: allow single-leg tickets (Polymarket-priced singles at locked odds; cash out + void unchanged)
-- [ ] Liquidity router: our AMM fill vs a walk of Polymarket's CLOB book for the stake → best price; one price per selection
+- [x] Program: allow single-leg tickets (Polymarket-priced singles at locked odds; cash out + void unchanged)
+- [x] Liquidity router (server): our AMM fill vs a walk of Polymarket's CLOB book for the stake → best price; `/api/single/quote` (signed 1-leg ticket when Polymarket wins). **Next: wire into the slip + tags**
 - [ ] Source tags (Accana / Polymarket depth / Best of both) on price buttons, slip, My bets
 - [ ] Paper hedger: net exposure per fixture, lay-offs recorded against the live book; totals on Own the house
 - [ ] Pool P&L with suspension off vs on (replay comparison)
@@ -49,6 +49,13 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~17:40 CET: Tier 2 started: single-leg tickets + liquidity router (server)
+- **Program:** a ticket can now have **1 leg** (a locked-odds single), so the pool can book singles priced off Polymarket's order book; cash out, void and settlement unchanged. E2E: locked-odds single on Over 2.5 @ 1.74 settled +6.96 as expected; "ticket with no legs" refused. Devnet upgraded (slot 529797601).
+- **Polymarket depth** (`feeds/polybook.ts`): our markets → Polymarket CLOB tokens (1X2 / O/U 2.5 / moneyline / totals), batched `/books` (15 s cache), order-book walk for the stake (4 tests). Live EPL books: **$10k–$165k within 5¢ of the best price** vs our 120-mUSDC seeds.
+- **Router** (`pricing/route.ts`, 4 tests): one price per selection; tags **Accana / Polymarket depth / Best of both**; 2% house margin on Polymarket prices; a Polymarket price > 15 points from our fair price is refused (wrong mapping / stale book). `/api/single/quote` returns the route and, when Polymarket wins, a signed 30 s 1-leg ticket quote (pool caps + per-match exposure checked).
+- **Smoke test** `scripts/smoke-router.ts` (local server → devnet): 25 on every open EPL selection: e.g. Spurs to win **Accana 2.19 vs Polymarket 4.08** (depth $24k), Newcastle v Sunderland away 2.23 vs 4.66; a Polymarket-priced single **booked on-chain** @ 2.27 (25 → 56.75).
+- Next: bet slip uses the router (tag + best price per stake), source tags on buttons / My bets; then the paper hedger.
+
 ### Sat 5 Dec ~16:50 CET: Tier 1.5 QA done; second SOL incident (operator) fixed; goal windows EPL/UCL only
 - **Operator ran out of SOL** (0.0003): every suspend/resolve/wind-down failed ("insufficient funds for rent", fee payer), so a goal at 42' (Aston Villa 0–3) left its window open ~3 minutes until I topped the operator up (+1.5 SOL); it suspended within seconds after. Bets through the relay were still refused (build-time score check vs the window's score). Loop now logs **ALERT operator SOL low** under 0.5.
 - **Authority burn:** goal windows were opening on every auto-opened football match (Bundesliga, Serie A…); each window is a new market with rent. Now **goal windows only on EPL/UCL + replays** (test added); authority +1.5 SOL.

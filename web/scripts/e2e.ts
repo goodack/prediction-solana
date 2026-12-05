@@ -119,7 +119,7 @@ async function main() {
   await expectFail("expired quote", place({ expiry: now - 5 }), "QuoteExpired");
   await expectFail("quote not co-signed by the quoter", place({ quoterKp: user }), "BadQuoter");
   await expectFail("payout above 10% of pool (ticket cap)", place({ stake: 300n * U }), "ExposureExceeded");
-  await expectFail("1-leg acca", place({ legs: [{ market: home, side: 1 }] }), "BadLegCount");
+  await expectFail("ticket with no legs", place({ legs: [] }), "BadLegCount");
   // untrusted market: same program, but authority = deployer (not our PDA)
   const rogueId = BigInt(Date.now());
   await send(conn, [await M.ixInitializeMarket(conn, { authority: deployer.publicKey, id: rogueId, endTs: end, name: `${E2}x|1X2:H|rogue`, initialPriceBps: 5_000 })], [deployer]);
@@ -140,6 +140,9 @@ async function main() {
   // three more tickets for the cash-out scenarios (5 each)
   const q5 = priceAcca(legs, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "2", now });
   for (const n of [2n, 3n, 5n]) await place({ nonce: n, stake: 5n * U, mult: q5.multiplierBps, expiry: q5.expiry });
+  // a locked-odds single (1-leg ticket), as the liquidity router books Polymarket-priced singles
+  const singleMult = Math.floor((0.98 / legs[1].fairProb) * 100) * 100;
+  log(`    locked-odds single on Over 2.5 @ ${singleMult / 1e4} ${link(await place({ nonce: 6n, stake: 4n * U, mult: singleMult, expiry: q5.expiry, legs: [{ market: over, side: 1 }] }), url)}`);
   const legsAway = [{ market: away.toBase58(), fixtureId: E1, side: 1 as const, fairProb: await fair(away) }, legs[1]];
   const q4 = priceAcca(legsAway, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "4", now });
   await place({ nonce: 4n, stake: 5n * U, mult: q4.multiplierBps, expiry: q4.expiry, legs: [{ market: away, side: 1 }, { market: over, side: 1 }] });
@@ -300,6 +303,12 @@ async function main() {
   log(`    acca WON: +${((await usdc(conn, user.publicKey)) - preAcca).toFixed(2)} mUSDC (expected ${q.payout / 1e6})`);
   await expectFail("double settle", (async () => send(conn, [await A.ixSettleAcca(conn, accaAddr, user.publicKey, [home, over])], [deployer]))(), "AlreadySettled");
   await expectFail("settle a cashed-out ticket", (async () => send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 3n), user.publicKey, [home, over])], [deployer]))(), "AlreadySettled");
+  {
+    const t6 = P.accaPda(user.publicKey, 6n);
+    const pre6 = await usdc(conn, user.publicKey);
+    await send(conn, [await A.ixSettleAcca(conn, t6, user.publicKey, [over])], [deployer]);
+    log(`    locked-odds single (Over 2.5 won) settled: +${((await usdc(conn, user.publicKey)) - pre6).toFixed(2)} (expected ${(4 * singleMult) / 1e4})`);
+  }
   log(`settle_acca Liverpool + Over (lost) ${link(await send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 4n), user.publicKey, [away, over])], [deployer]), url)}`);
 
   // ---------------------------------------------------------------- (f) accounts: handle + 18+ on-chain

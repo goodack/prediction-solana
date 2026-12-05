@@ -541,7 +541,7 @@ pub mod accana {
 
     // ------------------------------------------------------------------ accas
 
-    /// Place a locked-odds accumulator. `remaining_accounts` = the N pm-AMM Market accounts, in
+    /// Place a locked-odds ticket: a single (1 leg) or an accumulator (2–5 legs). `remaining_accounts` = the N pm-AMM Market accounts, in
     /// the same order as `sides`. `multiplier_bps` = quoted decimal odds × 10_000 (per-leg
     /// margin is applied by the quoter, who must co-sign).
     pub fn place_acca<'info>(
@@ -556,7 +556,8 @@ pub mod accana {
         let pool = &mut ctx.accounts.pool;
         require!(!pool.paused, AccanaError::Paused);
         let n = sides.len();
-        require!(n >= 2 && n <= pool.max_legs as usize, AccanaError::BadLegCount);
+        // 1 leg = a locked-odds single (priced off Polymarket's order book by the router); 2+ = an acca
+        require!(n >= 1 && n <= pool.max_legs as usize, AccanaError::BadLegCount);
         require!(ctx.remaining_accounts.len() == n, AccanaError::BadLegCount);
         require!(now <= quote_expiry, AccanaError::QuoteExpired);
         require!(stake > 0, AccanaError::ZeroStake);

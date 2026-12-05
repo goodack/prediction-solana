@@ -1216,7 +1216,7 @@
     {
       "name": "place_acca",
       "docs": [
-        "Place a locked-odds accumulator. `remaining_accounts` = the N pm-AMM Market accounts, in",
+        "Place a locked-odds ticket: a single (1 leg) or an accumulator (2–5 legs). `remaining_accounts` = the N pm-AMM Market accounts, in",
         "the same order as `sides`. `multiplier_bps` = quoted decimal odds × 10_000 (per-leg",
         "margin is applied by the quoter, who must co-sign)."
       ],

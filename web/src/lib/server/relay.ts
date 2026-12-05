@@ -20,6 +20,10 @@ import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
 import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
 import { CASHOUT_SLIPPAGE, CASHOUT_TTL_SECS } from "../pricing/cashout";
+import { pickRoute, polyOffered, polySane, type Route } from "../pricing/route";
+import { polyAsks, polyTokens, walkAsks, depthUsd } from "../feeds/polybook";
+import { estimateReturn } from "../client/odds";
+import { marketView } from "./state";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
 export const MAX_ACCA_STAKE = Number(process.env.MAX_ACCA_STAKE ?? 25);
@@ -163,6 +167,76 @@ export async function quoteAcca(user: PublicKey, legs: { market: string; side: 1
     throw e;
   }
   return { quote: q, sig: signQuote(q, quoter.secretKey) };
+}
+
+/**
+ * Quote a single through the liquidity router: our AMM's return for this stake vs Polymarket's
+ * order book (+ margin). If Polymarket wins, the pool books it as a 1-leg locked-odds ticket
+ * (signed quote, 30 s), settled from our market's result like any acca.
+ */
+export async function quoteSingle(user: PublicKey, marketAddr: string, side: "yes" | "no", stake: number): Promise<{ route: Route | null; depth: number | null; quote?: AccaQuote; sig?: string }> {
+  if (!(stake >= 1) || stake > MAX_SINGLE_STAKE) throw new RelayError(`Stake must be between 1 and ${MAX_SINGLE_STAKE} mUSDC`);
+  const { conn, quoter } = server();
+  const markets = await ourMarkets(1_000);
+  const m = markets.find((x) => x.address === marketAddr);
+  if (!m) throw new RelayError("Unknown market");
+  const t = now();
+  if (marketStatus(m, t) !== "open" || m.price == null) throw new RelayError("Market suspended", 409);
+  const kind = m.parsed!.kind;
+  const f = await fixtureOf(m.parsed!.eventId);
+  const view = marketView(m, t);
+  const ammOut = estimateReturn(view, side, stake);
+  const accanaOdds = ammOut > 0 ? Math.floor((ammOut / stake) * 100) / 100 : null;
+  // Polymarket only before kick-off, on real (non-replay) fixtures it lists
+  let polyOdds: number | null = null;
+  let depth: number | null = null;
+  if (f && !f.replay && !kind.startsWith("GW:") && f.phase === "pre") {
+    const tokens = await polyTokens(f, kind, m.parsed!.label).catch(() => null);
+    if (tokens) {
+      const token = side === "yes" ? tokens.yes : tokens.no;
+      const asks = (await polyAsks([token]).catch(() => new Map())).get(token) ?? [];
+      const w = walkAsks(asks, stake);
+      const seed = m.initialPriceBps / 1e4;
+      const fair = side === "yes" ? Math.max(m.price, seed) : Math.max(1 - m.price, 1 - seed);
+      if (w.filled && polySane(w.avg, fair)) {
+        polyOdds = polyOffered(w.shares, stake);
+        depth = Math.round(depthUsd(asks));
+      }
+    }
+  }
+  const route = pickRoute(accanaOdds, polyOdds);
+  if (!route || route.best === "accana") return { route, depth };
+  const pool = await A.fetchPool(conn);
+  if (!pool || pool.paused) throw new RelayError("The house is closed right now", 503);
+  const multiplierBps = Math.round(route.odds * 10_000);
+  const stakeBase = Math.round(stake * U);
+  const payout = Math.floor((stakeBase * multiplierBps) / 10_000);
+  const capital = pool.lastEquity.toNumber() + pool.reserve.toNumber();
+  if (payout > (capital * pool.ticketCapBps) / 10_000) throw new RelayError("Potential payout is above the house limit: lower the stake", 409);
+  const nonce = (BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000))).toString();
+  const quote: AccaQuote = {
+    legs: [{ market: marketAddr, fixtureId: m.parsed!.eventId, side: side === "yes" ? 1 : 2, fairProb: 1 / route.odds }],
+    stake: stakeBase,
+    multiplierBps,
+    payout,
+    fairDecimal: route.odds,
+    offeredDecimal: route.odds,
+    expiry: t + 30,
+    owner: user.toBase58(),
+    nonce,
+  };
+  try {
+    const open = (await A.fetchAllAccas(conn))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((x: any) => x.account.status === 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((x: any) => ({ fixtures: x.account.legs.slice(0, x.account.legCount).map((l: any) => markets.find((mm) => mm.address === l.market.toBase58())?.parsed?.eventId ?? "?"), payout: x.account.payout.toNumber() }));
+    checkFixtureExposure(open, { fixtures: [m.parsed!.eventId], payout }, capital, 2_000);
+  } catch (e) {
+    if (e instanceof QuoteError) throw new RelayError(e.message, 409);
+    throw e;
+  }
+  return { route, depth, quote, sig: signQuote(quote, quoter.secretKey) };
 }
 
 export async function buildAcca(user: PublicKey, quote: AccaQuote, sig: string) {

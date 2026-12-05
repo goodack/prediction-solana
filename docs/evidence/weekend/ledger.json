@@ -1556,6 +1556,79 @@
         "minute": "Aston Villa v C Palace 39' 0-2",
         "sig": "5GHyfQPKwQeYsdSBqTfT2WVFY8fHy42uwvNghJyEJuy8Dx2E2iit2PEHmLFaUqhRKyLjLMfD8eX2YRsRrsE3sfRp"
       }
+    },
+    {
+      "id": "inplay-56",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:04:35.629Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "F6uRTPnWMLviSCuuz9pn59VnY2iQzgsKZm6YhyCPi8Hv",
+          "fixtureId": "401879216",
+          "kind": "GW:29941444",
+          "label": "47-57@0-1",
+          "side": "no",
+          "pick": "No goal 47-57'"
+        }
+      ],
+      "sig": "2hqahqBKmrMRb4JzUFiaTKQbL41foh1a1o859M1pBXPLehnLFpouLuGKgpd6FCdi8aJcsJ8rKKWszVHwtyFRLQvE",
+      "shares": 4.090219,
+      "odds": 1.363
+    },
+    {
+      "id": "inplay-57",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:05:05.936Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "EFSqJ6BL41cqd3d2sAp6KVFBGKHXuTr2Tyz7Un5ATZ2v",
+          "fixtureId": "401879215",
+          "kind": "GW:29941444",
+          "label": "47-57@0-3",
+          "side": "no",
+          "pick": "No goal 47-57'"
+        }
+      ],
+      "sig": "4uQgFThYLQCC2cetC7uf1HAUEjZ4FpWbMu9TEv2v9uSzNsxTGmH6gXyob8gDokCFLrC5yoVUuBZ7nu3JP5ECC7p7",
+      "shares": 4.131185,
+      "odds": 1.377
+    },
+    {
+      "id": "inplay-58",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:05:13.670Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "BtqKfrCwp6mZ6W9hQhH4kGrDKN7YDGjbYVVwmXvSBkjA",
+          "fixtureId": "401879211",
+          "kind": "GW:29941444",
+          "label": "47-57@1-0",
+          "side": "no",
+          "pick": "No goal 47-57'"
+        }
+      ],
+      "sig": "4YHGj4bSDfe5hA122AujY7NoFLG5hkwRSPHabY5XdR95E8JwQrNEsswLLwyXYLTbdcr195ByQrzq94YRQgVNEZ2z",
+      "shares": 4.049793,
+      "odds": 1.35,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T16:06:09.731Z",
+        "expect": 2.88,
+        "got": 2.880429,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Leeds v Ipswich 47' 1-0",
+        "sig": "5KXYAwsgRkwLqec5WyxDC1Tbx98igMjy3KU9ErsV3b89XJdRNQQtURwkBQfJs1HQ6cTdjJSmXx3vAPioMgm4J6rc"
+      }
     }
   ]
 }
