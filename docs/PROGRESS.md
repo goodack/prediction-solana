@@ -17,7 +17,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | **done** (router, tags, paper hedger, suspension P&L, TxODDS badge) → escalated; next: Tier 3 |
-| 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
+| 3: Reach | Mon 7 night | auto-scheduling ✅, Blinks ✅; next: ops hardening; real Jupiter order (founder OK), landing page (founder), videos |
 
 ## Task queue (in order; the loop takes the first unblocked item)
 **Tier 1.5: Accounts** (PLAN §A13)
@@ -38,7 +38,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] TxODDS-verified settlement badge: `scripts/txodds-verify.ts` proves full-time results on devnet (TxODDS score proof, `game_finalised`) and records them as on-chain memos; "Verified by TxODDS" on the match centre
 
 **Tier 3: Reach**
-- [ ] Acca Blinks / share cards
+- [x] Acca Blinks / share cards: `/b/<ticket>` share page + OG card, Solana Action `/api/actions/acca/<ticket>` (+ `/actions.json`), Share button in My bets, "Back this acca too" loads the picks
 - [ ] One real Jupiter order (needs founder OK + funded wallet)
 - [ ] Link the founder's landing page
 - [ ] Ops before judging: key-rotation runbook, shared cron lock, split RPC keys, close settled accas (rent back)
@@ -49,6 +49,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~18:15 CET: share links + Blinks (Tier 3)
+- **Share page** `/b/<ticket>` (any single or acca): picks with crests, locked odds, returns/result, the bettor's handle; **OG card** (1200×630) so links unfurl on X/WhatsApp; **"Back this acca too"** puts the same picks on the slip at today's locked price; Share button on every ticket in My bets (phone share sheet / copy link).
+- **Solana Action (Blink)** `/api/actions/acca/<ticket>` (CORS + `X-Action-Version 2.4`, devnet chain id) with "Back it: 5 / 10 / custom"; POST prices the picks now (acca quoter, or the router for a single), returns a transaction pre-signed by the house (fee payer + quoter) for the wallet to sign and send; `/actions.json` maps `/b/*` so share links unfurl as Blinks. Refused cleanly once a match has started or the wallet has no test mUSDC.
+- **Smoke test** `scripts/smoke-blink.ts` (production): a second wallet backed `ArMy6Hbo…` (Everton + Newcastle + Arsenal, placed at 4.63) at **7.69 locked**, signed and sent by the wallet, confirmed on devnet. [card](evidence/share-card-og.png), [share page](evidence/share-page-phone.png), [backed slip](evidence/share-backed-slip-phone.png)
+
 ### Sat 5 Dec ~17:50 CET: TxODDS-verified results → Tier 2 done
 - **Chelsea 3–0 Liverpool proven on Solana devnet with a TxODDS score proof** (txoracle `validate_stat_v4` against the on-chain daily Merkle root, full-time `game_finalised` record seq 1029): home win **true**, draw false, away false: matches our on-chain settlement.
 - `scripts/txodds-verify.ts`: our finished EPL fixtures → TxODDS schedule (team names + kick-off) → full-time record → proof run (TxODDS's tx-on-chain devnet client, kept outside the repo in TXODDS_DIR) → **memo on-chain** from our TxODDS wallet `JCTT…` (`accana-txodds|fixture|txodds id|seq|H/D/A|proof tx`), idempotent. Evidence table: [txodds-verified.md](evidence/txodds-verified.md).

@@ -273,6 +273,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [pushReceipt],
   );
 
+  // a shared bet (/?back=<ticket>): put the same picks on the slip once prices are loaded
+  const backed = useRef(false);
+  useEffect(() => {
+    if (!state || backed.current || typeof window === "undefined") return;
+    const id = new URLSearchParams(window.location.search).get("back");
+    if (!id) return;
+    backed.current = true;
+    fetch(`/api/share/${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => {
+        if (!v) return;
+        let added = 0;
+        for (const l of v.legs as { market: string; side: 1 | 2; pick: string }[]) {
+          const found = findMarket(state, l.market);
+          if (!found || found.market.status !== "open") continue;
+          toggleSelection({ fixture: found.fixture, market: found.market, side: l.side === 1 ? "yes" : "no", label: l.pick });
+          added++;
+        }
+        pushReceipt(added ? { title: `Added ${added} pick${added > 1 ? "s" : ""} from a shared bet`, detail: v.handle ? `Backing @${v.handle}` : "Set your stake and place", ok: true } : { title: "That bet can't be backed now", detail: "Its matches have started or settled", ok: false });
+        if (added) setSlipOpen(true);
+        window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+      })
+      .catch(() => {});
+  }, [state, toggleSelection, pushReceipt]);
+
   const removeSelection = useCallback((id: string) => setSelections((xs) => xs.filter((x) => x.id !== id)), []);
   const clearSelections = useCallback(() => setSelections([]), []);
 

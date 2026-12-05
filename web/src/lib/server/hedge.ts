@@ -17,7 +17,7 @@ import { getState, ourMarkets } from "./state";
 const U = 1e6;
 let cache: { at: number; view: HedgeDeskView } | null = null;
 
-function outcome(f: Fixture | undefined, kind: string, label: string, side: 1 | 2): string {
+export function outcomeLabel(f: Fixture | undefined, kind: string, label: string, side: 1 | 2): string {
   const yes = side === 1;
   if (!f) return `${kind} ${yes ? "yes" : "no"}`;
   if (kind === "1X2:H" || kind === "ML:H") return yes ? `${f.home.short} win` : `${f.home.short} don't win`;
@@ -63,7 +63,7 @@ export async function hedgeDesk(): Promise<HedgeDeskView> {
     const row: HedgeDeskView["rows"][number] = {
       fixture: f ? `${f.home.short} v ${f.away.short}` : "Match",
       fixtureId: f?.id ?? "",
-      outcome: outcome(f, m?.parsed?.kind ?? "", m?.parsed?.label ?? "", e.side),
+      outcome: outcomeLabel(f, m?.parsed?.kind ?? "", m?.parsed?.label ?? "", e.side),
       exposure: Math.round(e.exposure * 100) / 100,
       tickets: e.tickets,
       layOff: shares > 0 ? { shares: Math.round(shares * 100) / 100, cost: null, avg: null, venue: null } : null,

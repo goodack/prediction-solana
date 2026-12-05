@@ -162,6 +162,29 @@ function PositionRow({ p, as }: { p: PositionView; as?: AppSigner }) {
   );
 }
 
+/** Share a ticket: the phone's share sheet, else copy the link (the link unfurls as a Blink). */
+function ShareButton({ address, label }: { address: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}/b/${address}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `My ${label} on Accana`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setDone(true);
+        setTimeout(() => setDone(false), 2000);
+      }
+    } catch {
+      /* dismissed */
+    }
+  };
+  return (
+    <button onClick={share} className="h-11 rounded-s px-3 text-sm text-muted ring-1 ring-line hover:text-chalk lg:h-9">
+      {done ? "Link copied" : "Share"}
+    </button>
+  );
+}
+
 function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
   const pickOf = usePick();
   const { signer: active, pushReceipt, refreshMe } = useApp();
@@ -215,11 +238,12 @@ function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
           );
         })}
       </ol>
-      {a.status === "open" && a.cashOut && (
-        <div className="mt-2 flex items-center justify-end gap-3 border-t border-line pt-2">
-          {a.cashOut.available ? <CashOutButton co={a.cashOut} label={a.legs.length === 1 ? "single" : `${a.legs.length}-leg acca`} onCashOut={cashOut} /> : <span className="text-xs text-muted">Cash out: {a.cashOut.reason.toLowerCase()}</span>}
-        </div>
-      )}
+      <div className="mt-2 flex items-center justify-end gap-3 border-t border-line pt-2">
+        <ShareButton address={a.address} label={a.legs.length === 1 ? "bet" : "acca"} />
+        {a.status === "open" &&
+          a.cashOut &&
+          (a.cashOut.available ? <CashOutButton co={a.cashOut} label={a.legs.length === 1 ? "single" : `${a.legs.length}-leg acca`} onCashOut={cashOut} /> : <span className="text-xs text-muted">Cash out: {a.cashOut.reason.toLowerCase()}</span>)}
+      </div>
     </li>
   );
 }
