@@ -17,7 +17,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | **done** (router, tags, paper hedger, suspension P&L, TxODDS badge) → escalated; next: Tier 3 |
-| 3: Reach | Mon 7 night | auto-scheduling ✅, Blinks ✅, ops runbook ✅; left: real Jupiter order (founder OK), landing page (founder), polish + videos script |
+| 3: Reach | Mon 7 night | auto-scheduling ✅, Blinks ✅, ops runbook ✅, polish + README + video script ✅; **blocked on the founder**: real Jupiter order (OK + funded wallet), landing page, Phantom app ID; loop now monitors matches + runs verifications |
 
 ## Task queue (in order; the loop takes the first unblocked item)
 **Tier 1.5: Accounts** (PLAN §A13)
@@ -42,7 +42,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] One real Jupiter order (needs founder OK + funded wallet)
 - [ ] Link the founder's landing page
 - [x] Ops: [RUNBOOK.md](RUNBOOK.md) (wallets, alerts, kill switch, key rotation, deploys, daily checks, incident table), `scripts/balances.ts` health check, hard 56 s deadline so cron runs never overlap. Left (founder accounts): split RPC key (2nd Helius key), shared lock (Vercel KV). Not doing: closing settled accas (keeps bet history)
-- [ ] Polish + videos script
+- [x] Polish (QA items) + [README](../README.md) for judges + [video script](VIDEO-SCRIPT.md)
 
 **Weekend (running)**
 - [x] Sat in-play run scheduled from 13:15 (`.context/runs/inplay-2026-12-05.log`)
