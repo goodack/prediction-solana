@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depthUsd, walkAsks } from "./polybook";
+import { costForShares, depthUsd, walkAsks } from "./polybook";
 
 describe("Polymarket order-book walk", () => {
   const asks = [
@@ -27,5 +27,11 @@ describe("Polymarket order-book walk", () => {
   it("measures depth near the best price", () => {
     expect(depthUsd(asks)).toBeCloseTo(15.5 + 32 + 350);
     expect(depthUsd(asks, 0.02)).toBeCloseTo(15.5 + 32);
+  });
+
+  it("costs a share target across levels", () => {
+    const r = costForShares(asks, 120); // 50 @ .31 + 70 @ .32
+    expect(r.filled).toBe(true);
+    expect(r.cost).toBeCloseTo(50 * 0.31 + 70 * 0.32);
   });
 });

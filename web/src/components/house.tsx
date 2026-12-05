@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { HedgeDeskView } from "@/lib/state-types";
 import { signAndSend } from "@/lib/client/api";
 import { usd } from "@/lib/client/odds";
 import { useApp } from "./store";
@@ -151,7 +152,83 @@ export function House() {
           </p>
         </div>
       </section>
+      <LayOffDesk />
     </div>
+  );
+}
+
+/**
+ * The pool doesn't have to carry all the market-making risk: where its exposure to one outcome
+ * passes the threshold, the hedger prices the offsetting order on Polymarket's live book.
+ * Paper mode on devnet (nothing is traded); a real order would go via Jupiter Predict.
+ */
+function LayOffDesk() {
+  const [desk, setDesk] = useState<HedgeDeskView | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/hedge", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => alive && j && setDesk(j))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  if (!desk) return null;
+  const hedged = desk.rows.filter((r) => r.layOff);
+  return (
+    <section className="rounded-l bg-stand p-4 sm:p-5" aria-label="Lay-off desk">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lead">Lay-off desk</h2>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-line">Paper mode</span>
+      </div>
+      <p className="mt-2 max-w-prose text-sm text-muted">
+        The pool doesn&apos;t carry all the risk. When it would owe more than {desk.threshold} mUSDC on one outcome, the hedger prices the offsetting bet on Polymarket&apos;s live order book. On devnet it&apos;s recorded, not traded.
+      </p>
+      <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-muted">Open tickets</dt>
+          <dd className="num text-lead font-semibold">{desk.openTickets}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Pool owes if they win</dt>
+          <dd className="num text-lead font-semibold">{usd(desk.totalExposure, 0)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Laid off on Polymarket</dt>
+          <dd className="num text-lead font-semibold">{usd(desk.layOffCost, 0)}</dd>
+        </div>
+      </dl>
+      {desk.rows.length > 0 && (
+        <ul className="mt-4 divide-y divide-line text-sm">
+          {desk.rows.slice(0, 8).map((r) => (
+            <li key={r.fixtureId + r.outcome} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{r.outcome}</div>
+                <div className="truncate text-xs text-muted">
+                  {r.fixture} · {r.tickets} ticket{r.tickets === 1 ? "" : "s"}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="num">Owes {usd(r.exposure)}</div>
+                <div className="num text-xs text-muted">
+                  {r.layOff?.cost != null
+                    ? `Lay off ${usd(r.layOff.shares, 0)} shares @ ${r.layOff.avg?.toFixed(3)} = ${usd(r.layOff.cost)}`
+                    : r.layOff
+                      ? "Above limit; no Polymarket market: stays with the pool"
+                      : "Within limit"}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hedged.length === 0 && desk.rows.length > 0 && <p className="mt-2 text-xs text-muted">Nothing above the limit right now: the pool keeps all of it.</p>}
+    </section>
   );
 }
 

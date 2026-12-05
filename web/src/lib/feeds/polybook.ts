@@ -30,6 +30,21 @@ export function walkAsks(asks: Level[], stake: number): { shares: number; spent:
   return { shares, spent, avg: shares > 0 ? spent / shares : NaN, filled: left <= 1e-6 };
 }
 
+/** Cost to buy `shares` from the asks, cheapest first. */
+export function costForShares(asks: Level[], shares: number): { cost: number; got: number; avg: number; filled: boolean } {
+  let left = shares;
+  let cost = 0;
+  for (const l of [...asks].sort((a, b) => a.price - b.price)) {
+    if (left <= 1e-9) break;
+    if (!(l.price > 0 && l.price < 1 && l.size > 0)) continue;
+    const take = Math.min(left, l.size);
+    cost += take * l.price;
+    left -= take;
+  }
+  const got = shares - left;
+  return { cost, got, avg: got > 0 ? cost / got : NaN, filled: left <= 1e-6 };
+}
+
 /** USDC available on the asks within `band` of the best price (shown as depth). */
 export function depthUsd(asks: Level[], band = 0.05): number {
   const best = Math.min(...asks.map((a) => a.price));

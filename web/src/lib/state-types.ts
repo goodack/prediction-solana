@@ -108,3 +108,20 @@ export interface MeView {
   accas: AccaView[];
   lp: { shares: number; pendingDeposit: number; pendingWithdrawShares: number; pendingEpoch: number; claimable: number; value: number } | null;
 }
+
+/** Lay-off desk (paper): pool exposure per outcome and the Polymarket order that would offset it. */
+export interface HedgeDeskView {
+  threshold: number;
+  openTickets: number;
+  totalExposure: number;
+  layOffCost: number;
+  rows: {
+    fixture: string;
+    fixtureId: string;
+    outcome: string;
+    exposure: number; // mUSDC the pool pays if this outcome happens
+    tickets: number;
+    layOff: { shares: number; cost: number | null; avg: number | null; venue: "Polymarket" | null } | null;
+  }[];
+  at: number;
+}
