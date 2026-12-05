@@ -16,7 +16,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
-| 2: Proof | Sun 6 night | **in progress**: router, tags, paper hedger, suspension P&L done; next: TxODDS badge (if data), then Tier 3 |
+| 2: Proof | Sun 6 night | **done** (router, tags, paper hedger, suspension P&L, TxODDS badge) → escalated; next: Tier 3 |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
 ## Task queue (in order; the loop takes the first unblocked item)
@@ -35,7 +35,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Source tags on the slip (with Polymarket depth $ and the other source's price), My bets ("Single · Polymarket depth") and match-centre market headers ("Best of both" / "Accana")
 - [x] Paper hedger: exposure per outcome from open tickets, lay-offs priced on the live Polymarket book; "Lay-off desk (paper)" on Own the house; `/api/hedge`
 - [x] Pool P&L with suspension off vs on: [suspension-pnl.md](evidence/suspension-pnl.md) over real goals (`scripts/suspension-report.ts`)
-- [ ] TxODDS-verified settlement badge (if data available)
+- [x] TxODDS-verified settlement badge: `scripts/txodds-verify.ts` proves full-time results on devnet (TxODDS score proof, `game_finalised`) and records them as on-chain memos; "Verified by TxODDS" on the match centre
 
 **Tier 3: Reach**
 - [ ] Acca Blinks / share cards
@@ -49,6 +49,13 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~17:50 CET: TxODDS-verified results → Tier 2 done
+- **Chelsea 3–0 Liverpool proven on Solana devnet with a TxODDS score proof** (txoracle `validate_stat_v4` against the on-chain daily Merkle root, full-time `game_finalised` record seq 1029): home win **true**, draw false, away false: matches our on-chain settlement.
+- `scripts/txodds-verify.ts`: our finished EPL fixtures → TxODDS schedule (team names + kick-off) → full-time record → proof run (TxODDS's tx-on-chain devnet client, kept outside the repo in TXODDS_DIR) → **memo on-chain** from our TxODDS wallet `JCTT…` (`accana-txodds|fixture|txodds id|seq|H/D/A|proof tx`), idempotent. Evidence table: [txodds-verified.md](evidence/txodds-verified.md).
+- App reads the memos (chain = database, 60 s stale-while-revalidate) → **"Verified by TxODDS"** (Proof green, links the proof tx) on the match centre's Match result. [screen](evidence/desktop-txodds-badge.png)
+- Scheduled: weekend verify + TxODDS verify after Saturday's last match (23:15) and Sunday's (19:45).
+- **Tier 2 complete → escalated.**
+
 ### Sat 5 Dec ~17:35 CET: suspension on vs off, measured over real goals
 - `pricing/sniping.ts` (3 tests): each goal window as a pm-AMM market seeded 100 at its fair price; as its only liquidity the pool holds more YES than NO, so a goal is a windfall unless someone who already knows buys YES first (informed trader buys to 0.97 on the curve, 2% fee).
 - **Report** [suspension-pnl.md](evidence/suspension-pnl.md) over the last 5 days' finished EPL/UCL matches (11 matches, 25 goals, 110 windows): goal windows **off −2,205 vs on +5,445**; whole in-play book **off −6,745 vs on +904**: a **7,650 mUSDC swing**. Remaining risk stated plainly: a trader faster than our feed (ESPN lags 40–100 s) can still snipe in the gap (the pool can't lose more than the 100 seed per window against what it put in); production fix = official low-latency feed / Polymarket price-jump trigger.

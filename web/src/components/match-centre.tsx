@@ -219,7 +219,25 @@ function GoalWindow({ f }: { f: FixtureView }) {
   );
 }
 
-function MarketBlock({ title, note, tag, children }: { title: string; note?: string; tag?: string; children: React.ReactNode }) {
+/** Full-time result proven on Solana with a TxODDS score proof (links to the proof transaction). */
+export function TxoddsBadge({ f }: { f: FixtureView }) {
+  if (!f.txodds) return null;
+  const what = f.txodds.outcome === "H" ? `${f.home.short} win` : f.txodds.outcome === "A" ? `${f.away.short} win` : "Draw";
+  return (
+    <a
+      href={`https://solscan.io/tx/${f.txodds.proofTx}?cluster=devnet`}
+      target="_blank"
+      rel="noreferrer"
+      title={`${what}, proven on Solana with a TxODDS score proof (full-time record)`}
+      className="inline-flex items-center gap-1.5 rounded-full bg-proof px-2.5 py-1 text-[11px] font-semibold text-night"
+    >
+      <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      Verified by TxODDS
+    </a>
+  );
+}
+
+function MarketBlock({ title, note, tag, badge, children }: { title: string; note?: string; tag?: string; badge?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-l bg-stand p-4 sm:p-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -231,7 +249,7 @@ function MarketBlock({ title, note, tag, children }: { title: string; note?: str
             </span>
           )}
         </h2>
-        {note && <span className="text-right text-xs text-muted">{note}</span>}
+        {badge ?? (note && <span className="text-right text-xs text-muted">{note}</span>)}
       </div>
       {children}
     </section>
@@ -302,7 +320,7 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
       {noMarkets && !lg?.auto ? <OpenBetting f={f} /> : null}
       {!(noMarkets && !lg?.auto) && (
       <>
-      <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])} tag={sourceTag(f, [home, draw, away])}>
+      <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])} tag={sourceTag(f, [home, draw, away])} badge={f.txodds ? <TxoddsBadge f={f} /> : undefined}>
         <div className="grid grid-cols-3 gap-2">
           <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
           <OddsButton fixture={f} market={draw} side="yes" label="Draw" />

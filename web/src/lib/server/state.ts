@@ -12,6 +12,7 @@ import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PoolView,
 import { server } from "./env";
 import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
 import { polyEvent } from "../feeds/fair";
+import { txoddsProofs } from "./txodds";
 
 // Which fixtures Polymarket lists (for the source tags): read from a cache, refreshed in the
 // background so /api/state never waits on Polymarket.
@@ -118,7 +119,7 @@ export async function getState(): Promise<StateView> {
   if (stateCache && Date.now() - stateCache.at < 1_500) return stateCache.state;
   const now = Math.floor(Date.now() / 1000);
   const markets = await ourMarkets();
-  const [fixtures, pool] = await Promise.all([allFixtures(markets, now), poolView()]);
+  const [fixtures, pool, proofs] = await Promise.all([allFixtures(markets, now), poolView(), txoddsProofs().catch(() => new Map())]);
   const byFixture = new Map<string, MarketView[]>();
   const scoreOf = new Map(fixtures.map((f) => [f.id, f.score]));
   for (const m of markets) {
@@ -135,7 +136,7 @@ export async function getState(): Promise<StateView> {
       // keep live, upcoming (3 days) and anything finished in the last 12 h
       return f.phase !== "FT" || now - ko < 14 * 3600 || byFixture.has(f.id);
     })
-    .map((f) => ({ ...f, markets: (byFixture.get(f.id) ?? []).sort((a, b) => a.kind.localeCompare(b.kind)), poly: polyListed.get(f.id)?.v ?? false }));
+    .map((f) => ({ ...f, markets: (byFixture.get(f.id) ?? []).sort((a, b) => a.kind.localeCompare(b.kind)), poly: polyListed.get(f.id)?.v ?? false, txodds: proofs.get(f.id) ? { outcome: proofs.get(f.id)!.outcome, proofTx: proofs.get(f.id)!.proofTx } : undefined }));
   refreshPolyListed(views.filter((f) => f.phase === "pre" && !f.replay && f.markets.some((m) => m.status === "open")));
   const state: StateView = { serverTime: now, fixtures: views, pool, program: ACCANA_PROGRAM_ID.toBase58(), authority: P.authorityPda().toBase58() };
   stateCache = { at: Date.now(), state };

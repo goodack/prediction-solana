@@ -21,6 +21,8 @@ export interface FixtureView extends Fixture {
   markets: MarketView[];
   /** Polymarket lists this game: standard singles can be priced on its order book (router). */
   poly?: boolean;
+  /** Full-time result proven on-chain with a TxODDS score proof (H/D/A + the devnet proof tx). */
+  txodds?: { outcome: "H" | "D" | "A"; proofTx: string };
 }
 
 export interface PoolView {
