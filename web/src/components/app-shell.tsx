@@ -311,7 +311,7 @@ function PhoneChrome() {
           <div role="dialog" aria-label="Bet slip" className="sheet-up max-h-[88dvh] overflow-y-auto rounded-t-[22px] bg-stand p-4 pb-8" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-title">Bet slip</h2>
-              <button onClick={() => setSlipOpen(false)} className="h-9 rounded-full px-3 text-sm text-muted ring-1 ring-line">
+              <button onClick={() => setSlipOpen(false)} className="h-11 rounded-full px-4 text-sm text-muted ring-1 ring-line">
                 Close
               </button>
             </div>

@@ -363,7 +363,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         <button
           onClick={placeAll}
           disabled={!signer || !!busy || betCount === 0 || totalStake > balance || accaBlocked || singleInvalid}
-          className="h-12 w-full rounded-m bg-flare font-semibold text-night transition-transform active:scale-[0.99] disabled:opacity-50"
+          className="h-12 w-full rounded-m bg-flare font-semibold text-night transition-transform active:scale-[0.99] disabled:bg-faint disabled:text-muted"
         >
           {busy ??
             (totalStake > balance
@@ -436,7 +436,7 @@ function SingleLine({ s, stake, route, onStake, onRemove }: { s: Selection; stak
         <div className="flex items-center gap-2">
           <span className={`num font-semibold ${m?.status === "suspended" ? "text-card" : ""}`}>{m?.status === "suspended" ? "Suspended" : unavailable ? "Closed" : fmtOdds(odds)}</span>
           {showPct && !unavailable && <span className="num text-xs text-muted">{fmtPct(odds)}</span>}
-          <button onClick={onRemove} aria-label={`Remove ${s.label}`} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-faint hover:text-chalk">
+          <button onClick={onRemove} aria-label={`Remove ${s.label}`} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-faint hover:text-chalk lg:h-8 lg:w-8">
             ×
           </button>
         </div>

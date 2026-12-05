@@ -277,6 +277,9 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
   const open = (x: FixtureView) => x.markets.some((m) => m.status === "open");
   const f =
     state.fixtures.find((x) => x.id === fixtureId) ??
+    // default: flagship football first (it's what the house leads with), then anything bettable
+    state.fixtures.find((x) => isLive(x) && open(x) && !!leagueByCode(x.league)?.auto) ??
+    state.fixtures.find((x) => x.phase === "pre" && open(x) && !!leagueByCode(x.league)?.auto) ??
     state.fixtures.find((x) => isLive(x) && open(x)) ??
     state.fixtures.find((x) => x.phase === "pre" && open(x)) ??
     state.fixtures.find((x) => isLive(x) && x.markets.length > 0) ??

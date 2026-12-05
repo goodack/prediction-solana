@@ -49,6 +49,12 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~18:10 CET: polish (open QA items)
+- **Search:** result groups ordered by their best match (a market word or league beats a team that merely contains the letters); a strong league match also lists that league's fixtures. Checked: "nba" → NBA league then NBA games; "over" → Over / under first; "arsnal" → Spurs v Arsenal.
+- **Tap targets:** remove-pick × 28 → 44 px on phone; phone slip Close 36 → 44 px; league search rows ≥ 44 px.
+- **Disabled "Place bet"** is neutral (Faint/Muted) instead of a faded Flare (looked brown).
+- **Default match centre** prefers EPL/UCL (live, then upcoming) over whichever game kicks off first.
+
 ### Sat 5 Dec ~18:00 CET: ops hardening
 - [RUNBOOK.md](RUNBOOK.md): wallets/keys and what each pays for, alert thresholds, top-up commands, kill switch, key rotation (admin `set_config`; the admin key isn't on Vercel), deploy sequence (extend → deploy → IDL → migrate), daily checks, and an incident table from today's two SOL incidents.
 - `scripts/balances.ts`: one-shot health check of every spending wallet (ok/LOW with the consequence).

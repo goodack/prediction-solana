@@ -33,23 +33,36 @@ export function Search({ onDone }: { onDone?: () => void }) {
     if (t.length < 1 || !state) return null;
     const fixtures = state.fixtures.filter((f) => !f.replay || isLive(f));
     // lossy: rank every fixture by its best team / league name match, live first, then soonest
-    const teams = fixtures
-      .map((f) => ({ f, s: bestScore(t, [f.home.name, f.away.name, f.home.short, f.away.short, f.home.abbr, f.away.abbr]) }))
+    // a strong league match ("nba", "serie") also brings that league's fixtures (just behind team hits)
+    const lgScore = new Map(LEAGUES.map((l) => [l.code, bestScore(t, [l.name, l.short, l.code])]));
+    const scored = fixtures
+      .map((f) => {
+        const team = bestScore(t, [f.home.name, f.away.name, f.home.short, f.away.short, f.home.abbr, f.away.abbr]);
+        const lg = lgScore.get(f.league) ?? 0;
+        return { f, s: Math.max(team, lg >= 90 ? lg - 5 : 0) };
+      })
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s || Number(isLive(b.f)) - Number(isLive(a.f)) || a.f.kickoff.localeCompare(b.f.kickoff))
-      .slice(0, 8)
-      .map((x) => x.f);
-    const leagues = LEAGUES.map((l) => ({ l, s: bestScore(t, [l.name, l.short, l.code]) }))
+      .slice(0, 8);
+    const leaguesScored = LEAGUES.map((l) => ({ l, s: lgScore.get(l.code) ?? 0 }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s)
-      .slice(0, 4)
-      .map((x) => x.l);
-    const kinds = MARKET_WORDS.filter((m) => t.length >= 2 && bestScore(t, m.words) >= 40);
-    const markets = kinds.map((k) => ({
+      .slice(0, 4);
+    const kinds = MARKET_WORDS.map((m) => ({ m, s: t.length >= 2 ? bestScore(t, m.words) : 0 })).filter((x) => x.s >= 40);
+    const markets = kinds.map(({ m: k, s: score }) => ({
       label: k.label,
+      score,
       fixtures: fixtures.filter((f) => f.markets.some((m) => m.status === "open" && k.test(m.kind))).slice(0, 5),
     }));
-    return { teams, leagues, markets };
+    // show the best-matching kind of result first (a market word beats a team that merely contains it)
+    const order = [
+      { g: "teams" as const, s: scored[0]?.s ?? 0 },
+      { g: "leagues" as const, s: leaguesScored[0]?.s ?? 0 },
+      { g: "markets" as const, s: Math.max(0, ...markets.filter((m) => m.fixtures.length).map((m) => m.score)) },
+    ]
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.g);
+    return { teams: scored.map((x) => x.f), leagues: leaguesScored.map((x) => x.l), markets, order };
   }, [q, state]);
 
   const pick = (f: FixtureView) => {
@@ -93,36 +106,42 @@ export function Search({ onDone }: { onDone?: () => void }) {
       {open && results && (
         <div role="listbox" className="absolute left-0 right-0 top-12 z-50 max-h-[70dvh] overflow-y-auto rounded-l bg-stand p-2 shadow-2xl ring-1 ring-line">
           {empty && <p className="p-3 text-sm text-muted">Nothing matches &ldquo;{q}&rdquo; in the next three days.</p>}
-          {results.teams.length > 0 && (
-            <ResultGroup title="Matches">
-              {results.teams.map((f) => (
-                <FixtureResult key={f.id} f={f} onPick={() => pick(f)} />
-              ))}
-            </ResultGroup>
+          {results.order.map((g) =>
+            g === "teams" ? (
+              results.teams.length > 0 && (
+                <ResultGroup key={g} title="Matches">
+                  {results.teams.map((f) => (
+                    <FixtureResult key={f.id} f={f} onPick={() => pick(f)} />
+                  ))}
+                </ResultGroup>
+              )
+            ) : g === "leagues" ? (
+              results.leagues.length > 0 && (
+                <ResultGroup key={g} title="Leagues">
+                  {results.leagues.map((l) => (
+                    <li key={l.code}>
+                      <button onClick={() => pickLeague(l.code)} className="flex min-h-11 w-full items-center gap-3 rounded-m px-3 py-2 text-left hover:bg-faint">
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-chalk">
+                          <Crest src={l.logo} alt="" size={18} />
+                        </span>
+                        <span className="text-sm font-medium">{l.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ResultGroup>
+              )
+            ) : (
+              results.markets
+                .filter((m) => m.fixtures.length > 0)
+                .map((m) => (
+                  <ResultGroup key={m.label} title={m.label}>
+                    {m.fixtures.map((f) => (
+                      <FixtureResult key={f.id} f={f} onPick={() => pick(f)} />
+                    ))}
+                  </ResultGroup>
+                ))
+            ),
           )}
-          {results.leagues.length > 0 && (
-            <ResultGroup title="Leagues">
-              {results.leagues.map((l) => (
-                <li key={l.code}>
-                  <button onClick={() => pickLeague(l.code)} className="flex w-full items-center gap-3 rounded-m px-3 py-2 text-left hover:bg-faint">
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-chalk">
-                      <Crest src={l.logo} alt="" size={18} />
-                    </span>
-                    <span className="text-sm font-medium">{l.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ResultGroup>
-          )}
-          {results.markets
-            .filter((m) => m.fixtures.length > 0)
-            .map((m) => (
-              <ResultGroup key={m.label} title={m.label}>
-                {m.fixtures.map((f) => (
-                  <FixtureResult key={f.id} f={f} onPick={() => pick(f)} />
-                ))}
-              </ResultGroup>
-            ))}
         </div>
       )}
     </div>
