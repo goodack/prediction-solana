@@ -16,7 +16,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
-| 2: Proof | Sun 6 night | **in progress**: router, tags, paper hedger done; next: suspension on/off P&L, then TxODDS badge |
+| 2: Proof | Sun 6 night | **in progress**: router, tags, paper hedger, suspension P&L done; next: TxODDS badge (if data), then Tier 3 |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
 ## Task queue (in order; the loop takes the first unblocked item)
@@ -34,7 +34,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Liquidity router: server + bet slip (each single priced for its stake; Polymarket-routed singles booked as locked-odds tickets)
 - [x] Source tags on the slip (with Polymarket depth $ and the other source's price), My bets ("Single · Polymarket depth") and match-centre market headers ("Best of both" / "Accana")
 - [x] Paper hedger: exposure per outcome from open tickets, lay-offs priced on the live Polymarket book; "Lay-off desk (paper)" on Own the house; `/api/hedge`
-- [ ] Pool P&L with suspension off vs on (replay comparison)
+- [x] Pool P&L with suspension off vs on: [suspension-pnl.md](evidence/suspension-pnl.md) over real goals (`scripts/suspension-report.ts`)
 - [ ] TxODDS-verified settlement badge (if data available)
 
 **Tier 3: Reach**
@@ -49,6 +49,10 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~17:35 CET: suspension on vs off, measured over real goals
+- `pricing/sniping.ts` (3 tests): each goal window as a pm-AMM market seeded 100 at its fair price; as its only liquidity the pool holds more YES than NO, so a goal is a windfall unless someone who already knows buys YES first (informed trader buys to 0.97 on the curve, 2% fee).
+- **Report** [suspension-pnl.md](evidence/suspension-pnl.md) over the last 5 days' finished EPL/UCL matches (11 matches, 25 goals, 110 windows): goal windows **off −2,205 vs on +5,445**; whole in-play book **off −6,745 vs on +904**: a **7,650 mUSDC swing**. Remaining risk stated plainly: a trader faster than our feed (ESPN lags 40–100 s) can still snipe in the gap (the pool can't lose more than the 100 seed per window against what it put in); production fix = official low-latency feed / Polymarket price-jump trigger.
+
 ### Sat 5 Dec ~17:40 CET: source tags on the match centre
 - Market headers (Match result / Total goals / Moneyline / Totals) carry a tag while open: **"Best of both"** when Polymarket lists the game (your stake gets the better of our market and Polymarket's book), else **"Accana"**. `/api/state` marks Polymarket-listed fixtures from a background-refreshed cache (never waits on Polymarket); 20+ fixtures flagged within a minute of a cold start. Footer copy updated. [desktop](evidence/desktop-match-tags.png)
 

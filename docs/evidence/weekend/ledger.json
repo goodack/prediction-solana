@@ -1755,6 +1755,27 @@
       "sig": "8DGabFTVy1bCud4ddF5BFigyYfncmxt8E6PQxXExPaJQUdURkuGCrYmWkkJTa9B8Het5Htt7rGz7PmDTMqXCSq5",
       "shares": 4.32167,
       "odds": 1.441
+    },
+    {
+      "id": "inplay-65",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:28:37.272Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "BDwbnZeVXqZ6REVAXzeqBxmhgQLzmj74KbNBPTrcCArJ",
+          "fixtureId": "401879211",
+          "kind": "GW:29941468",
+          "label": "70-80@1-1",
+          "side": "yes",
+          "pick": "Goal 70-80'"
+        }
+      ],
+      "sig": "21kpQ5F7asdfb5VBfMcThK18Cqj6QvL2javQU4UPiZi7gfhh1MbzxaFwBMT1ioNqy5nCUhwqERk6PCk3i3yDgE2e",
+      "shares": 8.756154,
+      "odds": 2.919
     }
   ]
 }
