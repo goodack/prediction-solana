@@ -37,4 +37,16 @@ export async function quoteAcca(user: string, legs: { market: string; side: 1 | 
   return post<{ quote: AccaQuote; sig: string }>("/api/acca/quote", { user, legs, stake });
 }
 
+export interface SingleRoute {
+  route: { tag: "Accana" | "Polymarket depth" | "Best of both"; best: "accana" | "polymarket"; odds: number; accanaOdds: number | null; polyOdds: number | null } | null;
+  depth: number | null;
+  quote?: AccaQuote;
+  sig?: string;
+}
+
+/** Liquidity router: best price for this stake (our market vs Polymarket's book) + a signed ticket if Polymarket wins. */
+export async function quoteSingle(user: string, market: string, side: "yes" | "no", amount: number) {
+  return post<SingleRoute>("/api/single/quote", { user, market, side, amount });
+}
+
 export const txUrl = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;

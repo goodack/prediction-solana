@@ -171,7 +171,7 @@ function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
     if (!signer) return;
     try {
       const sig = await signAndSend(signer, { kind: "cashout_acca", acca: a.address, expect });
-      pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: `${a.legs.length}-leg acca`, sig, ok: true });
+      pushReceipt({ title: `Cashed out ${usd(expect)} mUSDC`, detail: a.legs.length === 1 ? "Locked-odds single" : `${a.legs.length}-leg acca`, sig, ok: true });
       refreshMe();
     } catch (e) {
       pushReceipt({ title: "Couldn't cash out", detail: (e as Error).message, ok: false });
@@ -180,7 +180,10 @@ function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
   return (
     <li className="rounded-m bg-stand p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-display text-lead">{a.legs.length}-leg acca</span>
+        <span className="flex items-center gap-2">
+          <span className="font-display text-lead">{a.legs.length === 1 ? "Single" : `${a.legs.length}-leg acca`}</span>
+          {a.legs.length === 1 && <span className="rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-line">Polymarket depth</span>}
+        </span>
         <span className={`num text-sm font-semibold ${tone}`}>
           {a.status === "won"
             ? `Won ${usd(a.payout)}`
@@ -214,7 +217,7 @@ function AccaCard({ a, as }: { a: AccaView; as?: AppSigner }) {
       </ol>
       {a.status === "open" && a.cashOut && (
         <div className="mt-2 flex items-center justify-end gap-3 border-t border-line pt-2">
-          {a.cashOut.available ? <CashOutButton co={a.cashOut} label={`${a.legs.length}-leg acca`} onCashOut={cashOut} /> : <span className="text-xs text-muted">Cash out: {a.cashOut.reason.toLowerCase()}</span>}
+          {a.cashOut.available ? <CashOutButton co={a.cashOut} label={a.legs.length === 1 ? "single" : `${a.legs.length}-leg acca`} onCashOut={cashOut} /> : <span className="text-xs text-muted">Cash out: {a.cashOut.reason.toLowerCase()}</span>}
         </div>
       )}
     </li>

@@ -17,6 +17,7 @@ const post = async (u: string, b: unknown) => {
     await new Promise((r) => setTimeout(r, 2000));
   }
   const s = await (await fetch(base + "/api/state")).json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ms = s.fixtures.filter((f: any) => f.league === "epl" && f.phase === "pre").flatMap((f: any) => f.markets.filter((m: any) => m.status === "open").map((m: any) => ({ f, m })));
   let booked = false;
   for (const { f, m } of ms) {

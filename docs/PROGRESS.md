@@ -16,7 +16,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
-| 2: Proof | Sun 6 night | **in progress**: single-leg tickets + router API live; next: slip + source tags, paper hedger; then suspension P&L, TxODDS badge |
+| 2: Proof | Sun 6 night | **in progress**: router live in the slip with source tags; next: paper hedger (+ match-centre tags), then suspension P&L, TxODDS badge |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
 ## Task queue (in order; the loop takes the first unblocked item)
@@ -31,8 +31,8 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 
 **Tier 2: Proof**
 - [x] Program: allow single-leg tickets (Polymarket-priced singles at locked odds; cash out + void unchanged)
-- [x] Liquidity router (server): our AMM fill vs a walk of Polymarket's CLOB book for the stake → best price; `/api/single/quote` (signed 1-leg ticket when Polymarket wins). **Next: wire into the slip + tags**
-- [ ] Source tags (Accana / Polymarket depth / Best of both) on price buttons, slip, My bets
+- [x] Liquidity router: server + bet slip (each single priced for its stake; Polymarket-routed singles booked as locked-odds tickets)
+- [x] Source tags on the slip (with Polymarket depth $ and the other source's price) and My bets ("Single · Polymarket depth"); match-centre market headers still to do
 - [ ] Paper hedger: net exposure per fixture, lay-offs recorded against the live book; totals on Own the house
 - [ ] Pool P&L with suspension off vs on (replay comparison)
 - [ ] TxODDS-verified settlement badge (if data available)
@@ -49,6 +49,12 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~17:40 CET: router in the bet slip + source tags
+- The slip prices every pre-match single **for its stake** through the router (debounced, refreshed every 20 s) and shows the routed odds + returns and a **source tag** ("Best of both: Polymarket depth · $105k on Polymarket's book, odds locked · Accana 1.89"). Placing re-quotes; a Polymarket-routed single is booked as a locked-odds 1-leg ticket, otherwise it goes to our AMM as before. My bets shows those tickets as **"Single · Polymarket depth"** with cash out.
+- **Bug found + fixed:** the router's sanity check compared Polymarket with our AMM spot, which a few bets had pushed to 77% (Polymarket 43%), so it rejected Polymarket exactly when depth mattered; now it compares with the fair price the market opened at.
+- **Smoke test** `scripts/smoke-router-ui.ts` (desktop + phone, local and production): tag shown, Brighton @ **2.27 locked (our pushed market: 1.27)**, 10 → 22.70 booked on-chain, shown in My bets. [phone slip](evidence/router-slip-phone.png), [My bets](evidence/router-mybets-desktop.png)
+- Next: paper hedger (pool exposure per fixture → recorded Polymarket lay-offs) + tags on match-centre market headers.
+
 ### Sat 5 Dec ~17:40 CET: Tier 2 started: single-leg tickets + liquidity router (server)
 - **Program:** a ticket can now have **1 leg** (a locked-odds single), so the pool can book singles priced off Polymarket's order book; cash out, void and settlement unchanged. E2E: locked-odds single on Over 2.5 @ 1.74 settled +6.96 as expected; "ticket with no legs" refused. Devnet upgraded (slot 529797601).
 - **Polymarket depth** (`feeds/polybook.ts`): our markets → Polymarket CLOB tokens (1X2 / O/U 2.5 / moneyline / totals), batched `/books` (15 s cache), order-book walk for the stake (4 tests). Live EPL books: **$10k–$165k within 5¢ of the best price** vs our 120-mUSDC seeds.

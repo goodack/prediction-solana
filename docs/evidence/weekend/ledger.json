@@ -1629,6 +1629,69 @@
         "minute": "Leeds v Ipswich 47' 1-0",
         "sig": "5KXYAwsgRkwLqec5WyxDC1Tbx98igMjy3KU9ErsV3b89XJdRNQQtURwkBQfJs1HQ6cTdjJSmXx3vAPioMgm4J6rc"
       }
+    },
+    {
+      "id": "inplay-59",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:16:10.313Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "CtBudaFQ7ZuphGrQLTwEZ7wUwDpWM4mvgHVwAgHCv8KB",
+          "fixtureId": "401879216",
+          "kind": "GW:29941456",
+          "label": "58-68@0-1",
+          "side": "no",
+          "pick": "No goal 58-68'"
+        }
+      ],
+      "sig": "2b2fVzSYoaQkpE1eHgi38ZtaBgwYpNnLc9NbmAkPhHKGiWRVQWqSQKsgxFRCPbTx7DJb9VCzacvdhd9LTBqJe2MB",
+      "shares": 4.090201,
+      "odds": 1.363
+    },
+    {
+      "id": "inplay-60",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:16:41.250Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "BHZZPxo84GA1KhjMakM4FF6CCVcaiXQCAGWsTtaqYPTK",
+          "fixtureId": "401879215",
+          "kind": "GW:29941456",
+          "label": "58-68@0-3",
+          "side": "yes",
+          "pick": "Goal 58-68'"
+        }
+      ],
+      "sig": "4n4ESbhrLmdpHHBKcy2QRxwjZXcEadSE8Syjsem5DsaJ7M5LhiRNM6rv3VCxL9FgT5MJUKq2AGZ9LdC7vmTz8Wq",
+      "shares": 9.605362,
+      "odds": 3.202
+    },
+    {
+      "id": "inplay-61",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:16:50.381Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "FYdsT7X1RTfA9MQGJ5WZREqemop2V45m8xzpF4x7ReZz",
+          "fixtureId": "401879211",
+          "kind": "GW:29941456",
+          "label": "58-68@1-0",
+          "side": "no",
+          "pick": "No goal 58-68'"
+        }
+      ],
+      "sig": "5HJpVAhzHuoQ6NHXoEHo6Db5ap7JPxjEKQKLEYB3LBwx7ysXaV7GeNRXHLBqDxUM6tX5xbNZaHMMrRXgyL4Usj5L",
+      "shares": 4.049776,
+      "odds": 1.35
     }
   ]
 }

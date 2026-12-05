@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { AccaQuote } from "@/lib/pricing/acca";
-import { quoteAcca, signAndSend, txUrl } from "@/lib/client/api";
+import { quoteAcca, quoteSingle, signAndSend, txUrl, type SingleRoute } from "@/lib/client/api";
 import { decimalOdds, estimateReturn, fmtOdds, fmtPct, sidePrice, usd } from "@/lib/client/odds";
 import { findMarket, useApp, type Selection } from "./store";
 import type { StateView } from "@/lib/state-types";
@@ -79,6 +79,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [routes, setRoutes] = useState<Record<string, SingleRoute & { key: string }>>({});
   const now = useNow();
 
   const legs = useMemo(() => selections.filter((s) => !s.inPlay), [selections]);
@@ -96,6 +97,36 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   // a single pick defaults to a stake; with several, stakes start empty (like a shop slip)
   const singleStake = (id: string) => stakes[id] ?? (selections.length === 1 ? DEFAULT_SINGLE : "");
   const accaAmount = accaPossible ? Number(accaStake) || 0 : 0;
+
+  // liquidity router: each pre-match single is priced for its stake (our market vs Polymarket's
+  // order book); re-priced when the stake changes and every 20 s
+  const routeKey = selections
+    .filter((s) => !s.inPlay)
+    .map((s) => `${s.id}=${singleStake(s.id)}`)
+    .join(",");
+  const tick20 = Math.floor(now / 20_000);
+  useEffect(() => {
+    if (!signer) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      for (const s of selections) {
+        const amt = Number(singleStake(s.id)) || 0;
+        if (s.inPlay || !(amt >= 1) || amt > MAX_SINGLE_STAKE) continue;
+        const key = `${s.id}=${amt}`;
+        quoteSingle(signer.publicKey.toBase58(), s.market, s.side, amt)
+          .then((r) => alive && setRoutes((x) => ({ ...x, [s.id]: { ...r, key } })))
+          .catch(() => alive && setRoutes((x) => ({ ...x, [s.id]: { route: null, depth: null, key } })));
+      }
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [routeKey, signer, tick20]); // eslint-disable-line react-hooks/exhaustive-deps
+  const routeFor = (s: Selection) => {
+    const r = routes[s.id];
+    return r && r.key === `${s.id}=${Number(singleStake(s.id)) || 0}` ? r : undefined;
+  };
 
   // live house quote for the multiple (locked odds, 30 s), refreshed as legs/stake change or expire
   const quoteKey = legs.map((l) => l.id).join(",") + "|" + accaStake;
@@ -167,6 +198,13 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       if (!(stake > 0)) continue;
       setBusy(s.inPlay ? `Holding ${s.label} for the 5 s bet delay` : `Placing ${s.label}`);
       try {
+        // fresh route at the moment of placing (prices move; quotes last 30 s)
+        const r = s.inPlay ? null : await quoteSingle(signer.publicKey.toBase58(), s.market, s.side, stake).catch(() => null);
+        if (r?.route?.best === "polymarket" && r.quote && r.sig) {
+          const sig = await signAndSend(signer, { kind: "acca", quote: r.quote, sig: r.sig });
+          pushReceipt({ title: `Bet placed: ${s.label} @ ${r.quote.offeredDecimal.toFixed(2)}`, detail: `${usd(stake)} mUSDC at locked odds, priced on Polymarket's order book; returns ${usd(r.quote.payout / 1e6)}`, sig, ok: true });
+          continue;
+        }
         const sig = await signAndSend(signer, { kind: "single", market: s.market, side: s.side, amount: stake });
         pushReceipt({ title: `Bet placed: ${s.label}`, detail: `${usd(stake)} mUSDC single on ${s.fixtureName}`, sig, ok: true });
       } catch (e) {
@@ -242,7 +280,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       </div>
       <ul className="space-y-2">
         {selections.map((s) => (
-          <SingleLine key={s.id} s={s} stake={singleStake(s.id)} onStake={(v) => setStakes((x) => ({ ...x, [s.id]: v }))} onRemove={() => removeSelection(s.id)} />
+          <SingleLine key={s.id} s={s} route={routeFor(s)} stake={singleStake(s.id)} onStake={(v) => setStakes((x) => ({ ...x, [s.id]: v }))} onRemove={() => removeSelection(s.id)} />
         ))}
       </ul>
 
@@ -376,11 +414,14 @@ function Returns({ value }: { value: number }) {
   );
 }
 
-function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: string; onStake: (v: string) => void; onRemove: () => void }) {
+function SingleLine({ s, stake, route, onStake, onRemove }: { s: Selection; stake: string; route?: SingleRoute; onStake: (v: string) => void; onRemove: () => void }) {
   const { state, showPct } = useApp();
   const m = findMarket(state, s.market)?.market;
-  const odds = m ? decimalOdds(sidePrice(m, s.side)) : null;
-  const ret = m ? estimateReturn(m, s.side, Number(stake) || 0) : 0;
+  const amt = Number(stake) || 0;
+  const r = route?.route ?? null;
+  // routed price for this stake when we have one, else our market's price
+  const odds = r ? r.odds : m ? decimalOdds(sidePrice(m, s.side)) : null;
+  const ret = r ? amt * r.odds : m ? estimateReturn(m, s.side, amt) : 0;
   const unavailable = !m || m.status !== "open";
   return (
     <li className={`rounded-m p-3 ${m?.status === "suspended" ? "bg-card/15 ring-1 ring-card" : "bg-faint"}`}>
@@ -404,6 +445,7 @@ function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: stri
         <StakeInput value={stake} onChange={onStake} label={`Stake on ${s.label}`} />
         <Returns value={unavailable ? 0 : ret} />
       </div>
+      {r && !unavailable && <SourceTag tag={r.tag} best={r.best} depth={route?.depth ?? null} other={r.best === "polymarket" ? r.accanaOdds : r.polyOdds} />}
       {(Number(stake) > MAX_SINGLE_STAKE || (Number(stake) > 0 && Number(stake) < 1)) && (
         <p className="mt-2 text-xs">Single stakes go from 1 to {MAX_SINGLE_STAKE} mUSDC.</p>
       )}
@@ -463,5 +505,18 @@ function SaveYourBets() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Where a price comes from: our market, Polymarket's order book, or the better of both. */
+export function SourceTag({ tag, best, depth, other }: { tag: string; best: "accana" | "polymarket"; depth: number | null; other?: number | null }) {
+  const src = best === "polymarket" ? "Polymarket depth" : "Accana";
+  const k = depth != null ? (depth >= 1000 ? `$${Math.round(depth / 1000)}k` : `$${depth}`) : null;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
+      <span className="rounded-full px-2 py-0.5 font-medium text-chalk ring-1 ring-line">{tag === "Best of both" ? `Best of both: ${src}` : tag}</span>
+      {best === "polymarket" && k && <span className="num">{k} on Polymarket&apos;s book, odds locked</span>}
+      {tag === "Best of both" && other != null && <span className="num">{best === "polymarket" ? "Accana" : "Polymarket"} {other.toFixed(2)}</span>}
+    </p>
   );
 }

@@ -196,8 +196,10 @@ export async function quoteSingle(user: PublicKey, marketAddr: string, side: "ye
       const token = side === "yes" ? tokens.yes : tokens.no;
       const asks = (await polyAsks([token]).catch(() => new Map())).get(token) ?? [];
       const w = walkAsks(asks, stake);
+      // sanity-check against the fair price the market opened at: the thin AMM spot can be pushed
+      // far off by a few bets, which is exactly when Polymarket's depth matters most
       const seed = m.initialPriceBps / 1e4;
-      const fair = side === "yes" ? Math.max(m.price, seed) : Math.max(1 - m.price, 1 - seed);
+      const fair = side === "yes" ? seed : 1 - seed;
       if (w.filled && polySane(w.avg, fair)) {
         polyOdds = polyOffered(w.shares, stake);
         depth = Math.round(depthUsd(asks));
