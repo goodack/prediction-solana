@@ -24,7 +24,10 @@ export interface TickCtx {
   log?: (msg: string) => void;
   dryRun?: boolean;
   forceCrank?: boolean;
+  /** Stop sending before this (ms epoch): the next minute's cron must never overlap this one. */
+  deadline?: number;
 }
+const pastDeadline = (ctx: TickCtx, marginMs = 0) => !!ctx.deadline && Date.now() + marginMs > ctx.deadline;
 
 const fairCache = new Map<string, { at: number; fair: FairPrices }>();
 const liveFairCache = new Map<string, { at: number; fair: FairPrices }>();
@@ -85,6 +88,10 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   const opened = new Set<string>();
   const skipped = new Set<string>();
   for (const a of actions) {
+    if (pastDeadline(ctx)) {
+      log(`DEFER ${actions.length - actions.indexOf(a)} actions to the next run (deadline)`);
+      break;
+    }
     try {
       if (a.type === "suspend") {
         const sig = await H.suspend(h, new PublicKey(a.market));
@@ -141,6 +148,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   // accas, LP settlements, epoch: every ~15 s is plenty
   if (now % 15 >= 3 && !ctx.forceCrank) return { actions, errors };
+  if (pastDeadline(ctx, 8_000)) return { actions, errors }; // cranks can wait 15 s, never overlap
   await crankAccas(ctx, markets, fixtures, now).catch((e) => errors.push(`accas: ${(e as Error).message}`));
   await crankPool(ctx, now, fixtures, markets).catch((e) => errors.push(`pool: ${(e as Error).message}`));
   await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
@@ -272,8 +280,10 @@ async function autoReplay(ctx: TickCtx, fixtures: Fixture[], markets: MarketStat
 }
 
 /** Run ticks back-to-back for ~`budgetMs` (one Vercel cron invocation). */
-export async function runLoop(ctx: TickCtx, budgetMs = 55_000, everyMs = 3_000) {
+export async function runLoop(ctx: TickCtx, budgetMs = 50_000, everyMs = 3_000) {
   const t0 = Date.now();
+  // the cron fires every 60 s: no transaction may start after 56 s, so two runs never overlap
+  ctx = { ...ctx, deadline: Math.min(ctx.deadline ?? Infinity, t0 + 56_000) };
   let ticks = 0;
   const errors: string[] = [];
   while (Date.now() - t0 < budgetMs) {

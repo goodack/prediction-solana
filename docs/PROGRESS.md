@@ -17,7 +17,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
 | 1.5: Accounts | Sun 6 midday | **done, escalated** (founder to try sign-up); in-app wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | **done** (router, tags, paper hedger, suspension P&L, TxODDS badge) → escalated; next: Tier 3 |
-| 3: Reach | Mon 7 night | auto-scheduling ✅, Blinks ✅; next: ops hardening; real Jupiter order (founder OK), landing page (founder), videos |
+| 3: Reach | Mon 7 night | auto-scheduling ✅, Blinks ✅, ops runbook ✅; left: real Jupiter order (founder OK), landing page (founder), polish + videos script |
 
 ## Task queue (in order; the loop takes the first unblocked item)
 **Tier 1.5: Accounts** (PLAN §A13)
@@ -41,7 +41,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Acca Blinks / share cards: `/b/<ticket>` share page + OG card, Solana Action `/api/actions/acca/<ticket>` (+ `/actions.json`), Share button in My bets, "Back this acca too" loads the picks
 - [ ] One real Jupiter order (needs founder OK + funded wallet)
 - [ ] Link the founder's landing page
-- [ ] Ops before judging: key-rotation runbook, shared cron lock, split RPC keys, close settled accas (rent back)
+- [x] Ops: [RUNBOOK.md](RUNBOOK.md) (wallets, alerts, kill switch, key rotation, deploys, daily checks, incident table), `scripts/balances.ts` health check, hard 56 s deadline so cron runs never overlap. Left (founder accounts): split RPC key (2nd Helius key), shared lock (Vercel KV). Not doing: closing settled accas (keeps bet history)
 - [ ] Polish + videos script
 
 **Weekend (running)**
@@ -49,6 +49,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~18:00 CET: ops hardening
+- [RUNBOOK.md](RUNBOOK.md): wallets/keys and what each pays for, alert thresholds, top-up commands, kill switch, key rotation (admin `set_config`; the admin key isn't on Vercel), deploy sequence (extend → deploy → IDL → migrate), daily checks, and an incident table from today's two SOL incidents.
+- `scripts/balances.ts`: one-shot health check of every spending wallet (ok/LOW with the consequence).
+- Live loop: hard deadline: no transaction starts after 56 s of a run and the loop budget is 50 s, so two cron runs (every 60 s) can't overlap (replaces the need for a shared lock for now).
+
 ### Sat 5 Dec ~18:15 CET: share links + Blinks (Tier 3)
 - **Share page** `/b/<ticket>` (any single or acca): picks with crests, locked odds, returns/result, the bettor's handle; **OG card** (1200×630) so links unfurl on X/WhatsApp; **"Back this acca too"** puts the same picks on the slip at today's locked price; Share button on every ticket in My bets (phone share sheet / copy link).
 - **Solana Action (Blink)** `/api/actions/acca/<ticket>` (CORS + `X-Action-Version 2.4`, devnet chain id) with "Back it: 5 / 10 / custom"; POST prices the picks now (acca quoter, or the router for a single), returns a transaction pre-signed by the house (fee payer + quoter) for the wallet to sign and send; `/actions.json` maps `/b/*` so share links unfurl as Blinks. Refused cleanly once a match has started or the wallet has no test mUSDC.
