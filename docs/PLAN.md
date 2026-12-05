@@ -98,7 +98,7 @@
 ### A8. Routing: the bookmaker model
 | Bet type | Where it goes | Liquidity | Money |
 |---|---|---|---|
-| **Standard bets** (match result, over/under) | **Tier 1: our devnet pm-AMM markets (test money)**; Tier 3 adds pass-through to Polymarket via Jupiter | Pool (devnet); Polymarket's order book (real) | Test money; real via own wallet (Tier 3) |
+| **Standard bets** (match result, over/under) | **Liquidity router (5 Dec):** quote whichever fills the stake better, our pm-AMM market or a walk of Polymarket's live order book (booked as a locked-odds single, laid off by the hedger). Source tag on every price: **Accana** / **Polymarket depth** / **Best of both**. Optional real orders via Jupiter Predict (the Solana→Polymarket bridge; mainnet only) | Pool (small seeds) + Polymarket's book (real depth, test money) | Test money; real only via a connected wallet + founder OK |
 | **In-play goal windows** | Our pm-AMM markets, seeded by the pool | Pool | Test money (devnet) |
 | **Locked-odds accas** | Our acca program, backed by the pool | Pool, tail hedged into Polymarket | Test money (devnet) |
 
@@ -131,9 +131,25 @@ Acca legs reference our own thin pre-match markets on devnet (used for pricing d
 | Tier | Ship by | Items |
 |---|---|---|
 | **1: Core** | **Fri 4 night** | matchday screen with official club + competition logos · **match-result singles (H/D/A, O/U 2.5) on devnet** · in-play goal windows with on-chain suspension + bet delay · locked-odds accas (per-leg margin) · community pool (shares, daily epoch, 80/10/10) · burner wallets + gas sponsor · settlement from ESPN result |
-| **2: Proof** | **Sun 6 night** | TxODDS-verified settlement badge · recorder → replay mode · pool P&L suspension off vs on · hedger in paper mode on live Polymarket books |
-| **3: Reach** | **Mon 7 night** | Jupiter pass-through for standard bets (real) · one real $5 hedge · auto-scheduling UCL + EPL to 15 Dec · Solflare connect · polish + videos |
+| **1.5: Accounts** (added 5 Dec) | **Sun 6 midday** | Guest mode kept · **Solflare-first wallet connect** (+ Phantom, Backpack) · **wallet create** (Phantom Connect embedded wallet, Google/Apple; or Solflare Quick Login) · registration (handle, 18+, terms) stored **on-chain** · guest → account linking. See §A13 |
+| **2: Proof** | **Sun 6 night** | **Liquidity router + source tags + single-leg tickets + paper hedger** (§A8) · pool P&L suspension off vs on · TxODDS-verified settlement badge (if data) · recorder → replay mode ✅ |
+| **3: Reach** | **Mon 7 night** | Acca Blinks / share cards · one real Jupiter order (founder OK) · **landing page (founder builds)** · polish + videos · auto-scheduling ✅ (all leagues, 5 Dec) · ~~Solflare connect~~ (moved to 1.5) |
 | **Cut** | — | NFL, La Liga, NBA, Phoenix, promos, non-sports, native app, real-money in-play/accas |
+
+### A13. Accounts and wallets (added 5 Dec, founder)
+The research gap is non-crypto onboarding ("nobody covers a DAZN or sportsbook-style funnel"); the main-track judges are **World, Phoenix and Solflare**. So: no friction for judges, a fan-friendly sign-up, and Solflare up front.
+
+| Path | Who | How |
+|---|---|---|
+| **Play as guest** (kept, default "Try it now") | Judges, the curious | Browser wallet, 1,000 test mUSDC, house pays gas. Prompt "Sign up to save your bets" after the first bet |
+| **Connect a wallet** | Crypto-native | Solana Wallet Standard; **Solflare listed first** (judge), then Phantom, Backpack. House still pays gas (wallet only signs). Needed for any real Jupiter order later |
+| **Create a wallet** | Fans without crypto | **Phantom Connect** embedded wallet (Google / Apple, 4-digit PIN; Phantom is where World launched) inside the app; plus "Create one in Solflare" (Solflare Quick Login, Google / Apple) for people who want a full wallet app |
+
+**Registration** (one screen after connect/create): handle (unique, shown on leaderboards, share cards, Blinks), **18+ confirmation**, terms; country from IP (geo rules for real money). Stored **on-chain**: a profile account per wallet (`["profile", owner]`: handle, adult flag, terms version, created) plus a handle reservation (`["handle", lowercase]`) so handles are unique; rent paid by the sponsor. No email or personal data on-chain (social login stays with Phantom).
+
+**Guest → account:** open bets can't move wallets (acca tickets are owned by the placing key), so the account links the guest wallet: My bets shows both; test mUSDC moves across.
+
+**Signing:** one signer interface for the browser wallet, connected wallets and the embedded wallet; transactions stay server-built (HMAC relay, sponsor fee payer); the wallet only signs. Devnet note: extension wallets may show "simulation failed" previews unless set to devnet; signing still works; say so in the UI.
 
 ### A12. Hackathon judging fit
 | Judging signal | How we hit it |
@@ -252,8 +268,8 @@ sequenceDiagram
 | **Thu 3** (today) | Repo scaffold; extend program (pool shares + epochs, PDA market authority, suspension); market manager; ESPN + Polymarket ingest | Saturday's EPL markets auto-created on devnet, funded by the pool |
 | **Fri 4** | **Tier 1 done:** matchday screen, in-play + suspension + delay, accas, pool UI, burner + gas; deploy on Vercel | Dry run; test the link from an Andorra Telecom phone |
 | **Sat 5** | **Live EPL with friends** (Chelsea v Liverpool 13:30 → Brentford v Man City 21:00); record everything | ≥ 20 wallets, ≥ 200 txs |
-| **Sun 6** | Live EPL (Tottenham v Arsenal 17:30); **Tier 2:** TxODDS badge, replay, suspension off/on P&L, paper hedger | Replay + numbers working |
-| **Mon 7** | **Tier 3:** Jupiter pass-through, $5 hedge, UCL/EPL auto-scheduling, Solflare, polish; record videos | Videos done |
+| **Sun 6** | Live EPL (Tottenham v Arsenal 17:30); **Tier 1.5 accounts** (connect / create / register on-chain) by midday; **Tier 2:** liquidity router + tags + paper hedger, suspension off/on P&L, TxODDS badge | Sign-up works on phone + desktop; Polymarket-depth prices live |
+| **Mon 7** | **Tier 3:** Blinks, real Jupiter order (OK), founder's landing page, polish; record videos | Videos done |
 | **Tue 8** | Final checks; **submit before 22:00** (main track + PREDICT bounty); UCL live 18:45 / 21:00 | Submitted |
 | 9–15 Dec | Runs itself; monitor; top up SOL | UCL Wed 9; EPL 12–14 |
 
@@ -266,6 +282,9 @@ sequenceDiagram
 | 4 | Email TxODDS for OK to display data (draft on request) | open |
 | 5 | Ask PREDICT (Telegram @mathis_btc) whether devnet usage counts for the bounty | open |
 | 6 | Sportradar trials (benchmark only) | low priority |
+| 7 | **Phantom developer app ID** (Phantom Portal) for Phantom Connect embedded wallets; add the app's domains | open (5 Dec) |
+| 8 | **Landing page** (founder builds; the loop links to it, doesn't edit it) | open |
+| 9 | OK + a few real USDC for one real Jupiter order (optional) | open |
 
 ### C3. Risks
 | Risk | Mitigation |
@@ -295,6 +314,11 @@ sequenceDiagram
 | 3 Dec | Solo; EPL + UCL only; all on Vercel Pro |
 | 3 Dec | Brand: Accana, "The house is open." Floodlight direction (dark-first; Flare/Card/Proof/Stand/Night/Chalk); Big Shoulders Display + IBM Plex Sans; Live-A logo whose ball shows live / suspended / settled |
 | 4 Dec | **Founder: scope widened to all major leagues/sports** (EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB): live scores + data for all; markets auto for EPL/UCL, on demand ("Open betting", budgeted) for the rest; search by team/league/market; full-cover bets; accas set in advance (markets 48 h ahead, at-cost epoch valuation) |
+| 4 Dec | Cash out on singles and accas; implied % as a setting; no mainnet real-money presence for traction |
+| 5 Dec | Cash out at bookie norms (~90% of stake straight after placing, never above fair value); postponed/abandoned = void unless played within 48 h (acca leg at odds 1.0, singles refunded); thin markets acceptable; no acca insurance |
+| 5 Dec | Markets open automatically in every covered league (flagship 48 h; other football 24 h; NFL/NBA/NHL 12 h on Polymarket prices; college on demand), within a capital/SOL budget |
+| 5 Dec | **Liquidity:** the house makes markets where it adds something (in-play, accas, cash out, unlisted games); standard bets take Polymarket's depth via the router, tagged Accana / Polymarket depth / Best of both. PREDICT = our market contract; Jupiter Predict = the bridge to Polymarket (mainnet only) |
+| 5 Dec | **Accounts (Tier 1.5):** keep guest mode; Solflare-first connect; Phantom Connect for in-app wallet creation; registration with handle + 18+ on-chain; founder builds the landing page; then the build loop runs the queue |
 | 3 Dec | Founder ground rules: three bet types first-class in Tier 1 (match-result singles, in-play, accas); official club + competition logos throughout (footer disclaimer only); brand at brand/BRAND.md; frontend-design + motion-design skills for a premium feel |
 
 ---

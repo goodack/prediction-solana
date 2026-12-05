@@ -12,29 +12,39 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 ## Status
 | Tier | Target | Status |
 |---|---|---|
-| 1: Core | Fri 4 Dec night | **in progress (feature-complete, + cash out)**: all three bet types + pool deposit work end to end through the deployed UI at both widths; remaining: settlement check, first epoch, real Saturday markets, review + QA |
-| 2: Proof | Sun 6 Dec night | not started (replay mode already works: see below) |
-| 3: Reach | Mon 7 Dec night | not started |
+| 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
+| 1.5: Accounts | Sun 6 midday | **next**: not started (PLAN §A13) |
+| 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
+| 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
-## Task queue (Tier 1)
-- [x] Scaffold: Next.js 16 app (`web/`, Vercel) + API routes + Anchor workspace (`programs/accana`)
-- [x] Program: community pool (queued deposits/withdrawals, epoch, 80/10/10 above HWM, reserve-first losses, drawdown breaker, caps as % of pool) + 12 Rust unit tests
-- [x] Program: authority PDA as pm-AMM market authority/LP via whitelisted `market_cpi`; suspend (100% withdraw) + reopen + reprice; acca guards (quoter co-sign, expiry, only our markets, no same-match legs on-chain, caps, full collateral); idempotent `close_market`
-- [x] Live loop: ESPN (per-day scoreboard) + Polymarket fair prices; pure planner (pre-match open/close, rolling 10' goal windows, suspend on goal / window end / HT / FT, cool-down reopen, resolution, wind-down) + executor; acca / LP / epoch cranks; Vercel cron each minute (55 s loop, 3 s ticks)
-- [x] Relay: stateless HMAC build/send, sponsor pays fees + rent (burners hold 0 SOL), quoter co-signs accas, **5 s in-play bet delay with market + score re-check**
-- [x] App: matchday rail with official crests + PL/UCL logos, match centre (scoreboard, minute track, goal window live/suspended/reopened), bet slip (singles + acca builder), my bets (collect winnings), Own the house (deposit/withdraw/collect), burner wallet funded from the faucet, one-line footer disclaimer
-- [x] Deploy to Vercel; browser smoke test at 390 + 1440 (singles + in-play placed on devnet)
-- [x] Replay through goal suspension + settlement on production; suspended-state screenshots
-- [x] UI acca smoke test (2 fixtures) + LP deposit smoke test (on replays)
-- [x] Vercel region → fra1; motion-design pass; repricer
-- [x] Acca settled WON on-chain; replay markets wound down
-- [x] Independent code review → fixes (see log); e2e re-run; devnet upgraded
-- [x] Scheduled replay pairs (19:00 / 21:00 CET) for days without football
-- [ ] **Next:** Fri 06:00–08:00 CET first daily epoch (tonight's P&L via reserve, queued test deposit converts, LP auto-settle) → verify
-- [ ] Fri 19:00 CET first scheduled replay pair → re-run UI smoke (single, in-play, acca) on it at both widths
-- [x] Real EPL markets open (48 h horizon) with Polymarket prices; design review done
-- [ ] On-demand budget/SOL watch (each opened fixture ≈ 0.05 SOL + 120–360 mUSDC seeds)
-- [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
+## Task queue (in order; the loop takes the first unblocked item)
+**Tier 1.5: Accounts** (PLAN §A13)
+- [ ] Signer abstraction: one interface for the browser (guest) wallet, Wallet Standard wallets and the Phantom Connect embedded wallet; relay unchanged (server-built txs, sponsor pays gas, wallet only signs)
+- [ ] Wallet connect: Solflare first, then Phantom, Backpack (Wallet Standard); devnet note in the UI
+- [ ] Wallet create: Phantom Connect embedded wallet (Google / Apple) — **blocked on founder action C2 #7 (Phantom app ID)**; until then ship connect + "Create one in Solflare" (Quick Login) link
+- [ ] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
+- [ ] Registration screen (handle, 18+, terms) after connect/create; profile shown in the header, My bets, leaderboards
+- [ ] Guest → account: link the guest wallet (My bets shows both), move test mUSDC across; "Sign up to save your bets" prompt after a guest's first bet
+- [ ] QA at 390 + 1440 (connect, create, register, bet, cash out) → escalate Tier 1.5
+
+**Tier 2: Proof**
+- [ ] Program: allow single-leg tickets (Polymarket-priced singles at locked odds; cash out + void unchanged)
+- [ ] Liquidity router: our AMM fill vs a walk of Polymarket's CLOB book for the stake → best price; one price per selection
+- [ ] Source tags (Accana / Polymarket depth / Best of both) on price buttons, slip, My bets
+- [ ] Paper hedger: net exposure per fixture, lay-offs recorded against the live book; totals on Own the house
+- [ ] Pool P&L with suspension off vs on (replay comparison)
+- [ ] TxODDS-verified settlement badge (if data available)
+
+**Tier 3: Reach**
+- [ ] Acca Blinks / share cards
+- [ ] One real Jupiter order (needs founder OK + funded wallet)
+- [ ] Link the founder's landing page
+- [ ] Ops before judging: key-rotation runbook, shared cron lock, split RPC keys, close settled accas (rent back)
+- [ ] Polish + videos script
+
+**Weekend (running)**
+- [x] Sat in-play run scheduled from 13:15 (`.context/runs/inplay-2026-12-05.log`)
+- [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
 ### Sat 5 Dec ~09:50 CET: founder calls → cash out at bookie norms, postponement rules, automatic markets in every league, +5,000 reserve

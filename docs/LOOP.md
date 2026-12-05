@@ -21,12 +21,15 @@ Ship `docs/PLAN.md` §A11 Tier 1 → Tier 2 → Tier 3 before **Tue 8 Dec 2026, 
    - No crypto clichés (no purple-teal gradients, neon, gold coins, flames or crowns); don't stretch, rotate, glow or outline the mark.
    - Tagline "The house is open." The pool screen is "Own the house".
 5. **Use the skills:** use the `frontend-design` skill for UI work (layout, type, colour, components); `motion-design` for subtle, purposeful motion that makes it feel premium (odds ticks, the logo ball and market flipping live → suspended (Card) → reopened, bet-slip transitions, acca legs ticking Proof-green, goal moments), never gimmicky; respect `prefers-reduced-motion`; `design-review` / `qa` / `browse` to check the deployed UI on both a phone and a desktop viewport; `review` before each tier escalation. Use any other relevant installed skill when it fits.
+6. **Accounts (5 Dec):** guest mode stays the zero-friction default; **Solflare is listed first** wherever wallets appear (it judges the main track); wallet creation via Phantom Connect (Google/Apple); every account registers a handle and confirms **18+**, stored on-chain. Transactions stay server-built with the house paying gas; wallets only sign. See PLAN §A13.
+7. **Liquidity (5 Dec):** every price shows its source tag (Accana / Polymarket depth / Best of both); one price per selection, never two. Polymarket depth is priced from the live order book with test money; any real Jupiter order needs founder approval.
+8. **Landing page:** the founder builds it. Don't create or edit it; link to it once it exists.
 
 ## Each iteration
 1. Read `docs/PROGRESS.md`. Pick the **next unblocked task** in tier order (or continue the in-progress one).
 2. Build it. Prefer small, testable increments (≤ about 2 h of work each).
 3. **Verify** with the gates below. If a gate fails, fix and re-run; don't move on with red gates.
-4. Commit to branch `build/accana` with a clear message and push. (Merge to `main` only at a milestone, after the founder validates.)
+4. Commit to the working branch (now `goodack/accana-solana-hackathon-build`) with a clear message and push. (Merge to `main` only at a milestone, after the founder validates.)
 5. Update `docs/PROGRESS.md`: task status, evidence (test output, tx links, preview URL, screenshots in `docs/evidence/`), next task, open risks.
 6. If an escalation trigger fires → notify the founder (push notification + a summary at the top of `PROGRESS.md`) and **continue with other unblocked work** where possible. Only stop entirely if nothing unblocked remains.
 
@@ -71,6 +74,7 @@ At each **tier** completion: run a code review pass and a QA pass on the preview
 ## Schedule anchors (CET)
 - Fri 4 night: Tier 1 → escalate for validation (founder tests on phone + Andorra Telecom network).
 - Sat 5, 13:30–23:00: live EPL session (founder runs testers; loop on standby fixing bugs, recording everything).
-- Sun 6 night: Tier 2 → escalate.
-- Mon 7 night: Tier 3 + videos script → escalate.
+- Sun 6 midday: Tier 1.5 (accounts) → escalate (founder tries sign-up on phone).
+- Sun 6 night: Tier 2 (liquidity router, hedger, suspension P&L) → escalate.
+- Mon 7 night: Tier 3 + videos script → escalate (landing page from the founder).
 - Tue 8, 22:00: submission (founder submits; loop prepares README, links, evidence).
