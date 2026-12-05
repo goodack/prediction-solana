@@ -93,14 +93,14 @@ function useCopy() {
 }
 
 function AssistantDialog({ onClose }: { onClose: () => void }) {
-  const { burner } = useApp();
+  const { signer } = useApp();
   const [method, setMethod] = useState<Method>("prompt");
   const [picks, setPicks] = useState<AgentPicks | null>(null);
   const [failed, setFailed] = useState(false);
   const { copied, copy } = useCopy();
   const panel = useRef<HTMLDivElement>(null);
   const base = typeof window === "undefined" ? "" : window.location.origin;
-  const wallet = burner?.publicKey.toBase58() ?? "";
+  const wallet = signer?.publicKey.toBase58() ?? "";
   const prompt = assistantPrompt(base, wallet);
   const connector = `${base}/api/mcp?w=${wallet}`;
 

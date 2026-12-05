@@ -1,10 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Keypair } from "@solana/web3.js";
+import type { Wallet } from "@wallet-standard/base";
 import type { FixtureView, MarketView, MeView, StateView } from "@/lib/state-types";
 import { fundBurner, loadBurner } from "@/lib/client/wallet";
 import { carryReplays } from "@/lib/client/state-merge";
 import { poll, somethingLive } from "@/lib/client/poll";
+import { connectWallet, disconnectWallet, guestSigner, installedWallets, WALLET_KEY, type AppSigner } from "@/lib/client/signer";
 
 export interface Selection {
   id: string;
@@ -31,7 +32,11 @@ export type View = { tab: "match"; fixtureId?: string } | { tab: "live" } | { ta
 interface Ctx {
   state: StateView | null;
   me: MeView | null;
-  burner: Keypair | null;
+  /** The active signer: a connected wallet if there is one, else the guest wallet. */
+  signer: AppSigner | null;
+  guest: AppSigner | null;
+  connect: (w: Wallet) => Promise<void>;
+  disconnect: () => Promise<void>;
   selections: Selection[];
   toggleSelection: (a: { fixture: FixtureView; market: MarketView; side: "yes" | "no"; label: string }) => void;
   removeSelection: (id: string) => void;
@@ -75,7 +80,9 @@ function parseHash(): View {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StateView | null>(null);
   const [me, setMe] = useState<MeView | null>(null);
-  const [burner, setBurner] = useState<Keypair | null>(null);
+  const [guest, setGuest] = useState<AppSigner | null>(null);
+  const [wallet, setWallet] = useState<{ signer: AppSigner; w: Wallet } | null>(null);
+  const signer = wallet?.signer ?? guest;
   const [selections, setSelections] = useState<Selection[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [view, setViewState] = useState<View>({ tab: "match" });
@@ -84,10 +91,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [stale, setStale] = useState(false);
   const [filter, setFilter] = useState("top");
   const [opening, setOpening] = useState<string | null>(null);
-  const fundedOnce = useRef(false);
+  const fundedOnce = useRef<string | null>(null);
 
   useEffect(() => {
-    setBurner(loadBurner());
+    setGuest(guestSigner(loadBurner()));
     setViewState(parseHash());
     const onHash = () => setViewState(parseHash());
     window.addEventListener("hashchange", onHash);
@@ -131,20 +138,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // reconnect the wallet used last time (silently: only if the user already approved this site)
+  useEffect(() => {
+    const name = localStorage.getItem(WALLET_KEY);
+    if (!name) return;
+    let tries = 0;
+    const t = setInterval(async () => {
+      const w = installedWallets().find((x) => x.name === name);
+      if (w || ++tries > 10) clearInterval(t);
+      if (!w) return;
+      const s = await connectWallet(w, true).catch(() => null);
+      if (s) setWallet({ signer: s, w });
+    }, 300);
+    return () => clearInterval(t);
+  }, []);
+
   const refreshMe = useCallback(async () => {
-    if (!burner) return;
+    if (!signer) return;
     try {
-      const r = await fetch(`/api/me?w=${burner.publicKey.toBase58()}`, { cache: "no-store" });
+      const r = await fetch(`/api/me?w=${signer.publicKey.toBase58()}`, { cache: "no-store" });
       if (r.ok) setMe(await r.json());
     } catch {
       /* keep last */
     }
-  }, [burner]);
+  }, [signer]);
 
   useEffect(() => {
-    if (!burner) return;
+    setMe(null);
+    if (!signer) return;
     return poll(refreshMe, () => (liveRef.current ? 5_000 : 15_000));
-  }, [burner, refreshMe]);
+  }, [signer, refreshMe]);
 
   const pushReceipt = useCallback((r: Omit<Receipt, "id" | "at">) => {
     setReceipts((xs) => [{ ...r, id: Math.random().toString(36).slice(2), at: Date.now() }, ...xs].slice(0, 6));
@@ -182,10 +205,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state, setView, pushReceipt]);
 
   const topUp = useCallback(async () => {
-    if (!burner) return;
+    if (!signer) return;
     setFunding(true);
     try {
-      const r = await fundBurner(burner.publicKey.toBase58());
+      const r = await fundBurner(signer.publicKey.toBase58());
       pushReceipt({ title: `Added ${r.amount} test mUSDC`, detail: r.via === "faucet" ? "From the devnet faucet" : "From the house", ok: true });
       setTimeout(refreshMe, 2_000);
     } catch (e) {
@@ -193,17 +216,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setFunding(false);
     }
-  }, [burner, pushReceipt, refreshMe]);
+  }, [signer, pushReceipt, refreshMe]);
 
-  // first visit: fund the burner automatically
+  // first visit with a wallet (guest or connected): fund it automatically, once per wallet
   useEffect(() => {
-    if (!me || fundedOnce.current) return;
-    fundedOnce.current = true;
-    if (me.usdc < 1 && !localStorage.getItem("accana-funded")) {
-      localStorage.setItem("accana-funded", "1");
+    if (!me || !signer || me.wallet !== signer.publicKey.toBase58() || fundedOnce.current === me.wallet) return;
+    fundedOnce.current = me.wallet;
+    const key = `accana-funded:${me.wallet}`;
+    const legacy = signer.kind === "guest" && localStorage.getItem("accana-funded");
+    if (me.usdc < 1 && !localStorage.getItem(key) && !legacy) {
+      localStorage.setItem(key, "1");
       topUp();
     }
-  }, [me, topUp]);
+  }, [me, signer, topUp]);
+
+  const connect = useCallback(
+    async (w: Wallet) => {
+      try {
+        const s = await connectWallet(w);
+        if (!s) throw new Error("No Solana account in this wallet");
+        localStorage.setItem(WALLET_KEY, w.name);
+        setWallet({ signer: s, w });
+        pushReceipt({ title: `Connected ${w.name}`, detail: `${s.publicKey.toBase58().slice(0, 4)}…${s.publicKey.toBase58().slice(-4)} on devnet. The house pays the network fees.`, ok: true });
+      } catch (e) {
+        pushReceipt({ title: `Couldn't connect ${w.name}`, detail: (e as Error).message, ok: false });
+      }
+    },
+    [pushReceipt],
+  );
+  const disconnect = useCallback(async () => {
+    await disconnectWallet(wallet?.w);
+    localStorage.removeItem(WALLET_KEY);
+    setWallet(null);
+  }, [wallet]);
 
   // In-play "To win": when a segment suspends and the next opens, the pick follows to the new market
   useEffect(() => {
@@ -267,8 +312,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const clearSelections = useCallback(() => setSelections([]), []);
 
   const value = useMemo(
-    () => ({ state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening }),
-    [state, me, burner, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening],
+    () => ({ state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening }),
+    [state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

@@ -1,5 +1,6 @@
 "use client";
-import { Keypair, Transaction } from "@solana/web3.js";
+import { Transaction } from "@solana/web3.js";
+import type { AppSigner } from "./signer";
 import type { AccaQuote } from "../pricing/acca";
 
 export class ApiError extends Error {}
@@ -18,11 +19,10 @@ type BuildBody =
   | { kind: "lp_deposit" | "lp_withdraw"; amount: number }
   | { kind: "lp_claim" };
 
-/** Build on the server, sign with the burner, relay (the house pays the fee). */
-export async function signAndSend(burner: Keypair, body: BuildBody): Promise<string> {
-  const built = await post<{ tx: string; meta: unknown; token: string }>("/api/tx/build", { ...body, user: burner.publicKey.toBase58() });
-  const tx = Transaction.from(Buffer.from(built.tx, "base64"));
-  tx.partialSign(burner);
+/** Build on the server, sign with the user's wallet (guest or connected), relay (the house pays the fee). */
+export async function signAndSend(signer: AppSigner, body: BuildBody): Promise<string> {
+  const built = await post<{ tx: string; meta: unknown; token: string }>("/api/tx/build", { ...body, user: signer.publicKey.toBase58() });
+  const tx = await signer.sign(Transaction.from(Buffer.from(built.tx, "base64")));
   const raw = tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
   const { sig } = await post<{ sig: string }>("/api/tx/send", { tx: raw, meta: built.meta, token: built.token });
   return sig;

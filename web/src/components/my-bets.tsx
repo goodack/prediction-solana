@@ -30,15 +30,15 @@ function usePick() {
 }
 
 function PositionRow({ p }: { p: PositionView }) {
-  const { burner, pushReceipt, refreshMe } = useApp();
+  const { signer, pushReceipt, refreshMe } = useApp();
   const pickOf = usePick();
   const { f, name, pick } = pickOf(p.fixtureId, p.kind, p.side);
   const [busy, setBusy] = useState(false);
   const collect = async () => {
-    if (!burner) return;
+    if (!signer) return;
     setBusy(true);
     try {
-      const sig = await signAndSend(burner, { kind: "claim", market: p.market });
+      const sig = await signAndSend(signer, { kind: "claim", market: p.market });
       pushReceipt({ title: `Collected ${usd(p.shares)} mUSDC`, detail: `${pick}, ${name}`, sig, ok: true });
       refreshMe();
     } catch (e) {
@@ -106,7 +106,7 @@ function AccaCard({ a }: { a: AccaView }) {
 }
 
 export function MyBets() {
-  const { me, burner } = useApp();
+  const { me, signer } = useApp();
   if (!me) return <div className="h-40 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
   const open = me.positions.filter((p) => p.won === null);
   const toCollect = me.positions.filter((p) => p.won === true);
@@ -132,10 +132,10 @@ export function MyBets() {
           {settled.map((p) => <PositionRow key={p.market + p.side} p={p} />)}
         </Group>
       )}
-      {burner && (
+      {signer && (
         <p className="text-xs text-muted">
-          Wallet {burner.publicKey.toBase58().slice(0, 4)}…{burner.publicKey.toBase58().slice(-4)} on devnet.{" "}
-          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${burner.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Wallet {signer.publicKey.toBase58().slice(0, 4)}…{signer.publicKey.toBase58().slice(-4)} on devnet.{" "}
+          <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${signer.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
             See every pick on-chain
           </a>
         </p>
