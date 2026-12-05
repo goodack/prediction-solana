@@ -1692,6 +1692,69 @@
       "sig": "5HJpVAhzHuoQ6NHXoEHo6Db5ap7JPxjEKQKLEYB3LBwx7ysXaV7GeNRXHLBqDxUM6tX5xbNZaHMMrRXgyL4Usj5L",
       "shares": 4.049776,
       "odds": 1.35
+    },
+    {
+      "id": "inplay-62",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:27:03.375Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "QM25M6sn78p9ULtkVyhVU8V4ZLe8iRiZjSc4NrpAQDw",
+          "fixtureId": "401879216",
+          "kind": "GW:29941466",
+          "label": "69-79@0-2",
+          "side": "yes",
+          "pick": "Goal 69-79'"
+        }
+      ],
+      "sig": "3NMMY8YyQQpCbcvm48rCLFX5gftwMKn7W8ApEkpFGo2mesLuJt457YoyMrTtoDn8g2zokCD8DZwkiUbGchK8Bn9d",
+      "shares": 8.561535,
+      "odds": 2.854
+    },
+    {
+      "id": "inplay-63",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:27:12.272Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "5uYfu1KTyyRymNBjZDUBV1fQpvtd1xHXsZjjqgMG1TA3",
+          "fixtureId": "401879215",
+          "kind": "GW:29941466",
+          "label": "69-79@0-3",
+          "side": "yes",
+          "pick": "Goal 69-79'"
+        }
+      ],
+      "sig": "2KcNT9FmLqECwWHVtSN242zeNUFNgLHpBxVibJN9Y1aHGNKJEY35frmbiPFMrFQs1xMmC3az6N3rYJpkvWkJ6Zzg",
+      "shares": 8.372825,
+      "odds": 2.791
+    },
+    {
+      "id": "inplay-64",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T16:27:21.110Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "6nqGanrhNDzLXkzx2DiUtSWSv1nxiw5YriZwx4RkjHyJ",
+          "fixtureId": "401879211",
+          "kind": "GW:29941466",
+          "label": "69-79@1-0",
+          "side": "no",
+          "pick": "No goal 69-79'"
+        }
+      ],
+      "sig": "8DGabFTVy1bCud4ddF5BFigyYfncmxt8E6PQxXExPaJQUdURkuGCrYmWkkJTa9B8Het5Htt7rGz7PmDTMqXCSq5",
+      "shares": 4.32167,
+      "odds": 1.441
     }
   ]
 }

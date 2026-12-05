@@ -19,6 +19,8 @@ export interface MarketView {
 
 export interface FixtureView extends Fixture {
   markets: MarketView[];
+  /** Polymarket lists this game: standard singles can be priced on its order book (router). */
+  poly?: boolean;
 }
 
 export interface PoolView {

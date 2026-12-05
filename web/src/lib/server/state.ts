@@ -7,9 +7,28 @@ import * as P from "../chain/pda";
 import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
 import { allFixtures } from "../live/fixtures";
 import { parseWindowLabel } from "../live/plan";
+import type { Fixture } from "../feeds/types";
 import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PoolView, PositionView, StateView } from "../state-types";
 import { server } from "./env";
 import { accaCashOutView, accaLeg, liveFairFor, singleCashOutView } from "./cashout";
+import { polyEvent } from "../feeds/fair";
+
+// Which fixtures Polymarket lists (for the source tags): read from a cache, refreshed in the
+// background so /api/state never waits on Polymarket.
+const polyListed = new Map<string, { at: number; v: boolean }>();
+let polyRefreshing = false;
+function refreshPolyListed(fixtures: { id: string; home: Fixture["home"]; away: Fixture["away"]; kickoff: string; league: string }[]) {
+  if (polyRefreshing) return;
+  const stale = fixtures.filter((f) => !polyListed.has(f.id) || Date.now() - polyListed.get(f.id)!.at > 10 * 60_000);
+  if (stale.length === 0) return;
+  polyRefreshing = true;
+  (async () => {
+    for (const f of stale.slice(0, 40)) {
+      const ev = await polyEvent(f).catch(() => null);
+      polyListed.set(f.id, { at: Date.now(), v: !!ev });
+    }
+  })().finally(() => (polyRefreshing = false));
+}
 
 const U = 1e6;
 let marketCache: { at: number; markets: MarketState[] } | null = null;
@@ -116,7 +135,8 @@ export async function getState(): Promise<StateView> {
       // keep live, upcoming (3 days) and anything finished in the last 12 h
       return f.phase !== "FT" || now - ko < 14 * 3600 || byFixture.has(f.id);
     })
-    .map((f) => ({ ...f, markets: (byFixture.get(f.id) ?? []).sort((a, b) => a.kind.localeCompare(b.kind)) }));
+    .map((f) => ({ ...f, markets: (byFixture.get(f.id) ?? []).sort((a, b) => a.kind.localeCompare(b.kind)), poly: polyListed.get(f.id)?.v ?? false }));
+  refreshPolyListed(views.filter((f) => f.phase === "pre" && !f.replay && f.markets.some((m) => m.status === "open")));
   const state: StateView = { serverTime: now, fixtures: views, pool, program: ACCANA_PROGRAM_ID.toBase58(), authority: P.authorityPda().toBase58() };
   stateCache = { at: Date.now(), state };
   return state;

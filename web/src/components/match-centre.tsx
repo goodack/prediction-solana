@@ -219,16 +219,29 @@ function GoalWindow({ f }: { f: FixtureView }) {
   );
 }
 
-function MarketBlock({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+function MarketBlock({ title, note, tag, children }: { title: string; note?: string; tag?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-l bg-stand p-4 sm:p-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lead">{title}</h2>
+        <h2 className="flex items-center gap-2 font-display text-lead">
+          {title}
+          {tag && (
+            <span title={tag === "Best of both" ? "Your stake gets the better of our market and Polymarket's order book" : "Priced and backed by the Accana pool"} className="rounded-full px-2 py-0.5 font-sans text-[11px] font-medium normal-case leading-4 tracking-normal ring-1 ring-line">
+              {tag}
+            </span>
+          )}
+        </h2>
         {note && <span className="text-right text-xs text-muted">{note}</span>}
       </div>
       {children}
     </section>
   );
+}
+
+/** Where the price comes from, while the market is open: Accana only, or the better of Accana and Polymarket. */
+function sourceTag(f: FixtureView, ms: (MarketView | undefined)[]): string | undefined {
+  if (!ms.some((m) => m?.status === "open")) return undefined;
+  return f.poly ? "Best of both" : "Accana";
 }
 
 function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | undefined {
@@ -263,13 +276,13 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
           <OpenBetting f={f} />
         ) : (
           <>
-            <MarketBlock title="Moneyline" note={closedNote(f, [home, away])}>
+            <MarketBlock title="Moneyline" note={closedNote(f, [home, away])} tag={sourceTag(f, [home, away])}>
               <div className="grid grid-cols-2 gap-2">
                 <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
                 <OddsButton fixture={f} market={away} side="yes" label={f.away.short} />
               </div>
             </MarketBlock>
-            <MarketBlock title={`Total ${lg?.pointsWord ?? "points"}`} note={closedNote(f, [tot])}>
+            <MarketBlock title={`Total ${lg?.pointsWord ?? "points"}`} note={closedNote(f, [tot])} tag={sourceTag(f, [tot])}>
               <div className="grid grid-cols-2 gap-2">
                 <OddsButton fixture={f} market={tot} side="yes" label={tot ? `Over ${tot.label}` : "Over"} />
                 <OddsButton fixture={f} market={tot} side="no" label={tot ? `Under ${tot.label}` : "Under"} />
@@ -289,14 +302,14 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
       {noMarkets && !lg?.auto ? <OpenBetting f={f} /> : null}
       {!(noMarkets && !lg?.auto) && (
       <>
-      <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])}>
+      <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])} tag={sourceTag(f, [home, draw, away])}>
         <div className="grid grid-cols-3 gap-2">
           <OddsButton fixture={f} market={home} side="yes" label={f.home.short} />
           <OddsButton fixture={f} market={draw} side="yes" label="Draw" />
           <OddsButton fixture={f} market={away} side="yes" label={f.away.short} />
         </div>
       </MarketBlock>
-      <MarketBlock title="Total goals" note={closedNote(f, [ou])}>
+      <MarketBlock title="Total goals" note={closedNote(f, [ou])} tag={sourceTag(f, [ou])}>
         <div className="grid grid-cols-2 gap-2">
           <OddsButton fixture={f} market={ou} side="yes" label="Over 2.5" />
           <OddsButton fixture={f} market={ou} side="no" label="Under 2.5" />
@@ -314,7 +327,7 @@ function OnChainNote({ f }: { f: FixtureView }) {
   if (f.markets.length === 0) return null;
   return (
     <p className="px-1 text-xs text-muted">
-      Every price is a PREDICT pm-AMM market on Solana devnet, created and backed by the community pool.{" "}
+      Every market is a PREDICT pm-AMM market on Solana devnet, backed by the community pool. Prices tagged Best of both give your stake the better of that market and Polymarket&apos;s order book.{" "}
       <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={`https://solscan.io/account/${f.markets[0].address}?cluster=devnet`} target="_blank" rel="noreferrer">
         See it on-chain
       </a>
