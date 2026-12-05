@@ -1416,6 +1416,106 @@
       "args": []
     },
     {
+      "name": "register_profile",
+      "docs": [
+        "Register an account: a unique handle (shown on leaderboards and share cards), an 18+",
+        "confirmation and the terms version accepted. One profile per wallet; the handle is reserved",
+        "by its own PDA so no two wallets share it. The house (payer) pays the rent. No personal data."
+      ],
+      "discriminator": [
+        218,
+        120,
+        4,
+        210,
+        2,
+        210,
+        149,
+        255
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Pays rent (the gas sponsor for every wallet)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "claim",
+          "docs": [
+            "Handle reservation: `init` fails if anyone already holds it."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  97,
+                  110,
+                  100,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "handle"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "handle",
+          "type": "string"
+        },
+        {
+          "name": "adult",
+          "type": "bool"
+        },
+        {
+          "name": "terms_version",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "set_config",
       "discriminator": [
         108,
@@ -1665,6 +1765,117 @@
       "args": []
     },
     {
+      "name": "update_handle",
+      "docs": [
+        "Change handle: the old reservation is released (rent back to the payer), the new one taken."
+      ],
+      "discriminator": [
+        52,
+        215,
+        13,
+        209,
+        245,
+        154,
+        230,
+        69
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "profile"
+          ]
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "old_claim",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  97,
+                  110,
+                  100,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "profile.handle",
+                "account": "Profile"
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_claim",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  97,
+                  110,
+                  100,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "handle"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "handle",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "void_acca_leg",
       "docs": [
         "Void one leg of an open acca (its match was postponed/abandoned and not played in time,",
@@ -1875,6 +2086,19 @@
       ]
     },
     {
+      "name": "HandleClaim",
+      "discriminator": [
+        148,
+        215,
+        248,
+        53,
+        11,
+        234,
+        115,
+        190
+      ]
+    },
+    {
       "name": "LpPosition",
       "discriminator": [
         105,
@@ -1910,6 +2134,19 @@
         17,
         177,
         109,
+        188
+      ]
+    },
+    {
+      "name": "Profile",
+      "discriminator": [
+        184,
+        101,
+        165,
+        188,
+        95,
+        63,
+        127,
         188
       ]
     }
@@ -2004,6 +2241,19 @@
         100,
         28,
         93
+      ]
+    },
+    {
+      "name": "ProfileRegistered",
+      "discriminator": [
+        250,
+        192,
+        146,
+        180,
+        73,
+        11,
+        17,
+        147
       ]
     },
     {
@@ -2165,6 +2415,16 @@
       "code": 6028,
       "name": "BadVoid",
       "msg": "Void: leg already void, or return outside stake..payout"
+    },
+    {
+      "code": 6029,
+      "name": "BadHandle",
+      "msg": "Handle must be 3-20 characters: lowercase letters, digits, underscores"
+    },
+    {
+      "code": 6030,
+      "name": "NotAdult",
+      "msg": "You must be 18 or over to register"
     }
   ],
   "types": [
@@ -2424,6 +2684,25 @@
           {
             "name": "total_shares",
             "type": "u128"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HandleClaim",
+      "docs": [
+        "Reservation of a handle (PDA `[\"handle\", handle]`), so handles are unique."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
           },
           {
             "name": "bump",
@@ -2693,6 +2972,64 @@
               "House cash-out spend this epoch: acca value above its stake + single buy-back value."
             ],
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Profile",
+      "docs": [
+        "A registered account (one per wallet). No personal data: the handle is public by design."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "handle",
+            "type": "string"
+          },
+          {
+            "name": "adult",
+            "docs": [
+              "Confirmed 18 or over at registration."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "terms_version",
+            "type": "u8"
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "updated_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProfileRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "handle",
+            "type": "string"
           }
         ]
       }

@@ -302,6 +302,23 @@ async function main() {
   await expectFail("settle a cashed-out ticket", (async () => send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 3n), user.publicKey, [home, over])], [deployer]))(), "AlreadySettled");
   log(`settle_acca Liverpool + Over (lost) ${link(await send(conn, [await A.ixSettleAcca(conn, P.accaPda(user.publicKey, 4n), user.publicKey, [away, over])], [deployer]), url)}`);
 
+  // ---------------------------------------------------------------- (f) accounts: handle + 18+ on-chain
+  {
+    const handle = `fan_${RUN}`.slice(0, 20);
+    const reg = (who: Keypair, h: string, adult = true) => (async () => send(conn, [await A.ixRegisterProfile(conn, { owner: who.publicKey, payer: deployer.publicKey, handle: h, adult })], [deployer, who], { feePayer: deployer }))();
+    await expectFail("register under 18", reg(user, handle, false), "NotAdult");
+    await expectFail("register a handle with capitals", reg(user, "Fan_Upper"), "BadHandle");
+    log(`(f) register "${handle}" (18+, terms v1; house pays rent) ${link(await reg(user, handle), url)}`);
+    const prof = await A.fetchProfile(conn, user.publicKey);
+    if (prof?.handle !== handle || !prof.adult) throw new Error("profile not stored");
+    await expectFail("a second account for the same wallet", reg(user, `${handle}x`.slice(0, 20)), "already in use");
+    const other = Keypair.generate();
+    await expectFail("someone else takes the same handle", reg(other, handle), "already in use");
+    const renamed = `${handle.slice(0, 17)}_v2`;
+    log(`    rename → "${renamed}" ${link(await send(conn, [await A.ixUpdateHandle(conn, { owner: user.publicKey, payer: deployer.publicKey, oldHandle: handle, handle: renamed })], [deployer, user], { feePayer: deployer }), url)}`);
+    log(`    old handle freed: another wallet registers "${handle}" ${link(await reg(other, handle), url)}`);
+  }
+
   // ---------------------------------------------------------------- epoch
   pool = await A.fetchPool(conn);
   log(`pool before epoch: open_markets ${pool.openMarkets} liability ${pool.liability.toString()} vault ${(Number(await H.vaultBalance(conn)) / 1e6).toFixed(3)}`);

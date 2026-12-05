@@ -55,6 +55,8 @@ interface Ctx {
   openBetting: (fixtureId: string) => Promise<void>;
   opening: string | null;
   /** Setting: show the implied chance of winning (%) under the decimal odds. */
+  registerOpen: boolean;
+  setRegisterOpen: (b: boolean) => void;
   showPct: boolean;
   setShowPct: (b: boolean) => void;
 }
@@ -93,6 +95,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [filter, setFilter] = useState("top");
   const [opening, setOpening] = useState<string | null>(null);
   const [showPct, setShowPctState] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const fundedOnce = useRef<string | null>(null);
 
   useEffect(() => {
@@ -216,6 +219,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [pushReceipt],
   );
+  // a freshly connected wallet without an account: ask for a handle (once per wallet per browser)
+  useEffect(() => {
+    if (!me || signer?.kind !== "wallet" || me.wallet !== signer.publicKey.toBase58() || me.profile) return;
+    const k = `accana-asked-register:${me.wallet}`;
+    if (localStorage.getItem(k)) return;
+    localStorage.setItem(k, "1");
+    setRegisterOpen(true);
+  }, [me, signer]);
+
   const disconnect = useCallback(async () => {
     await disconnectWallet(wallet?.w);
     localStorage.removeItem(WALLET_KEY);
@@ -265,8 +277,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const clearSelections = useCallback(() => setSelections([]), []);
 
   const value = useMemo(
-    () => ({ state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening, showPct, setShowPct }),
-    [state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening, showPct, setShowPct],
+    () => ({ state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, setSlipOpen, funding, topUp, stale, filter, setFilter, openBetting, opening, showPct, setShowPct, registerOpen, setRegisterOpen }),
+    [state, me, signer, guest, connect, disconnect, selections, toggleSelection, removeSelection, clearSelections, receipts, pushReceipt, refreshMe, view, setView, slipOpen, funding, topUp, stale, filter, openBetting, opening, showPct, setShowPct, registerOpen],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

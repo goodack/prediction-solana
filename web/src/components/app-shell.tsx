@@ -11,6 +11,7 @@ import { MyBets } from "./my-bets";
 import { LiveScores } from "./live-scores";
 import { Search } from "./search";
 import { AppProvider, useApp, type View } from "./store";
+import { Register } from "./register";
 
 const TABS: { tab: View["tab"]; label: string; short?: string }[] = [
   { tab: "match", label: "Matchday" },
@@ -89,7 +90,7 @@ function ConnectWallet() {
 }
 
 function Wallet() {
-  const { me, signer, topUp, funding, showPct, setShowPct, disconnect } = useApp();
+  const { me, signer, topUp, funding, showPct, setShowPct, disconnect, setRegisterOpen } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -111,6 +112,7 @@ function Wallet() {
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-11 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40 lg:h-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {signer?.icon && <img src={signer.icon} alt={signer.label} width={18} height={18} className="rounded-s" />}
+        {me?.profile && <span className="hidden font-medium lg:inline">@{me.profile.handle}</span>}
         <span className="num font-semibold">{me ? usd(me.usdc) : "–"}</span>
         <span className="text-muted max-[359px]:hidden">mUSDC</span>
       </button>
@@ -120,9 +122,10 @@ function Wallet() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {signer?.icon && <img src={signer.icon} alt="" width={22} height={22} className="rounded-s" />}
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{signer?.label ?? "Wallet"}</div>
+              <div className="font-medium">{me?.profile ? `@${me.profile.handle}` : (signer?.label ?? "Wallet")}</div>
               {signer && (
                 <a className="block truncate text-xs text-muted underline decoration-line underline-offset-2" href={`https://solscan.io/account/${signer.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
+                  {me?.profile ? `${signer.label} · ` : ""}
                   {short} on devnet
                 </a>
               )}
@@ -136,6 +139,28 @@ function Wallet() {
           <p className="mt-2 text-xs text-muted">
             {signer?.kind === "wallet" ? "Your wallet, on Solana devnet with test money. The house pays the network fees." : "A guest wallet in this browser, on Solana devnet with test money only. The house pays the network fees."}
           </p>
+          {me && !me.profile && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                setRegisterOpen(true);
+              }}
+              className="mt-3 h-11 w-full rounded-m bg-chalk font-semibold text-night"
+            >
+              Create account
+            </button>
+          )}
+          {me?.profile && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                setRegisterOpen(true);
+              }}
+              className="mt-2 text-xs text-muted underline decoration-line underline-offset-2 hover:text-chalk"
+            >
+              Change handle
+            </button>
+          )}
           <button onClick={() => topUp()} disabled={funding} className="mt-3 h-10 w-full rounded-m bg-flare font-semibold text-night disabled:opacity-60">
             {funding ? "Adding test money" : "Add test mUSDC"}
           </button>
@@ -354,6 +379,7 @@ export function AppShell() {
   return (
     <AppProvider>
       <Layout />
+      <Register />
     </AppProvider>
   );
 }

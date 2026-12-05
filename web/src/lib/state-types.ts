@@ -93,8 +93,15 @@ export interface AccaView {
   legs: AccaLegView[];
 }
 
+export interface ProfileView {
+  handle: string;
+  adult: boolean;
+  createdTs: number;
+}
+
 export interface MeView {
   wallet: string;
+  profile: ProfileView | null;
   usdc: number;
   sol: number;
   positions: PositionView[];

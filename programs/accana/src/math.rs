@@ -223,6 +223,11 @@ pub fn cash_out_within_budget(spent: u64, add: u64, capital: u64, budget_bps: u6
     Ok(spent.checked_add(add).ok_or(MathError::Overflow)? <= cap)
 }
 
+/// Handles: 3–20 characters, lowercase letters, digits and underscores (unique, case-free).
+pub fn valid_handle(h: &str) -> bool {
+    (3..=20).contains(&h.len()) && h.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
 /// Cash-out value must be positive and strictly below the locked payout.
 pub fn cash_out_value_ok(value: u64, payout: u64) -> bool {
     value > 0 && value < payout
@@ -419,5 +424,16 @@ mod tests {
         assert_eq!(cash_out_within_budget(500 * U, 100 * U, 6_000 * U, 1_000), Ok(true));
         assert_eq!(cash_out_within_budget(500 * U, 101 * U, 6_000 * U, 1_000), Ok(false));
         assert_eq!(cash_out_within_budget(0, 0, 0, 1_000), Ok(true));
+    }
+
+    #[test]
+    fn handles() {
+        assert!(valid_handle("kieran_14"));
+        assert!(valid_handle("abc"));
+        assert!(!valid_handle("ab"));
+        assert!(!valid_handle("Kieran"));
+        assert!(!valid_handle("a b c"));
+        assert!(!valid_handle("abcdefghijklmnopqrstu"));
+        assert!(!valid_handle("émile"));
     }
 }

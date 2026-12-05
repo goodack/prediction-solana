@@ -43,6 +43,9 @@ pub const EPOCH_SEED: &[u8] = b"epoch";
 pub const ACCA_SEED: &[u8] = b"acca";
 pub const CLOSED_SEED: &[u8] = b"closed";
 pub const MARKET_RECORD_SEED: &[u8] = b"mkt";
+pub const PROFILE_SEED: &[u8] = b"profile";
+pub const HANDLE_SEED: &[u8] = b"handle";
+pub const MAX_HANDLE: usize = 20;
 
 /// pm-AMM instruction discriminators the operator may forward (from the pm-AMM IDL).
 pub mod pm_ix {
@@ -804,6 +807,42 @@ pub mod accana {
         Ok(())
     }
 
+    /// Register an account: a unique handle (shown on leaderboards and share cards), an 18+
+    /// confirmation and the terms version accepted. One profile per wallet; the handle is reserved
+    /// by its own PDA so no two wallets share it. The house (payer) pays the rent. No personal data.
+    pub fn register_profile(ctx: Context<RegisterProfile>, handle: String, adult: bool, terms_version: u8) -> Result<()> {
+        require!(math::valid_handle(&handle), AccanaError::BadHandle);
+        require!(adult, AccanaError::NotAdult);
+        require!(terms_version >= 1, AccanaError::BadHandle);
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.claim;
+        c.owner = ctx.accounts.owner.key();
+        c.bump = ctx.bumps.claim;
+        let p = &mut ctx.accounts.profile;
+        p.owner = ctx.accounts.owner.key();
+        p.handle = handle.clone();
+        p.adult = adult;
+        p.terms_version = terms_version;
+        p.created_ts = now;
+        p.updated_ts = now;
+        p.bump = ctx.bumps.profile;
+        emit!(ProfileRegistered { owner: p.owner, handle });
+        Ok(())
+    }
+
+    /// Change handle: the old reservation is released (rent back to the payer), the new one taken.
+    pub fn update_handle(ctx: Context<UpdateHandle>, handle: String) -> Result<()> {
+        require!(math::valid_handle(&handle), AccanaError::BadHandle);
+        let c = &mut ctx.accounts.new_claim;
+        c.owner = ctx.accounts.owner.key();
+        c.bump = ctx.bumps.new_claim;
+        let p = &mut ctx.accounts.profile;
+        p.handle = handle.clone();
+        p.updated_ts = Clock::get()?.unix_timestamp;
+        emit!(ProfileRegistered { owner: p.owner, handle });
+        Ok(())
+    }
+
     /// Void one leg of an open acca (its match was postponed/abandoned and not played in time,
     /// bookmaker rule): the leg counts as won at odds 1.0 and the ticket's return is recalculated
     /// to `new_payout` (operator-computed: payout ÷ that leg's odds). It can only go down, and never
@@ -1114,6 +1153,40 @@ pub struct CashOutAcca<'info> {
 }
 
 #[derive(Accounts)]
+#[instruction(handle: String)]
+pub struct RegisterProfile<'info> {
+    pub owner: Signer<'info>,
+    /// Pays rent (the gas sponsor for every wallet).
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(init, payer = payer, space = 8 + Profile::INIT_SPACE, seeds = [PROFILE_SEED, owner.key().as_ref()], bump)]
+    pub profile: Account<'info, Profile>,
+    /// Handle reservation: `init` fails if anyone already holds it.
+    #[account(init, payer = payer, space = 8 + HandleClaim::INIT_SPACE, seeds = [HANDLE_SEED, handle.as_bytes()], bump)]
+    pub claim: Account<'info, HandleClaim>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(handle: String)]
+pub struct UpdateHandle<'info> {
+    pub owner: Signer<'info>,
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut, seeds = [PROFILE_SEED, owner.key().as_ref()], bump = profile.bump, has_one = owner @ AccanaError::Unauthorized)]
+    pub profile: Account<'info, Profile>,
+    #[account(
+        mut, close = payer,
+        seeds = [HANDLE_SEED, profile.handle.as_bytes()], bump = old_claim.bump,
+        constraint = old_claim.owner == owner.key() @ AccanaError::Unauthorized,
+    )]
+    pub old_claim: Account<'info, HandleClaim>,
+    #[account(init, payer = payer, space = 8 + HandleClaim::INIT_SPACE, seeds = [HANDLE_SEED, handle.as_bytes()], bump)]
+    pub new_claim: Account<'info, HandleClaim>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
 pub struct VoidAccaLeg<'info> {
     pub operator: Signer<'info>,
     #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = operator @ AccanaError::Unauthorized)]
@@ -1249,6 +1322,29 @@ pub struct EpochRecord {
     pub bump: u8,
 }
 
+/// A registered account (one per wallet). No personal data: the handle is public by design.
+#[account]
+#[derive(InitSpace)]
+pub struct Profile {
+    pub owner: Pubkey,
+    #[max_len(20)]
+    pub handle: String,
+    /// Confirmed 18 or over at registration.
+    pub adult: bool,
+    pub terms_version: u8,
+    pub created_ts: i64,
+    pub updated_ts: i64,
+    pub bump: u8,
+}
+
+/// Reservation of a handle (PDA `["handle", handle]`), so handles are unique.
+#[account]
+#[derive(InitSpace)]
+pub struct HandleClaim {
+    pub owner: Pubkey,
+    pub bump: u8,
+}
+
 /// Cost basis of one Accana market (for at-cost valuation at the epoch).
 #[account]
 #[derive(InitSpace)]
@@ -1350,6 +1446,12 @@ pub struct AccaCashedOut {
 }
 
 #[event]
+pub struct ProfileRegistered {
+    pub owner: Pubkey,
+    pub handle: String,
+}
+
+#[event]
 pub struct AccaLegVoided {
     pub acca: Pubkey,
     pub leg: u8,
@@ -1425,4 +1527,8 @@ pub enum AccanaError {
     CashOutBudget,
     #[msg("Void: leg already void, or return outside stake..payout")]
     BadVoid,
+    #[msg("Handle must be 3-20 characters: lowercase letters, digits, underscores")]
+    BadHandle,
+    #[msg("You must be 18 or over to register")]
+    NotAdult,
 }

@@ -14,7 +14,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 | Tier | Target | Status |
 |---|---|---|
 | 1: Core | Fri 4 Dec night | **done** (+ cash out, full cover, all leagues automatic, postponement rules, review fixes) |
-| 1.5: Accounts | Sun 6 midday | **in progress**: signer + wallet connect live; next: on-chain registration; wallet create waits for the Phantom app ID |
+| 1.5: Accounts | Sun 6 midday | **in progress**: wallet connect + on-chain registration live; next: guest → account linking + sign-up prompt; wallet create waits for the Phantom app ID |
 | 2: Proof | Sun 6 night | replay ✅; liquidity router / hedger / suspension P&L / TxODDS badge not started |
 | 3: Reach | Mon 7 night | auto-scheduling ✅; Blinks, real Jupiter order, landing page (founder), videos not started |
 
@@ -23,8 +23,8 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [x] Signer abstraction: one interface for the browser (guest) wallet, Wallet Standard wallets and the Phantom Connect embedded wallet; relay unchanged (server-built txs, sponsor pays gas, wallet only signs)
 - [x] Wallet connect: Solflare first, then Phantom, Backpack (Wallet Standard); devnet note in the UI; phones get "Open in Solflare / Phantom"
 - [ ] Wallet create: Phantom Connect embedded wallet (Google / Apple) — **blocked on founder action C2 #7 (Phantom app ID)**; until then ship connect + "Create one in Solflare" (Quick Login) link
-- [ ] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
-- [ ] Registration screen (handle, 18+, terms) after connect/create; profile shown in the header, My bets, leaderboards
+- [x] Program: `register_profile` (handle 3–20 chars, unique via `["handle", lowercase]`, 18+ flag, terms version; sponsor pays rent) + `update_handle`; Rust tests + e2e guards
+- [x] Registration screen (handle, 18+, terms) after connect/create; handle in the header + wallet menu (leaderboards come with Blinks/share cards)
 - [ ] Guest → account: link the guest wallet (My bets shows both), move test mUSDC across; "Sign up to save your bets" prompt after a guest's first bet
 - [ ] QA at 390 + 1440 (connect, create, register, bet, cash out) → escalate Tier 1.5
 
@@ -48,6 +48,13 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sat 5 Dec ~11:40 CET: on-chain registration (Tier 1.5)
+- **Program**: `register_profile` (handle 3–20 `[a-z0-9_]`, unique via a `["handle", handle]` reservation PDA, **18+ required on-chain**, terms version; the house pays rent) and `update_handle` (old reservation closed, rent back). +1 Rust test (15). Devnet upgraded (slot 529725848, program account +60 KB).
+- **E2E PASSED** with 4 new guards: under-18 → NotAdult, capitals → BadHandle, second account for a wallet / someone else's handle → refused; rename frees the old handle for another wallet.
+- **App**: "Create your account" dialog (handle with live availability check, I'm 18 or over, terms with the text inline, "Stored on Solana: your handle and 18+ confirmation. No email, no personal data."); opens by itself after a wallet connects without an account; guests can open it from the wallet menu ("Create account"); handle shown in the header (desktop) and the wallet menu; "Change handle". `/api/handle?h=` checks availability; `/api/me` returns the profile.
+- **Smoke test** (mock Solflare): connect → funded → register `@qa_…` (on-chain, adult = true) → bet placed. **Passed locally and on production.** [screen](evidence/register-desktop.png)
+- Next: guest → account linking + "Sign up to save your bets" prompt.
+
 ### Sat 5 Dec ~11:00 CET: build loop started → wallet connect (Tier 1.5)
 - **Signer abstraction**: one `AppSigner` for the guest wallet and any Wallet Standard wallet; transactions stay server-built (HMAC relay, house pays gas), the wallet only signs; a wallet that rewrites the message is refused with a clear error.
 - **Wallet connect**: Solflare listed first (main-track judge), then Phantom, Backpack, any other Wallet Standard wallet; silent reconnect on return; each new wallet is funded once automatically; Disconnect → back to the guest wallet. No wallet installed: links to Solflare/Phantom/Backpack (Solflare can create one with Google/Apple); phones get "Open in Solflare / Phantom" (deep links into the wallet's browser). Devnet note in the menu. Wallet menu closes on Esc / outside tap.

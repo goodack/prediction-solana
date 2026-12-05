@@ -46,7 +46,7 @@ export class RelayError extends Error {
 }
 
 export interface BuildMeta {
-  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca";
+  kind: "single" | "claim" | "acca" | "lp_deposit" | "lp_withdraw" | "lp_claim" | "cashout_single" | "cashout_acca" | "register" | "rename";
   user: string;
   market?: string;
   side?: "yes" | "no";
@@ -313,6 +313,25 @@ export async function buildCashOutAcca(user: PublicKey, accaAddr: string, expect
     cashOut: { value: co.value, via: "house", scores },
     exp: t + CASHOUT_TTL_SECS,
   });
+}
+
+/** Register an account (handle + 18+ + terms) or change the handle; the house pays the rent. */
+export async function buildProfile(user: PublicKey, kind: "register" | "rename", handle: string, adult: boolean) {
+  const { conn, sponsor } = server();
+  const h = String(handle ?? "").trim().toLowerCase();
+  if (!A.HANDLE_RE.test(h)) throw new RelayError("Handles are 3–20 characters: letters, numbers and _");
+  if (await A.handleTaken(conn, h)) throw new RelayError("That handle is taken", 409);
+  const profile = await A.fetchProfile(conn, user);
+  let ix;
+  if (kind === "register") {
+    if (profile) throw new RelayError("This wallet already has an account", 409);
+    if (adult !== true) throw new RelayError("You must be 18 or over to register");
+    ix = await A.ixRegisterProfile(conn, { owner: user, payer: sponsor.publicKey, handle: h, adult: true });
+  } else {
+    if (!profile) throw new RelayError("Register first");
+    ix = await A.ixUpdateHandle(conn, { owner: user, payer: sponsor.publicKey, oldHandle: profile.handle, handle: h });
+  }
+  return finish([ix], { kind, user: user.toBase58(), exp: now() + 60 });
 }
 
 export async function buildLp(user: PublicKey, kind: "lp_deposit" | "lp_withdraw" | "lp_claim", amount?: number) {

@@ -1,4 +1,4 @@
-import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildSingle, rateLimit, RelayError } from "@/lib/server/relay";
+import { buildAcca, buildCashOutAcca, buildCashOutSingle, buildClaim, buildLp, buildProfile, buildSingle, rateLimit, RelayError } from "@/lib/server/relay";
 import { fail, json, pubkey } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,9 @@ export async function POST(req: Request) {
         return json(await buildCashOutSingle(user, String(b.market), b.side === "no" ? "no" : "yes", b.expect == null ? undefined : Number(b.expect)));
       case "cashout_acca":
         return json(await buildCashOutAcca(user, String(b.acca), b.expect == null ? undefined : Number(b.expect)));
+      case "register":
+      case "rename":
+        return json(await buildProfile(user, b.kind, String(b.handle ?? ""), b.adult === true));
       case "lp_deposit":
       case "lp_withdraw":
       case "lp_claim":

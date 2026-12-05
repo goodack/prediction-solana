@@ -135,13 +135,14 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
     byNo.set(P.noMint(pk).toBase58(), m);
     byAddr.set(m.address, m);
   }
-  const [sol, tokens, accas, lp, pool, st] = await Promise.all([
+  const [sol, tokens, accas, lp, pool, st, prof] = await Promise.all([
     conn.getBalance(wallet),
     conn.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
     A.fetchAccasByOwner(conn, wallet),
     A.fetchLpPosition(conn, wallet),
     A.fetchPool(conn),
     getState().catch(() => null),
+    A.fetchProfile(conn, wallet).catch(() => null),
   ]);
   const fixtureOf = (id?: string) => (id ? st?.fixtures.find((f) => f.id === id) : undefined);
   // live Polymarket prices for the in-play matches this wallet has bets on
@@ -231,5 +232,6 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
       value: shares * price,
     };
   }
-  return { wallet: wallet.toBase58(), usdc, sol: sol / 1e9, positions, accas: accaViews, lp: lpView };
+  const profile = prof ? { handle: prof.handle as string, adult: !!prof.adult, createdTs: prof.createdTs.toNumber() } : null;
+  return { wallet: wallet.toBase58(), profile, usdc, sol: sol / 1e9, positions, accas: accaViews, lp: lpView };
 }

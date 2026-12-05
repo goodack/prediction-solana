@@ -293,3 +293,38 @@ export async function ixVoidAccaLeg(conn: Connection, a: { operator: PublicKey; 
     .accountsPartial({ operator: a.operator, pool: P.poolPda(), acca: a.acca, market: a.market })
     .instruction();
 }
+
+export const TERMS_VERSION = 1;
+export const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
+
+export async function ixRegisterProfile(conn: Connection, a: { owner: PublicKey; payer: PublicKey; handle: string; adult: boolean; termsVersion?: number }) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .registerProfile(a.handle, a.adult, a.termsVersion ?? TERMS_VERSION)
+    .accountsPartial({ owner: a.owner, payer: a.payer, profile: P.profilePda(a.owner), claim: P.handlePda(a.handle), systemProgram: SystemProgram.programId })
+    .instruction();
+}
+
+export async function ixUpdateHandle(conn: Connection, a: { owner: PublicKey; payer: PublicKey; oldHandle: string; handle: string }) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .updateHandle(a.handle)
+    .accountsPartial({
+      owner: a.owner,
+      payer: a.payer,
+      profile: P.profilePda(a.owner),
+      oldClaim: P.handlePda(a.oldHandle),
+      newClaim: P.handlePda(a.handle),
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+}
+
+export async function fetchProfile(conn: Connection, owner: PublicKey) {
+  const { accana } = programs(conn);
+  return accana.account.profile.fetchNullable(P.profilePda(owner));
+}
+
+export async function handleTaken(conn: Connection, handle: string): Promise<boolean> {
+  return !!(await conn.getAccountInfo(P.handlePda(handle)));
+}

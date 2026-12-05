@@ -63,6 +63,19 @@ async function mockWallet(page: Page) {
     bal = me.usdc;
   }
   console.log("balance", bal);
+  // registration opens by itself for a new wallet: handle + 18+ + terms → saved on Solana
+  const handle = `qa_${kp.publicKey.toBase58().slice(0, 8).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
+  await page.waitForSelector("text=Create your account", { timeout: 15_000 });
+  await page.screenshot({ path: `${out}/register-desktop.png` });
+  await page.locator("input[placeholder=yourname]").fill(handle);
+  await page.waitForSelector("text=is free", { timeout: 10_000 });
+  await page.locator("label", { hasText: "18 or over" }).locator("input").check();
+  await page.locator("label", { hasText: "I accept the" }).locator("input").check();
+  await page.locator("button", { hasText: "Create account" }).last().click();
+  await page.waitForSelector(`text=Welcome, @${handle}`, { timeout: 40_000 });
+  const prof = (await (await fetch(`${base}/api/me?w=${kp.publicKey.toBase58()}`)).json()).profile;
+  console.log("profile on-chain:", JSON.stringify(prof));
+  if (prof?.handle !== handle || !prof.adult) throw new Error("profile not saved");
   await page.keyboard.press("Escape");
   await page.locator("header button", { hasText: "mUSDC" }).first().click();
   await page.waitForTimeout(500);
