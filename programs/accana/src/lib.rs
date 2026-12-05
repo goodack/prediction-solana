@@ -27,6 +27,8 @@ pub const MAX_LEGS: usize = 5;
 pub const BPS: u64 = 10_000;
 /// Per-epoch house cash-out budget, bps of pool capital (see math::cash_out_within_budget).
 pub const CASHOUT_BUDGET_BPS: u64 = 1_000;
+/** A leg whose match was postponed/abandoned and not played: void (odds 1.0). */
+pub const VOID_SIDE: u8 = 0;
 
 /// PREDICT pm-AMM program (devnet + mainnet share the id).
 pub const PM_AMM_ID: Pubkey = pubkey!("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
@@ -641,6 +643,9 @@ pub mod accana {
         let mut any_lost = false;
         for (i, ai) in ctx.remaining_accounts.iter().enumerate() {
             require_keys_eq!(*ai.key, a.legs[i].market, AccanaError::LegMismatch);
+            if a.legs[i].side == VOID_SIDE {
+                continue; // void leg (postponed match): it counts as won at odds 1.0
+            }
             let m = read_pm_market(ai)?;
             if !m.resolved {
                 all_won = false;
@@ -696,7 +701,7 @@ pub mod accana {
         for (i, ai) in ctx.remaining_accounts.iter().enumerate() {
             require_keys_eq!(*ai.key, a.legs[i].market, AccanaError::LegMismatch);
             let m = read_pm_market(ai)?;
-            legs[i] = (m.resolved, m.winning_side, a.legs[i].side);
+            legs[i] = if a.legs[i].side == VOID_SIDE { (true, VOID_SIDE, VOID_SIDE) } else { (m.resolved, m.winning_side, a.legs[i].side) };
             started |= m.resolved || now >= m.end_ts;
         }
         // Before any leg has kicked off nothing is known yet: a cash-out can't be worth more
@@ -796,6 +801,30 @@ pub mod accana {
         r.net_out = r.net_out.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
         p.deployed_cost = p.deployed_cost.checked_add(value as i64).ok_or(AccanaError::MathOverflow)?;
         emit!(SingleCashedOut { market, owner: ctx.accounts.owner.key(), mint, shares, value });
+        Ok(())
+    }
+
+    /// Void one leg of an open acca (its match was postponed/abandoned and not played in time,
+    /// bookmaker rule): the leg counts as won at odds 1.0 and the ticket's return is recalculated
+    /// to `new_payout` (operator-computed: payout ÷ that leg's odds). It can only go down, and never
+    /// below the stake (every leg void = stake back). The leg's market must not have resolved.
+    pub fn void_acca_leg(ctx: Context<VoidAccaLeg>, leg_index: u8, new_payout: u64) -> Result<()> {
+        let a = &mut ctx.accounts.acca;
+        require!(a.status == Status::Open as u8, AccanaError::AlreadySettled);
+        let i = leg_index as usize;
+        require!(i < a.leg_count as usize, AccanaError::BadLegCount);
+        require!(a.legs[i].side != VOID_SIDE, AccanaError::BadVoid);
+        require_keys_eq!(ctx.accounts.market.key(), a.legs[i].market, AccanaError::LegMismatch);
+        let m = read_pm_market(&ctx.accounts.market)?;
+        require!(!m.resolved, AccanaError::LegClosed);
+        let all_void = a.legs[..a.leg_count as usize].iter().enumerate().all(|(j, l)| j == i || l.side == VOID_SIDE);
+        let new_payout = if all_void { a.stake } else { new_payout };
+        require!(new_payout >= a.stake && new_payout <= a.payout, AccanaError::BadVoid);
+        let p = &mut ctx.accounts.pool;
+        p.liability = p.liability.saturating_sub(a.payout - new_payout);
+        a.legs[i].side = VOID_SIDE;
+        a.payout = new_payout;
+        emit!(AccaLegVoided { acca: a.key(), leg: leg_index, payout: new_payout });
         Ok(())
     }
 }
@@ -1085,6 +1114,17 @@ pub struct CashOutAcca<'info> {
 }
 
 #[derive(Accounts)]
+pub struct VoidAccaLeg<'info> {
+    pub operator: Signer<'info>,
+    #[account(mut, seeds = [POOL_SEED], bump = pool.bump, has_one = operator @ AccanaError::Unauthorized)]
+    pub pool: Account<'info, Pool>,
+    #[account(mut, seeds = [ACCA_SEED, acca.owner.as_ref(), &acca.nonce.to_le_bytes()], bump = acca.bump)]
+    pub acca: Account<'info, Acca>,
+    /// CHECK: the voided leg's pm-AMM market (matched against the ticket, parsed by read_pm_market).
+    pub market: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct CashOutSingle<'info> {
     pub owner: Signer<'info>,
     /// Trusted off-chain quoter co-signs the exact (market, shares, value, expiry) tx.
@@ -1233,7 +1273,7 @@ pub struct ClosedMarket {
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace, PartialEq, Eq)]
 pub struct Leg {
     pub market: Pubkey,
-    /// 1 = YES, 2 = NO (matches pm-AMM `winning_side` encoding)
+    /// 1 = YES, 2 = NO (matches pm-AMM `winning_side` encoding); 0 = void (postponed match)
     pub side: u8,
 }
 
@@ -1310,6 +1350,13 @@ pub struct AccaCashedOut {
 }
 
 #[event]
+pub struct AccaLegVoided {
+    pub acca: Pubkey,
+    pub leg: u8,
+    pub payout: u64,
+}
+
+#[event]
 pub struct SingleCashedOut {
     pub market: Pubkey,
     pub owner: Pubkey,
@@ -1376,4 +1423,6 @@ pub enum AccanaError {
     MarketStillTrading,
     #[msg("Today's cash-out budget is used up")]
     CashOutBudget,
+    #[msg("Void: leg already void, or return outside stake..payout")]
+    BadVoid,
 }

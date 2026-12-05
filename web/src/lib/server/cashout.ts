@@ -13,6 +13,7 @@ import { fairPrices } from "../feeds/fair";
 import { accaCashOut, inPlayProbs, kindProb, singleCashOut, type CashOutLeg, type PreMatch } from "../pricing/cashout";
 import type { CashOutView } from "../state-types";
 import { marketStatus, marketView } from "./state";
+import { isVoid, openingChance } from "../live/void";
 
 const U = 1e6;
 const IN_PLAY = new Set(["1H", "HT", "2H"]);
@@ -97,6 +98,11 @@ export function singleCashOutView(m: MarketState, side: "yes" | "no", shares: nu
   if (m.resolved) return { available: false, reason: "Settled" };
   // Replays re-run matches whose results are public: no house buy-backs or AMM exits on them.
   if (m.parsed?.eventId.startsWith("R")) return { available: false, reason: "No cash out on replays" };
+  // Postponed and not played within 48 h: void, so the stake comes back (at the opening price).
+  if (isVoid(m, f, now)) {
+    const value = Math.floor(shares * openingChance(m, side === "yes" ? 1 : 2) * 100) / 100;
+    if (value >= 0.01) return { available: true, value, via: "house", inPlay: false, refund: true };
+  }
   const st = marketStatus(m, now, f?.score);
   const inWindow = (m.parsed?.kind ?? "").startsWith("GW:");
   if (st === "open" && m.price != null) {

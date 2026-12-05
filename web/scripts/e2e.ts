@@ -76,7 +76,7 @@ async function main() {
   }
 
   // ---------------------------------------------------------------- markets
-  const end = (await chainNow(conn)) + 310;
+  const end = (await chainNow(conn)) + 340;
   const E1 = `t${RUN}a`, E2 = `t${RUN}b`;
   const mk = async (eventId: string, kind: Parameters<typeof H.createMarket>[1]["kind"], label: string, bps: number, seed: bigint) => {
     const r = await H.createMarket(h, { eventId, kind, label, endTs: end, priceBps: bps, seed });
@@ -139,7 +139,7 @@ async function main() {
   await expectFail("settle before any leg resolves", (async () => send(conn, [await A.ixSettleAcca(conn, accaAddr, user.publicKey, [home, over])], [deployer]))(), "NotSettleable");
   // three more tickets for the cash-out scenarios (5 each)
   const q5 = priceAcca(legs, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "2", now });
-  for (const n of [2n, 3n]) await place({ nonce: n, stake: 5n * U, mult: q5.multiplierBps, expiry: q5.expiry });
+  for (const n of [2n, 3n, 5n]) await place({ nonce: n, stake: 5n * U, mult: q5.multiplierBps, expiry: q5.expiry });
   const legsAway = [{ market: away.toBase58(), fixtureId: E1, side: 1 as const, fairProb: await fair(away) }, legs[1]];
   const q4 = priceAcca(legsAway, { stake: Number(5n * U), owner: user.publicKey.toBase58(), nonce: "4", now });
   await place({ nonce: 4n, stake: 5n * U, mult: q4.multiplierBps, expiry: q4.expiry, legs: [{ market: away, side: 1 }, { market: over, side: 1 }] });
@@ -262,6 +262,26 @@ async function main() {
     const pre = await usdc(conn, user.publicKey);
     const sig = await cashAcca(3n, BigInt(co.value), [home, over]);
     log(`(d) acca cash out in play (Chelsea won, Over 2.5 live at 40%): returns ${acc3.account.payout.toNumber() / 1e6} → paid ${((await usdc(conn, user.publicKey)) - pre).toFixed(2)} ${link(sig, url)}`);
+  }
+  // postponed match (bookmaker rule): the Over 2.5 leg of ticket 5 is void → it pays at the other
+  // legs' odds (the voided leg's odds come out of the return)
+  {
+    const t5 = P.accaPda(user.publicKey, 5n);
+    const acc5 = await A.fetchAllAccas(conn).then((xs) => xs.find((x: { publicKey: PublicKey }) => x.publicKey.equals(t5)));
+    const payout5 = BigInt(acc5.account.payout.toString());
+    const overOdds = 0.95 / legs[1].fairProb;
+    const newPayout = BigInt(Math.floor(Number(payout5) / overOdds));
+    const voidIx = async (who: Keypair, np: bigint) => send(conn, [await A.ixVoidAccaLeg(conn, { operator: who.publicKey, acca: t5, market: over, legIndex: 1, newPayout: np })], [who]);
+    await expectFail("void by someone other than the operator", voidIx(deployer, newPayout), "Unauthorized");
+    await expectFail("void that cuts the return below the stake", voidIx(operator, 4n * U), "BadVoid");
+    const lb = (await A.fetchPool(conn)).liability.toNumber();
+    log(`(e) void Over 2.5 leg of a Chelsea + Over double (postponed): returns ${Number(payout5) / 1e6} → ${Number(newPayout) / 1e6} ${link(await voidIx(operator, newPayout), url)}`);
+    await expectFail("void the same leg twice", voidIx(operator, newPayout), "BadVoid");
+    const pre = await usdc(conn, user.publicKey);
+    await send(conn, [await A.ixSettleAcca(conn, t5, user.publicKey, [home, over])], [deployer]);
+    const got = (await usdc(conn, user.publicKey)) - pre;
+    log(`    settled as won on the remaining leg (Chelsea won): +${got.toFixed(2)} | liability ${lb / 1e6} → ${(await A.fetchPool(conn)).liability.toNumber() / 1e6}`);
+    if (Math.round(got * 1e6) !== Number(newPayout)) throw new Error("void payout off");
   }
   log(`resolve Liverpool lost + wind-down: ${(await H.resolveAndWindDown(h, away, "no")).map((x) => link(x, url)).join(" ")}`);
   await expectFail("cash out a ticket whose leg has lost", cashAcca(4n, 1_000_000n, [away, over]), "LegLost");

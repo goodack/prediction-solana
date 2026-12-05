@@ -15,7 +15,7 @@ import type { Fixture, Goal } from "../feeds/types";
 import { goalTimelineMinute } from "../feeds/replay";
 import { lambdaFromOver25, windowProb, type FairPrices } from "../feeds/fair";
 import type { MarketKind } from "../chain/names";
-import { prematchOpensAt } from "../schedule";
+import { opensAtFor } from "../schedule";
 import { leagueByCode } from "../leagues";
 
 /** Pre-match kinds: football 1X2 + O/U 2.5, other sports moneyline + total. */
@@ -116,8 +116,11 @@ export function plan(i: PlanInput): Action[] {
     // Flagship leagues open automatically; any other fixture opens on demand (its first market
     // is created by /api/markets/open) and the loop completes the set.
     const lg = leagueByCode(f.league);
-    const opens = f.replay ? 0 : prematchOpensAt(f.kickoff, CFG.prematchHours);
-    const wanted = f.replay || lg?.auto || ms.some((m) => isPrematchKind(m.parsed!.kind));
+    const opens = f.replay ? 0 : opensAtFor(lg, f.kickoff);
+    // flagship + replays always; other covered leagues when Polymarket prices the game (our
+    // generic model isn't good enough to open a market on unprompted); on-demand ones once opened
+    const wanted =
+      f.replay || lg?.auto || (!!lg?.autoHours && fair?.source === "polymarket") || ms.some((m) => isPrematchKind(m.parsed!.kind));
     if (wanted && f.phase === "pre" && i.now >= opens && ko - i.now > 420 && fair) {
       const endTs = ko;
       const line = fair.totalLine ?? lg?.totalLine ?? 0;
@@ -136,7 +139,7 @@ export function plan(i: PlanInput): Action[] {
             ];
       for (const [kind, label, p] of want) {
         // thin far out, full depth near kick-off (topped up below)
-        const seed = ko - i.now > CFG.topUpHours * 3600 && !f.replay ? CFG.earlySeed : CFG.prematchSeed;
+        const seed = f.replay ? CFG.prematchSeed : lg?.auto && ko - i.now <= CFG.topUpHours * 3600 ? CFG.prematchSeed : CFG.earlySeed;
         if (!has(kind)) out.push({ type: "create", fixtureId: f.id, kind, label, endTs, priceBps: bps(p), seed, why: "pre-match" });
       }
     }
@@ -158,7 +161,8 @@ export function plan(i: PlanInput): Action[] {
     }
 
     // ---- pre-match: top early markets up to full depth in the last hours before kick-off
-    if (f.phase === "pre" && ko - i.now <= CFG.topUpHours * 3600 && ko - i.now > 600 && i.costBasis) {
+    // (flagship only: other leagues stay thin so the pool can cover many more games)
+    if (lg?.auto && f.phase === "pre" && ko - i.now <= CFG.topUpHours * 3600 && ko - i.now > 600 && i.costBasis) {
       for (const m of ms) {
         const k = m.parsed!.kind;
         if (!isPrematchKind(k) || m.resolved || m.suspended) continue;

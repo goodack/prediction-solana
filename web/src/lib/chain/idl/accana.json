@@ -1665,6 +1665,91 @@
       "args": []
     },
     {
+      "name": "void_acca_leg",
+      "docs": [
+        "Void one leg of an open acca (its match was postponed/abandoned and not played in time,",
+        "bookmaker rule): the leg counts as won at odds 1.0 and the ticket's return is recalculated",
+        "to `new_payout` (operator-computed: payout ÷ that leg's odds). It can only go down, and never",
+        "below the stake (every leg void = stake back). The leg's market must not have resolved."
+      ],
+      "discriminator": [
+        254,
+        4,
+        211,
+        179,
+        167,
+        92,
+        151,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "acca",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  99,
+                  99,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "acca.owner",
+                "account": "Acca"
+              },
+              {
+                "kind": "account",
+                "path": "acca.nonce",
+                "account": "Acca"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        }
+      ],
+      "args": [
+        {
+          "name": "leg_index",
+          "type": "u8"
+        },
+        {
+          "name": "new_payout",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "withdraw_protocol_fees",
       "discriminator": [
         11,
@@ -1841,6 +1926,19 @@
         125,
         76,
         232
+      ]
+    },
+    {
+      "name": "AccaLegVoided",
+      "discriminator": [
+        39,
+        146,
+        45,
+        146,
+        196,
+        44,
+        122,
+        139
       ]
     },
     {
@@ -2062,6 +2160,11 @@
       "code": 6027,
       "name": "CashOutBudget",
       "msg": "Today's cash-out budget is used up"
+    },
+    {
+      "code": 6028,
+      "name": "BadVoid",
+      "msg": "Void: leg already void, or return outside stake..payout"
     }
   ],
   "types": [
@@ -2141,6 +2244,26 @@
           },
           {
             "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AccaLegVoided",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "acca",
+            "type": "pubkey"
+          },
+          {
+            "name": "leg",
+            "type": "u8"
+          },
+          {
+            "name": "payout",
             "type": "u64"
           }
         ]
@@ -2321,7 +2444,7 @@
           {
             "name": "side",
             "docs": [
-              "1 = YES, 2 = NO (matches pm-AMM `winning_side` encoding)"
+              "1 = YES, 2 = NO (matches pm-AMM `winning_side` encoding); 0 = void (postponed match)"
             ],
             "type": "u8"
           }

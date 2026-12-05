@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accaCashOut, CASHOUT_MARGIN, inPlayProbs, kindProb, matchLambdas, minutesLeftFraction, singleCashOut, type PreMatch } from "./cashout";
+import { accaCashOut, inPlayProbs, kindProb, matchLambdas, minutesLeftFraction, singleCashOut, type PreMatch } from "./cashout";
 import { offeredDecimal } from "./acca";
 
 const pre: PreMatch = { home: 0.5, draw: 0.27, away: 0.23, over25: 0.55 };
@@ -35,15 +35,17 @@ describe("in-play model", () => {
 });
 
 describe("acca cash out", () => {
-  it("costs the margin straight after placing, and never pays the full return", () => {
-    const probs = [0.5, 0.6, 0.7];
-    const payout = Math.floor(10 * U * offeredDecimal(probs));
-    const r = accaCashOut(payout, probs.map((prob) => ({ state: "open" as const, prob, inPlay: false })));
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    // stake × (1 − leg margin)^n × (1 − cash-out margin)^n, give or take rounding
-    expect(r.value / U).toBeCloseTo(10 * 0.95 ** 3 * (1 - CASHOUT_MARGIN) ** 3, 0);
-    expect(r.value).toBeLessThan(10 * U);
+  it("returns about 90% of the stake straight after placing (never above fair value)", () => {
+    for (const probs of [[0.5], [0.5, 0.6], [0.5, 0.6, 0.7]]) {
+      const payout = Math.floor(10 * U * offeredDecimal(probs));
+      const r = accaCashOut(payout, probs.map((prob) => ({ state: "open" as const, prob, inPlay: false })));
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const fair = payout * probs.reduce((a, p) => a * p, 1);
+      expect(r.value).toBeLessThanOrEqual(fair);
+      // 90% of stake, unless the ticket's own fair value is lower (long accas: 0.95^n compounding)
+      expect(r.value / U).toBeCloseTo(Math.min(9, (0.99 * fair) / U), 0);
+    }
   });
 
   it("is worth more once a leg has won, and nothing once a leg has lost", () => {

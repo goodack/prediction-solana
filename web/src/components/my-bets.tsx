@@ -102,7 +102,7 @@ function CashOutButton({ co, label, onCashOut }: { co?: CashOutView; label: stri
       aria-label={armed ? `Confirm cash out of ${label} for ${usd(co.value)} mUSDC` : `Cash out ${label} for ${usd(co.value)} mUSDC`}
       className={`num h-11 shrink-0 rounded-s px-3 text-sm font-semibold transition-colors disabled:opacity-60 lg:h-9 ${armed || busy ? "bg-flare text-night" : "text-flare ring-1 ring-flare hover:bg-flare/10"}`}
     >
-      {busy ? (co.inPlay ? "Checking…" : "Cashing out") : armed ? `Confirm ${usd(co.value)}` : `Cash out ${usd(co.value)}`}
+      {busy ? (co.inPlay ? "Checking…" : co.refund ? "Refunding" : "Cashing out") : armed ? `Confirm ${usd(co.value)}` : co.refund ? `Claim refund ${usd(co.value)}` : `Cash out ${usd(co.value)}`}
     </button>
   );
 }
@@ -200,9 +200,10 @@ function AccaCard({ a }: { a: AccaView }) {
             <li key={l.market} className={`flex items-center gap-2 rounded-s px-2 py-1.5 text-sm ${l.result === "won" ? "settle" : ""}`}>
               <span
                 aria-label={l.result}
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${l.result === "won" ? "pop bg-proof" : l.result === "lost" ? "bg-muted" : "border border-muted"}`}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${l.result === "won" ? "pop bg-proof" : l.result === "lost" ? "bg-muted" : l.result === "void" ? "border border-dashed border-muted" : "border border-muted"}`}
               />
-              <span className="min-w-0 flex-1 truncate">{pick}</span>
+              <span className={`min-w-0 flex-1 truncate ${l.result === "void" ? "text-muted line-through" : ""}`}>{l.result === "void" && l.kind === "OU25" ? "Over/under 2.5" : pick}</span>
+              {l.result === "void" && <span className="text-xs text-muted">Void, postponed</span>}
               <span className="truncate text-xs text-muted">{name}</span>
             </li>
           );

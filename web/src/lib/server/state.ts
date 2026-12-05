@@ -211,7 +211,7 @@ export async function getMe(wallet: PublicKey): Promise<MeView> {
             : undefined,
         legs: legs.map((l) => {
           const m = byAddr.get(l.market.toBase58());
-          const result: "won" | "lost" | "pending" = m?.resolved ? (m.winningSide === l.side ? "won" : "lost") : "pending";
+          const result: "won" | "lost" | "pending" | "void" = l.side === 0 ? "void" : m?.resolved ? (m.winningSide === l.side ? "won" : "lost") : "pending";
           return { market: l.market.toBase58(), side: l.side, fixtureId: m?.parsed?.eventId, kind: m?.parsed?.kind, label: m?.parsed?.label, status: m ? marketStatus(m, now) : undefined, result };
         }),
       };

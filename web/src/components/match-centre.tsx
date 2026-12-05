@@ -5,7 +5,7 @@ import { useApp } from "./store";
 import { ballState, isLive, kickoffTime, dayLabel, marketsOf, twoWay, windowRange } from "./fixture-utils";
 import { leagueByCode } from "@/lib/leagues";
 import { MatchData } from "./match-data";
-import { prematchOpensAt } from "@/lib/schedule";
+import { opensAtFor } from "@/lib/schedule";
 
 const BALL_TEXT = { live: "Markets live", suspended: "Suspended", settled: "All settled", idle: "Pre-match" } as const;
 
@@ -327,11 +327,17 @@ function OpenBetting({ f }: { f: FixtureView }) {
   const { openBetting, opening, state } = useApp();
   const now = state?.serverTime ?? 0;
   const ko = new Date(f.kickoff).getTime() / 1000;
-  const opensAt = prematchOpensAt(f.kickoff);
+  const lg = leagueByCode(f.league);
+  const opensAt = opensAtFor(lg, f.kickoff);
   let body: React.ReactNode;
   if (f.phase !== "pre") body = <p className="text-sm text-muted">{f.phase === "FT" ? "There were no markets on this match." : "No markets on this match. Live scores keep updating here."}</p>;
   else if (now < opensAt)
-    body = <p className="text-sm text-muted">Betting can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
+    body = (
+      <p className="text-sm text-muted">
+        {lg?.autoHours ? "Odds open automatically" : "Betting can open"} from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })},{" "}
+        {lg?.autoHours ?? 48} hours before the start.
+      </p>
+    );
   else if (ko - now < 30 * 60) body = <p className="text-sm text-muted">Too close to the start to open markets.</p>;
   else
     body = (

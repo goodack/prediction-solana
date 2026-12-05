@@ -1,18 +1,27 @@
 /**
  * Cash-out pricing (pure; shared by the relay, /api/me and the tests).
  *
- * A bet is worth its payout × the chance it still wins. The house buys it back at that fair value
- * less a margin per leg that is still undecided: 3% per leg before kick-off, 6% per leg in play
- * (the live price comes from our model and the feed lags, so the house charges more). Legs that
- * have already won count as certain; a lost leg means there is nothing to cash out.
+ * Bookmaker norm: cashing out straight after placing returns ~90% of the stake. A ticket's
+ * locked odds already carry the acca margin (1 − m per leg), so we undo that margin on the legs
+ * still to play and keep 10%:
+ *     value = 90% × payout × Π(live chance of each undecided leg) ÷ (1 − m)^undecided
+ * At placement (chances unchanged) that is exactly 90% of the stake; as legs win or prices move it
+ * tracks the ticket's value. It is never more than the ticket's fair value (payout × Π chance;
+ * 99% before kick-off, 94% in play, where the live price comes from our model and the feed lags),
+ * so cashing out can't beat holding on. Legs that have won count as certain; a lost leg means
+ * there is nothing to cash out.
  *
  * In play, football match-result and Over/Under 2.5 legs are priced with an independent-Poisson
  * model: the pre-match fair prices fix each side's expected goals, and the goals still to come
  * scale with the minutes left, starting from the live score.
  */
 import { lambdaFromOver25 } from "../feeds/fair";
+import { LEG_MARGIN } from "./acca";
 
-export const CASHOUT_MARGIN = 0.03;
+/** Share of the stake returned on an immediate cash-out (bookmaker norm). */
+export const CASHOUT_RETURN = 0.9;
+/** Cash-out never pays more than this share of the ticket's fair value. */
+export const CASHOUT_MARGIN = 0.01;
 export const CASHOUT_MARGIN_INPLAY = 0.06;
 export const CASHOUT_TTL_SECS = 20;
 /** Smallest cash-out the house pays (base units, 0.01 mUSDC). */
@@ -117,19 +126,21 @@ export type CashOutResult = { ok: true; value: number; fair: number } | { ok: fa
 /** Value of an acca ticket (base units): payout × Π(chance) × Π(1 − margin) over undecided legs. */
 export function accaCashOut(payout: number, legs: CashOutLeg[]): CashOutResult {
   let prob = 1;
-  let keep = 1;
   let open = 0;
+  let inPlay = false;
   for (const l of legs) {
     if (l.state === "lost") return { ok: false, reason: "A leg has lost" };
     if (l.state === "unpriced") return { ok: false, reason: l.reason };
     if (l.state === "won") continue;
     open++;
     prob *= Math.min(Math.max(l.prob, 0), 1);
-    keep *= 1 - (l.inPlay ? CASHOUT_MARGIN_INPLAY : CASHOUT_MARGIN);
+    inPlay ||= l.inPlay;
   }
   if (open === 0) return { ok: false, reason: "Every leg has won: it pays out in full" };
   const fair = payout * prob;
-  const value = Math.floor((fair * keep) / MIN_CASHOUT) * MIN_CASHOUT;
+  const norm = (CASHOUT_RETURN * fair) / Math.pow(1 - LEG_MARGIN, open);
+  const cap = fair * (1 - (inPlay ? CASHOUT_MARGIN_INPLAY : CASHOUT_MARGIN));
+  const value = Math.floor(Math.min(norm, cap) / MIN_CASHOUT) * MIN_CASHOUT;
   if (value < MIN_CASHOUT) return { ok: false, reason: "Worth less than 0.01 now" };
   if (value >= payout) return { ok: false, reason: "Settling" };
   return { ok: true, value, fair: Math.floor(fair) };

@@ -285,3 +285,11 @@ export async function ixCashOutSingle(
     })
     .instruction();
 }
+
+export async function ixVoidAccaLeg(conn: Connection, a: { operator: PublicKey; acca: PublicKey; market: PublicKey; legIndex: number; newPayout: bigint | number }) {
+  const { accana } = programs(conn);
+  return accana.methods
+    .voidAccaLeg(a.legIndex, bn(a.newPayout))
+    .accountsPartial({ operator: a.operator, pool: P.poolPda(), acca: a.acca, market: a.market })
+    .instruction();
+}

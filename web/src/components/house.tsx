@@ -58,7 +58,7 @@ export function House() {
       <header className="space-y-2">
         <h1 className="font-display text-dl">Own the house</h1>
         <p className="max-w-prose text-muted">
-          The community pool is the bookmaker. It seeds every market, backs every acca and takes the other side of every bet. Deposit test mUSDC for shares; the bookmaker&apos;s margin raises the share price.
+          The community pool is the bookmaker. It provides the liquidity in every market (on PREDICT&apos;s pm-AMM, priced from Polymarket), backs every acca and pays every winner. Deposit test mUSDC for shares; the bookmaker&apos;s margin raises the share price.
         </p>
       </header>
 

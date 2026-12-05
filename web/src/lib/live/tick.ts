@@ -15,6 +15,7 @@ import { allFixtures } from "./fixtures";
 import { leagueByCode } from "../leagues";
 import { CFG, plan, type Action } from "./plan";
 import { planAutoReplay } from "./autoreplay";
+import { isVoid, openingChance, payoutWithoutLeg } from "./void";
 
 export interface TickCtx {
   conn: Connection;
@@ -59,7 +60,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     const ko = new Date(f.kickoff).getTime() / 1000;
     // price only what the loop may act on: flagship leagues, replays, and fixtures with markets
     const lg = leagueByCode(f.league);
-    const active = !!f.replay || !!lg?.auto || markets.some((m) => m.parsed?.eventId === f.id);
+    const active = !!f.replay || !!lg?.auto || markets.some((m) => m.parsed?.eventId === f.id) || (!!lg?.autoHours && ko - now < (lg.autoHours + 1) * 3600);
     const relevant = active && (f.phase === "1H" || f.phase === "2H" || f.phase === "live" || (f.phase === "pre" && ko - now < (CFG.prematchHours + 1) * 3600));
     if (relevant) fair.set(f.id, await fairFor(f, markets));
   }
@@ -81,6 +82,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
   const byAddr = new Map(markets.map((m) => [m.address, m]));
+  let budget: { ok: boolean; why: string } | undefined;
   for (const a of actions) {
     try {
       if (a.type === "suspend") {
@@ -88,6 +90,16 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
         log(`SUSPEND ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} (${a.reason}) ${sig ?? "noop"}`);
         await H.redeemInventory(h, new PublicKey(a.market)).catch(() => null);
       } else if (a.type === "create") {
+        // automatic markets outside the flagship leagues spend from a budget: keep free pool
+        // capital and the authority's SOL (market rent) for flagship games, replays and accas
+        const lgA = leagueByCode(fixtures.find((f) => f.id === a.fixtureId)?.league ?? "");
+        if (!a.kind.startsWith("GW:") && !lgA?.auto && lgA?.autoHours && !markets.some((m) => m.parsed?.eventId === a.fixtureId)) {
+          budget ??= await autoBudget(ctx);
+          if (!budget.ok) {
+            log(`SKIP auto-open ${a.fixtureId}: ${budget.why}`);
+            continue;
+          }
+        }
         if (a.kind.startsWith("GW:")) {
           // re-read the chain: another loop may have opened a window seconds ago
           const fresh = await fetchMarketsByAuthority(ctx.conn, authority);
@@ -122,24 +134,48 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   // accas, LP settlements, epoch: every ~15 s is plenty
   if (now % 15 >= 3 && !ctx.forceCrank) return { actions, errors };
-  await crankAccas(ctx, markets).catch((e) => errors.push(`accas: ${(e as Error).message}`));
+  await crankAccas(ctx, markets, fixtures, now).catch((e) => errors.push(`accas: ${(e as Error).message}`));
   await crankPool(ctx, now, fixtures, markets).catch((e) => errors.push(`pool: ${(e as Error).message}`));
   await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
   return { actions, errors };
 }
 
-async function crankAccas(ctx: TickCtx, markets: MarketState[]) {
+/** Can the loop open more non-flagship markets right now? (free capital + rent SOL floors) */
+async function autoBudget(ctx: TickCtx): Promise<{ ok: boolean; why: string }> {
+  const pool = await A.fetchPool(ctx.conn);
+  const vault = await H.vaultBalance(ctx.conn);
+  const owed = BigInt(pool.liability.toString()) + BigInt(pool.pendingDeposits.toString()) + BigInt(pool.claimable.toString()) + BigInt(pool.protocolFees.toString());
+  const free = vault - owed;
+  if (free < 2_500_000_000n) return { ok: false, why: `free capital ${Number(free) / 1e6} below 2,500` };
+  const sol = (await ctx.conn.getBalance(P.authorityPda())) / 1e9;
+  if (sol < 0.5) return { ok: false, why: `authority SOL ${sol.toFixed(2)} below 0.5 (market rent)` };
+  return { ok: true, why: "" };
+}
+
+async function crankAccas(ctx: TickCtx, markets: MarketState[], fixtures: Fixture[], now: number) {
   const byAddr = new Map(markets.map((m) => [m.address, m]));
+  const fixtureOf = new Map(fixtures.map((f) => [f.id, f]));
   const accas = await A.fetchAllAccas(ctx.conn);
   for (const { publicKey, account: a } of accas) {
     if (a.status !== 0) continue;
     const legs = a.legs.slice(0, a.legCount);
+    // Postponed and not played within 48 h: void the leg (bookmaker rule), one per pass.
+    let payout = BigInt(a.payout.toString());
+    for (const [i, l] of legs.entries()) {
+      const m = byAddr.get(l.market.toBase58());
+      if (l.side === 0 || !m || !isVoid(m, fixtureOf.get(m.parsed?.eventId ?? ""), now)) continue;
+      const np = BigInt(payoutWithoutLeg(Number(payout), a.stake.toNumber(), openingChance(m, l.side)));
+      const sig = await send(ctx.conn, [await A.ixVoidAccaLeg(ctx.conn, { operator: ctx.operator.publicKey, acca: publicKey, market: l.market, legIndex: i, newPayout: np })], [ctx.operator]);
+      ctx.log?.(`VOID leg ${i} of acca ${publicKey.toBase58()} (${m.parsed?.eventId} postponed): returns ${Number(payout) / 1e6} → ${Number(np) / 1e6} ${sig}`);
+      l.side = 0;
+      payout = np;
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const states = legs.map((l: any) => ({ l, m: byAddr.get(l.market.toBase58()) }));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const lost = states.some((s: any) => s.m?.resolved && s.m.winningSide !== s.l.side);
+    const lost = states.some((s: any) => s.l.side !== 0 && s.m?.resolved && s.m.winningSide !== s.l.side);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const won = states.every((s: any) => s.m?.resolved && s.m.winningSide === s.l.side);
+    const won = states.every((s: any) => s.l.side === 0 || (s.m?.resolved && s.m.winningSide === s.l.side));
     if (!lost && !won) continue;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ix = await A.ixSettleAcca(ctx.conn, publicKey, a.owner, legs.map((l: any) => l.market));
@@ -159,7 +195,9 @@ async function crankPool(ctx: TickCtx, now: number, fixtures: Fixture[], markets
   // only fixtures we have markets on matter (other leagues' games don't touch the pool)
   const ours = new Set(markets.filter((m) => !m.resolved).map((m) => m.parsed?.eventId));
   const inPlay = fixtures.some((f) => ours.has(f.id) && (f.phase === "1H" || f.phase === "HT" || f.phase === "2H" || f.phase === "live"));
-  const unsettled = markets.some((m) => !m.resolved && m.endTs <= now);
+  const fx = new Map(fixtures.map((f) => [f.id, f]));
+  // void (postponed, unplayed) markets carry no result: valued at cost, they don't block the epoch
+  const unsettled = markets.some((m) => !m.resolved && m.endTs <= now && !isVoid(m, fx.get(m.parsed?.eventId ?? ""), now));
   let stale = false;
   if (due && hourUtc >= 5 && hourUtc < 7 && !inPlay && !unsettled) {
     // The epoch values open markets at cost and open accas at their stake, which is only fair

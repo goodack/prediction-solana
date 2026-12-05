@@ -53,7 +53,7 @@ export interface StateView {
 
 /** What an open bet would pay if cashed out now. */
 export type CashOutView =
-  | { available: true; value: number; via: "amm" | "house"; inPlay: boolean }
+  | { available: true; value: number; via: "amm" | "house"; inPlay: boolean; refund?: boolean }
   | { available: false; reason: string };
 
 export interface PositionView {
@@ -76,7 +76,7 @@ export interface AccaLegView {
   kind?: string;
   label?: string;
   status?: MarketStatus;
-  result?: "won" | "lost" | "pending";
+  result?: "won" | "lost" | "pending" | "void";
 }
 
 export interface AccaView {

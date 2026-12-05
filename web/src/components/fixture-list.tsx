@@ -1,13 +1,13 @@
 "use client";
 import type { FixtureView } from "@/lib/state-types";
 import { LEAGUES, leagueByCode } from "@/lib/leagues";
-import { prematchOpensAt } from "@/lib/schedule";
+import { opensAtFor } from "@/lib/schedule";
 import { Crest, LiveDot, OddsButton } from "./primitives";
 import { useApp } from "./store";
 import { dayLabel, isLive, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
-function opensAt(kickoff: string): string {
-  const t = new Date(prematchOpensAt(kickoff) * 1000);
+function opensAt(lg: Parameters<typeof opensAtFor>[0], kickoff: string): string {
+  const t = new Date(opensAtFor(lg, kickoff) * 1000);
   return `${t.toLocaleDateString("en-GB", { weekday: "short" })} ${t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
@@ -47,7 +47,7 @@ function RowAction({ f }: { f: FixtureView }) {
   if (f.phase !== "pre") return <span className="w-[172px]" />;
   const now = state?.serverTime ?? 0;
   const ko = new Date(f.kickoff).getTime() / 1000;
-  if (now < prematchOpensAt(f.kickoff)) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Odds from {opensAt(f.kickoff)}</span>;
+  if (now < opensAtFor(lg, f.kickoff)) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Odds from {opensAt(lg, f.kickoff)}</span>;
   if (!lg?.auto && ko - now > 30 * 60) {
     return (
       <span className="flex w-[172px] justify-end">

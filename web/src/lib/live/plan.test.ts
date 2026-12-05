@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { FairPrices } from "../feeds/fair";
 import type { MarketState } from "../chain/pmamm";
 import type { Fixture } from "../feeds/types";
 import { replayAt, replayDurationSecs, type ReplayId } from "../feeds/replay";
@@ -244,8 +245,14 @@ describe("other sports", () => {
     address: kind, marketId: "0", authority: "pda", name: "", parsed: { eventId: nba.id, kind, label }, startTs: 0, endTs: ko,
     lZero: 1, reserveYes: 0, reserveNo: 0, lastAccrualTs: 0, totalLpShares: "1", resolved: false, winningSide: 0, initialPriceBps: 5000, price: 0.5, suspended: false, ...extra,
   });
-  it("doesn't open non-flagship leagues by itself", () => {
-    expect(plan({ now: ko - 10 * 3600, fixtures: [nba], markets: [], closed: new Set(), fair: fairN }).filter((a) => a.type === "create")).toHaveLength(0);
+  it("opens other covered leagues automatically inside their window, only on Polymarket prices", () => {
+    const creates = (now: number, fair: Map<string, FairPrices>) => plan({ now, fixtures: [nba], markets: [], closed: new Set(), fair }).filter((a) => a.type === "create");
+    expect(creates(ko - 13 * 3600, fairN)).toHaveLength(0); // NBA opens 12 h ahead
+    expect(creates(ko - 10 * 3600, fairN).map((a) => a.type === "create" && a.kind)).toEqual(["ML:H", "ML:A", "TOT"]);
+    const modelOnly = new Map([...fairN].map(([k, v]) => [k, { ...v, source: "model" as const }]));
+    expect(creates(ko - 10 * 3600, modelOnly)).toHaveLength(0); // our generic model isn't enough
+    const college = { ...nba, league: "cbb", id: "cbb:1" };
+    expect(plan({ now: ko - 10 * 3600, fixtures: [college], markets: [], closed: new Set(), fair: new Map([["cbb:1", [...fairN.values()][0]]]) }).filter((a) => a.type === "create")).toHaveLength(0);
   });
   it("completes moneyline + total once betting has been opened on demand", () => {
     const acts = plan({ now: ko - 10 * 3600, fixtures: [nba], markets: [mk("ML:H", "Lakers")], closed: new Set(), fair: fairN }).filter((a) => a.type === "create");
