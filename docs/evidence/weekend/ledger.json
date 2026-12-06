@@ -1963,6 +1963,488 @@
       "sig": "wZhNCETCESiKG2zbvtuR3MXSBsnErcVZXejR5DmF7FBT2snRa76LHZL3761w1JiVB2b496EwQwm2N6wQCst7Wnd",
       "shares": 3.99517,
       "odds": 1.332
+    },
+    {
+      "id": "inplay-75",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:00:39.757Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "FMDUaRjuM5RhJ5A8eTHXZcSGGFfNzZZ83jUhSgPYrdYG",
+          "fixtureId": "401879210",
+          "kind": "GW:29941500",
+          "label": "24-34@2-0",
+          "side": "yes",
+          "pick": "Goal 24-34'"
+        }
+      ],
+      "sig": "2CgVBJJJKe568SBQcAdKcAzqg3LzVJRFdFxH7Ewzd1rKSai9ppc8YWYy1Cgn65jVuDh5d84BWMwFrFhzNeuujjTt",
+      "shares": 9.179468,
+      "odds": 3.06
+    },
+    {
+      "id": "inplay-76",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:08:37.096Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "AL911KoyrPaPeuumPx1tELZp6fA2Z6zj4To7HE376JBf",
+          "fixtureId": "401879210",
+          "kind": "GW:29941508",
+          "label": "32-42@3-0",
+          "side": "yes",
+          "pick": "Goal 32-42'"
+        }
+      ],
+      "sig": "tsYQXtfs2419QEVaaG1J55MevyCd3Tp1sLMSba46JWiV2LwsUgbf2qh29bAmLHoUDsk7WXLNhieSADhpmNvVAZu",
+      "shares": 9.179667,
+      "odds": 3.06
+    },
+    {
+      "id": "inplay-77",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:30:49.785Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "7bbTjr7qZxDsJCan38Z7vUnJa2ccJ4CURKfxH3GvvTcK",
+          "fixtureId": "401878747",
+          "kind": "GW:29941530",
+          "label": "2-12@0-0",
+          "side": "no",
+          "pick": "No goal 2-12'"
+        }
+      ],
+      "sig": "3HJaYrsWkSb5f7z131Tq7rTdZKj5vNUjTWquunYhiEceVovu2U3Vhe2JSwf3SopdCoFAgfNmCmshoAipGEwEAr2v",
+      "shares": 3.774796,
+      "odds": 1.258,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T17:31:43.676Z",
+        "expect": 2.88,
+        "got": 2.880555,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Nott'm Forest v Brighton 2' 0-0",
+        "sig": "4bnRucJzMUJQwbhvPDnjJHGBfDw1duv82J62Wv5kECCnMa6ZMot5XnYgAdY93wyrWsQuXt9yqLr9KT76cLeKjrqr"
+      }
+    },
+    {
+      "id": "inplay-78",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:42:25.818Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "5p6dEtZfWJjSKuAy2D8aEwFcAEoKbz4SEUvb3vutJ3N5",
+          "fixtureId": "401878747",
+          "kind": "GW:29941542",
+          "label": "13-23@0-0",
+          "side": "yes",
+          "pick": "Goal 13-23'"
+        }
+      ],
+      "sig": "4gyKLowRnqsAoEdubSLpacbM7a8VnEaEFUkG6BmMVSavtny74AR6xUy5eDFCuAhW7TFSuZYdpQVQ8W7dTV9dFRFC",
+      "shares": 12.102805,
+      "odds": 4.034
+    },
+    {
+      "id": "inplay-79",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:43:16.126Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "5pzh3dEyC126oxfe1vRZT4DLerfHHh5MFSxUyW5t4bvm",
+          "fixtureId": "401879210",
+          "kind": "GW:29941543",
+          "label": "47-57@3-0",
+          "side": "yes",
+          "pick": "Goal 47-57'"
+        }
+      ],
+      "sig": "2PJgmS2HnDAEWqxEZ2vWzSdyYo4CKZbNunzc9ko6SETXuHsnHFXLKuGomBv2bkiKPDUGS2CZPq92ajsqtaDrQfN2",
+      "shares": 9.182803,
+      "odds": 3.061
+    },
+    {
+      "id": "inplay-80",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:51:29.840Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "13AJpz5Yku6FFhzphYL32bTeCVCsxuAkzB4zHkCKe9Kh",
+          "fixtureId": "401879210",
+          "kind": "GW:29941551",
+          "label": "55-65@3-1",
+          "side": "yes",
+          "pick": "Goal 55-65'"
+        }
+      ],
+      "sig": "2jt8SWCaeMYLPMd5WGWL1vzURMuvw5BJgmnh47Efrgbon1GovqNMseMzQBD4QtiahKkfnmh4agVn9F4PVv4GidVn",
+      "shares": 9.179871,
+      "odds": 3.06
+    },
+    {
+      "id": "inplay-81",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T17:53:25.619Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "6PPszZS3KE2y37ZTvPTpx2yu4NiPfE8gjPdQcfzuGwqz",
+          "fixtureId": "401878747",
+          "kind": "GW:29941553",
+          "label": "24-34@0-0",
+          "side": "yes",
+          "pick": "Goal 24-34'"
+        }
+      ],
+      "sig": "5EWkQTVg7pD5GZCEcqbgvYTBjELafza92PoNJEowyvBMWy32cUCvPBRBzssC7eDH9yq8XyTz4oQr6KYomcST8nMF",
+      "shares": 10.703432,
+      "odds": 3.568
+    },
+    {
+      "id": "inplay-82",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:02:41.292Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "3HKe58z8CGGrDChfuLBmGQ34WaQbYNepXqMNuNSd6cSN",
+          "fixtureId": "401879210",
+          "kind": "GW:29941562",
+          "label": "66-76@3-1",
+          "side": "yes",
+          "pick": "Goal 66-76'"
+        }
+      ],
+      "sig": "3UoTFkWQWjmanw7dQPKfhjHfGnHF9K1AfxSJxXEixXC6y8PhJfCdN7WuhDAPE23t9CBwP3j8weyE7o6bd2Dn76bb",
+      "shares": 8.006137,
+      "odds": 2.669
+    },
+    {
+      "id": "inplay-83",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:04:36.417Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "9mDQFhFJM548ssyy8Q9wyuALa26WNVjv5fAnbrKsxp12",
+          "fixtureId": "401878747",
+          "kind": "GW:29941564",
+          "label": "35-45@0-0",
+          "side": "no",
+          "pick": "No goal 35-45'"
+        }
+      ],
+      "sig": "5fcJQSeL8f9B8FZjd4M4JZtb7Kr2wvGN2WAbB4gtzwhdBjDw55RpFU6yerftuw5trZiwyj87v8tEc2vWGeYHuB2g",
+      "shares": 4.318282,
+      "odds": 1.439
+    },
+    {
+      "id": "inplay-84",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:13:33.022Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "Aon1dm1zBbhs9pvTv7d3pHkcxmduKyDuVWTLCuj3bLkZ",
+          "fixtureId": "401879210",
+          "kind": "GW:29941573",
+          "label": "77-87@3-1",
+          "side": "yes",
+          "pick": "Goal 77-87'"
+        }
+      ],
+      "sig": "5kwvsSE2L2S6vaVf691WhtxdqbckeKyLGH7dVUHUta9v8A1kjkR11WPhPNCFKdaw3KTjy9nz66uLUDojz4TEL988",
+      "shares": 8.007727,
+      "odds": 2.669
+    },
+    {
+      "id": "inplay-85",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:33:37.267Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "FJ4W3oehoXw58rW7gU3vcaEYoULmbH7jFpz4aJ3QHPYU",
+          "fixtureId": "401878747",
+          "kind": "GW:29941593",
+          "label": "47-57@0-0",
+          "side": "no",
+          "pick": "No goal 47-57'"
+        }
+      ],
+      "sig": "3K9yFK5nmi4jeBPevKFuYkfdmjnGhcKKfUZ2c8qDscPNmjeBPeLxb9uYyZhPBM4LpxS6nUaozSiiqfJQcfNPra6N",
+      "shares": 3.947676,
+      "odds": 1.316
+    },
+    {
+      "id": "inplay-86",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:45:25.874Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "E4oGkusLim41HgsvVZ42rdzF33kJE9XBamwutmYVNEAd",
+          "fixtureId": "401878747",
+          "kind": "GW:29941605",
+          "label": "58-68@0-0",
+          "side": "no",
+          "pick": "No goal 58-68'"
+        }
+      ],
+      "sig": "4S9NgSEY6hioWnw73AxvcG8mN6JyPuA9wATfPZrnnQj82s4aSS5cEBjJ1kTkA2iGxVRoWFJAuvoRzJ9yRD1BeFxo",
+      "shares": 3.947577,
+      "odds": 1.316
+    },
+    {
+      "id": "inplay-87",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T18:55:46.046Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "FJte6TQH12m9DNB4c6KEN1AuGssKsh5VsQuPsRobLD5J",
+          "fixtureId": "401878747",
+          "kind": "GW:29941615",
+          "label": "69-79@0-0",
+          "side": "no",
+          "pick": "No goal 69-79'"
+        }
+      ],
+      "sig": "8g78YwQBHPiLn6FYcbykd7xdAv5CuJG8MC5JXTVeHuSbXKYgHhmnVDNAYwtKAb8TMYuUuHz7GcXGZGKB1ngH3fG",
+      "shares": 4.191007,
+      "odds": 1.397
+    },
+    {
+      "id": "inplay-88",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T19:07:04.897Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "2kW6jf7fCQcmxQtAEEo5ei7qBxkpSQrBXG462DwFAJ2E",
+          "fixtureId": "401878747",
+          "kind": "GW:29941626",
+          "label": "80-90@0-0",
+          "side": "no",
+          "pick": "No goal 80-90'"
+        }
+      ],
+      "sig": "2cvDGQjv36PJ26kKDsmNuHs3QAuf6bNtqUjDrkRYySzoi6oq8BwH2csGxbyyTH9xmKUVG3EgyqmQmAXYnXubBgBV",
+      "shares": 4.668316,
+      "odds": 1.556
+    },
+    {
+      "id": "inplay-89",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T20:00:39.339Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "DHZcgtLmwHjYheqMjY9JQvzWwAs57bi1HhzuHMWjJiCq",
+          "fixtureId": "401879214",
+          "kind": "GW:29941680",
+          "label": "2-12@0-0",
+          "side": "yes",
+          "pick": "Goal 2-12'"
+        }
+      ],
+      "sig": "2rjVniDjMQpEiRBuErPiZS4Q8Yr3gH2gBjNoHgFUbV9Duonc8LdwmsB84HUQvFXLQ88VmdocFH6QZM788BZr1VA1",
+      "shares": 10.56808,
+      "odds": 3.523,
+      "plan": "gw",
+      "cashOut": {
+        "at": "2026-12-05T20:01:31.549Z",
+        "expect": 2.88,
+        "got": 2.876431,
+        "via": "amm",
+        "inPlay": true,
+        "minute": "Brentford v Man City 2' 0-0",
+        "sig": "7yA9jB4ArrjHjPjKMCoCK4vHvxPWdjednRJbiPkpK9DTUK3Lpub8tbhYkG38p1ft5uHBYofTmtm5TDaJ6mM2V2o"
+      }
+    },
+    {
+      "id": "inplay-90",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T20:12:23.087Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "DGWdozzqpm8x3XG6ZbBZRodwR21R7DXwiKXLGdSvsUtR",
+          "fixtureId": "401879214",
+          "kind": "GW:29941692",
+          "label": "13-23@0-0",
+          "side": "no",
+          "pick": "No goal 13-23'"
+        }
+      ],
+      "sig": "28Bx24dvKQwVQkxnfj18zVd4Aocz9oryZRBDfRxabhmKZmY4QSEmgpQGh3HoeMkEakS5XZdCmiLDZDMed3eW45oa",
+      "shares": 3.967919,
+      "odds": 1.323
+    },
+    {
+      "id": "inplay-91",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T20:23:22.813Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "F7BmqXDYADgRcWXrQi4D3KzAogXD3YbwQFo2nd722JuP",
+          "fixtureId": "401879214",
+          "kind": "GW:29941703",
+          "label": "24-34@0-0",
+          "side": "no",
+          "pick": "No goal 24-34'"
+        }
+      ],
+      "sig": "4QER1BJVj65rszdihoJWpo3tVUkG3BjB8xRLvwoSJ7pYM3YhchgZbxqmFenHfwhdJhm1oMWczVJ7wsy4wBKkTcCd",
+      "shares": 4.186292,
+      "odds": 1.395
+    },
+    {
+      "id": "inplay-92",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T20:34:29.511Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "CY98sfne73uVHLVLkZLakj4cT5QUuQaTtCMT87V1s7rs",
+          "fixtureId": "401879214",
+          "kind": "GW:29941714",
+          "label": "35-45@0-0",
+          "side": "no",
+          "pick": "No goal 35-45'"
+        }
+      ],
+      "sig": "52ufrhP8v7fSq2BAXm4hE4LLmpv1pozLtnC6HVq9CBy1KHiMiRJEtCCFb9chFisjVUV6ehGbCRxQpFvmnWpc3GFb",
+      "shares": 4.661849,
+      "odds": 1.554
+    },
+    {
+      "id": "inplay-93",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T21:03:42.114Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "E9zNJBmUJbUsJwWfQi7wt81ZtSHL7n6v36H15FagmjmM",
+          "fixtureId": "401879214",
+          "kind": "GW:29941743",
+          "label": "47-57@0-1",
+          "side": "no",
+          "pick": "No goal 47-57'"
+        }
+      ],
+      "sig": "341suay5ZVgcMVm1ikZDNC4t129ME6ewmvxofvZM2qpXhyuC9QW2Siy7Ashjaq1aS6p5gMbuaPXMbo5aP1EPgfK5",
+      "shares": 4.186254,
+      "odds": 1.395
+    },
+    {
+      "id": "inplay-94",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T21:15:22.774Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "7J2frFRyREYJjkpsPdQNhSimFXoZeQbvVHmNLDaLtzEw",
+          "fixtureId": "401879214",
+          "kind": "GW:29941755",
+          "label": "58-68@0-1",
+          "side": "yes",
+          "pick": "Goal 58-68'"
+        }
+      ],
+      "sig": "2HseVaeRrvHsbRMQ3CqoGCECCYVVzfssEj9YJhKHBWDWGfXcFUrT26WrxwwgpQXfNVKsgJVkprSB8tPE9n3ZsXip",
+      "shares": 9.343059,
+      "odds": 3.114
+    },
+    {
+      "id": "inplay-95",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T21:26:39.658Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "7yB34orfEdSEuwZn7ZpNDgUCqSQhqrw3JERMrbZ3oKwX",
+          "fixtureId": "401879214",
+          "kind": "GW:29941766",
+          "label": "69-79@0-1",
+          "side": "yes",
+          "pick": "Goal 69-79'"
+        }
+      ],
+      "sig": "5Piey9Qdk6gbcfFbtnyczDZgvVXciRKKrzoPqW7BfkakvFuMYyRHj4Y6nAUv1niHjQ486A8NCqC3MiPpwRVyUUY5",
+      "shares": 8.142745,
+      "odds": 2.714
+    },
+    {
+      "id": "inplay-96",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-05T21:37:46.018Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "DG4vkesW6w6ZjSdR4dYgt5AMqWd6YVREXHLpvkZvrJA8",
+          "fixtureId": "401879214",
+          "kind": "GW:29941777",
+          "label": "80-90@0-1",
+          "side": "no",
+          "pick": "No goal 80-90'"
+        }
+      ],
+      "sig": "24qNopi1vspb6Eb8p1Y4naTjarJ24odgVBnUPn44Qf4V1h1mAM4FAdamgr8MywWLbkB3kRGGV1RWo3QMnNLbW9tN",
+      "shares": 5.117395,
+      "odds": 1.706
     }
   ]
 }

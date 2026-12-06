@@ -84,10 +84,17 @@ function wallet(persona: string): Keypair {
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(BASE + url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-  if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
-  return j as T;
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(BASE + url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    // the relay rate-limits each wallet (20 builds/min): back off and retry like a patient user
+    if (r.status === 429 && attempt < 6) {
+      await new Promise((res) => setTimeout(res, 10_000));
+      continue;
+    }
+    if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+    return j as T;
+  }
 }
 
 /** Exactly what the browser does: build on the server, sign with the wallet, relay. */

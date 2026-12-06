@@ -49,6 +49,14 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sun 6 Dec ~11:50 CET: Saturday's results
+- **Weekend verify (Saturday): 83 passed, 0 failed, 9 pending** (Sunday's games) of 92 bets: every result recomputed from ESPN, matched with on-chain resolution, winnings collected; all cash outs (AMM sale and house buy-back, before kick-off and in play) paid what the app showed. One first-run "failure" was our own rate limit stopping the verifier collecting winnings too fast (script now backs off and retries). [verify.md](evidence/weekend/verify.md)
+- **TxODDS: 6 of 7 Saturday EPL results proven on devnet** (Chelsea–Liverpool, Bournemouth–Hull, Aston Villa–Palace, Leeds–Ipswich, Forest–Brighton, Brentford–Man City); Man United v Coventry isn't in TxODDS's schedule. [txodds-verified.md](evidence/txodds-verified.md)
+- **In-play run:** 62 bets/cash outs on goal windows across the evening (2 refused by the relay as intended: market suspended / goal during the delay).
+- **Epoch** didn't run this morning, by design: one open acca has a leg decided on Saturday and another playing today (cross-day acca), so LP deposits/withdrawals wait for tomorrow's 06:00 epoch.
+- SOL: operator 1.18, authority 1.86 (auto-open for other leagues paused below 2; EPL goal windows unaffected), sponsor 1.40, deployer 3.25. **Founder top-up still needed.**
+- Sunday's in-play run scheduled 14:50–19:30; verify + TxODDS at 19:45.
+
 ### Sat 5 Dec ~18:10 CET: polish (open QA items)
 - **Search:** result groups ordered by their best match (a market word or league beats a team that merely contains the letters); a strong league match also lists that league's fixtures. Checked: "nba" → NBA league then NBA games; "over" → Over / under first; "arsnal" → Spurs v Arsenal.
 - **Tap targets:** remove-pick × 28 → 44 px on phone; phone slip Close 36 → 44 px; league search rows ≥ 44 px.
