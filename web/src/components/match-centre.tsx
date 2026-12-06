@@ -363,7 +363,7 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
           <OpenBetting f={f} />
         ) : noMarkets ? (
           liveBooked(f) ? null : <OpenBetting f={f} />
-        ) : (
+        ) : !home && !away && !tot ? null : (
           <>
             <MarketBlock title="Moneyline" note={closedNote(f, [home, away])}>
               <div className="grid grid-cols-2 gap-2">

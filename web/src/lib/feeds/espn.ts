@@ -54,7 +54,8 @@ function team(c: any, lg: League): Team {
     name,
     short,
     abbr: t.abbreviation ?? name.slice(0, 3).toUpperCase(),
-    logo: t.logo ?? (lg.sport === "soccer" ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : ""),
+    // scoreboard: team.logo; summary header: team.logos[]
+    logo: t.logo ?? t.logos?.[0]?.href ?? (lg.sport === "soccer" ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : ""),
     color: t.color,
   };
 }

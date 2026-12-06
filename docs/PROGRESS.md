@@ -37,6 +37,13 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Sun 6 Dec ~23:30–00:10 CET: in-play betting on US sports (founder request)
+- **In-play "To win"** for NFL and NBA (automatic, max 6 live games) and any US game with markets (NHL, college via Open betting). pm-AMM segments `LW:<minute>` (YES = home wins, label `<h>-<a>@<period>`); suspend on-chain on every score (NFL, college football, NHL) or at period ends (basketball), reprice on drift > 3.5 pts, reopen after a 30 s cool-down; no odds outside 4–96%; NFL tie settles NO (away). Logic in `web/src/lib/live/inplay.ts` (+10 tests).
+- **Live price:** Polymarket's in-play moneyline mid (spread ≤ 6¢), else ESPN's per-play win probability (scoreboard, NFL/NBA), else a score/clock model. Bet delay re-checks the score (or the price, for basketball).
+- **US replays at any hour:** `POST /api/replay/start {league}` (public; one per league, 16/day) rebuilds a recent close game from ESPN play-by-play and runs it at 3–4× with live odds from the recorded win probability; "Bet in play any time" launcher in the rail and Live tab. Dry-run tool: `scripts/sim-us-replay.ts`.
+- **Verified on production:** markets opened on live Eagles@Cardinals, Bills@Patriots, Bucks@Jazz; field goals suspended and reopened segments; Jazz repriced 53.5% → 43.5% from Polymarket; NFL replay (Commanders@Titans) suspended on a TD and a FG and reopened; 5 in-play bets through the relay with the 5 s delay (`docs/evidence/weekend/ledger.json`, team wallet `inplay`).
+- Moved 3 devnet SOL deployer → authority PDA (now ~4.6 SOL, ~250 markets of rent). A US game uses ~5–15 markets.
+- Fix: league-prefixed fixture ids were treated as orphans by the planner.
 ### Fri 4 Dec ~08:00 CET: 2D pitch + match stats (founder request), design review
 - Match centre now has a **chalk-on-night 2D pitch**: both XIs in their real formations from ESPN (formation string + role depth/flank, tested on 4-2-3-1, 3-4-2-1, 4-4-2, 4-3-3), horizontal on desktop, vertical on phone; **shot map** (located shots; goals as Flare balls); substitutes; **match stats** for every sport (possession, shots, corners…; NHL/NBA team stats; "Season form" before the start). No player movement (founder preference). Replays reveal shots only up to the replayed minute and stats at full time.
 - Design review ([report](evidence/design-review-pitch-2026-12-04.md)): 3 findings fixed incl. odds buttons that were invisible on panels.
