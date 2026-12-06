@@ -1,3 +1,22 @@
+# Resume here (handoff from workspace "pretoria", Sun 6 Dec 2026 ~12:15 CET)
+
+**Branch `goodack/accana-solana-hackathon-build`** (pushed; not merged to `main`, no PR yet). Live: https://accana.vercel.app (Vercel cron runs the live loop; nothing on a Mac is needed for the app). Read `docs/PROGRESS.md` (top = status + task queue, log newest first), `docs/RUNBOOK.md` (wallets, alerts, deploys, incidents), `README.md` (judge-facing), `docs/PLAN.md` §A8/§A13.
+
+**State:** Tier 1, 1.5 (accounts), 2 (router + tags, paper hedger, suspension P&L, TxODDS badge) and most of Tier 3 (Blinks/share, ops runbook, polish, README, video script) are done and deployed. Saturday verify: 83 passed / 0 failed / 9 pending (Sunday). TxODDS proofs: 6/7 Saturday EPL results. Founder topped up 10 SOL on Sun (wallets: authority 4.7, operator 3.2, sponsor 3.4, deployer 6.3).
+
+**Running on the pretoria Mac (nohup, survive this session):** Sunday in-play run 14:50–19:30 (`.context/runs/inplay-2026-12-06.log`); verify + TxODDS proofs at 19:45 (`.context/runs/verify-2026-12-06.log`); `caffeinate` (3 days). Their outputs land in `docs/evidence/` uncommitted: commit them after 20:00.
+
+**Next actions:**
+1. After 20:00 Sun: check `docs/evidence/weekend/verify.md` + `txodds-verified.md`, commit.
+2. Recommended next build: **TxODDS-gated resolution on-chain** (our program CPIs TxODDS `validate_stat_v4` with the `game_finalised` proof, requires `period == 100`, then resolves the PREDICT market): turns "operator settles, TxODDS confirms" into "only a proof can settle". CPI path validated 2 Dec (docs/validation/02-txodds-oracle.md, spike in san-jose `.context/spikes/txodds`). ~1 day.
+3. Ask PREDICT (Telegram @mathis_btc): does devnet usage count for the bounty; is a pause/halt instruction coming; are group markets the recommended 1X2 pattern (we use 3 binaries: prices can sum ≠ 100%, 3× seed + rent).
+4. Founder-blocked: Phantom developer app ID (in-app wallet create), OK + funded wallet for one real Jupiter order, landing page, optional 2nd Helius RPC key.
+5. Mon: polish + record videos (`docs/VIDEO-SCRIPT.md`); Tue 8 Dec 22:00 CET submit (main track + PREDICT bounty).
+
+**Gotchas from this workspace:** watch SOL (two incidents Sat: authority ran out → no goal windows; operator ran out → a goal didn't suspend for ~3 min; alerts now in logs + `scripts/balances.ts`); goal windows are EPL/UCL/replays only (rent); auto-open for other leagues pauses below 2 SOL authority; Vercel previews are auth-protected → test locally with `next start` + `~/.config/matchday/vercel-secrets.env`; `vercel env pull` returns sensitive vars blank; Playwright `addInitScript` needs a string (tsx injects `__name`).
+
+---
+
 # Resume here (handoff from workspace "honolulu", Fri 4 Dec 2026 ~12:10 CET)
 
 **Update Fri 4 Dec ~14:15 CET (workspace "pretoria", branch `goodack/fbi37` off `main`, which now has all the `build/accana` work via PR #4):** cash out shipped (program upgraded on devnet, app deployed): see the top of `docs/PROGRESS.md`. Weekend commands now include `weekend.ts cashout --day <date>` (run for Sat; Sun after its markets open) and `inplay` also does in-play cash outs.
