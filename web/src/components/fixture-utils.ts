@@ -5,15 +5,18 @@ export function marketsOf(f: FixtureView) {
   const by = (k: string) => f.markets.find((m) => m.kind === k);
   const windows = f.markets.filter((m) => m.kind.startsWith("GW:")).sort((a, b) => Number(a.kind.slice(3)) - Number(b.kind.slice(3)));
   const current = [...windows].reverse().find((w) => w.status === "open" || w.status === "suspended") ?? null;
-  return { home: by("1X2:H") ?? by("ML:H"), draw: by("1X2:D"), away: by("1X2:A") ?? by("ML:A"), ou: by("OU25"), tot: by("TOT"), windows, current };
+  // in-play "To win" segments (US sports), oldest first; the live one is open or just suspended
+  const segments = f.markets.filter((m) => m.kind.startsWith("LW:")).sort((a, b) => Number(a.kind.slice(3)) - Number(b.kind.slice(3)));
+  const liveWin = [...segments].reverse().find((m) => m.status === "open" || m.status === "suspended") ?? null;
+  return { home: by("1X2:H") ?? by("ML:H"), draw: by("1X2:D"), away: by("1X2:A") ?? by("ML:A"), ou: by("OU25"), tot: by("TOT"), windows, current, segments, liveWin };
 }
 
 export const isLive = (f: FixtureView) => f.phase === "1H" || f.phase === "2H" || f.phase === "HT" || f.phase === "live";
 export const twoWay = (f: FixtureView) => f.sport && f.sport !== "soccer";
 
 export function ballState(f: FixtureView): BallState {
-  const { current } = marketsOf(f);
-  if (current?.status === "suspended") return "suspended";
+  const { current, liveWin } = marketsOf(f);
+  if (current?.status === "suspended" || liveWin?.status === "suspended") return "suspended";
   if (isLive(f)) return "live";
   if (f.phase === "FT" && f.markets.length > 0 && f.markets.every((m) => m.status === "settled")) return "settled";
   return "idle";

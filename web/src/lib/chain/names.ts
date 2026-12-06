@@ -8,8 +8,9 @@ import { createHash } from "crypto";
  *   1X2:H | 1X2:D | 1X2:A   match result binaries (YES = that outcome)
  *   OU25                     YES = over 2.5 goals
  *   GW:<openUnixMinute>      in-play goal window (YES = a goal inside the window)
+ *   LW:<openUnixMinute>      in-play "To win" segment, US sports (YES = home wins); label "<h>-<a>@<period>"
  */
-export type MarketKind = "1X2:H" | "1X2:D" | "1X2:A" | "OU25" | "ML:H" | "ML:A" | "TOT" | `GW:${number}`;
+export type MarketKind = "1X2:H" | "1X2:D" | "1X2:A" | "OU25" | "ML:H" | "ML:A" | "TOT" | `GW:${number}` | `LW:${number}`;
 
 export interface ParsedName {
   eventId: string;

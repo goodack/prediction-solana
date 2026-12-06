@@ -17,6 +17,7 @@ import { lambdaFromOver25, windowProb, type FairPrices } from "../feeds/fair";
 import type { MarketKind } from "../chain/names";
 import { prematchOpensAt } from "../schedule";
 import { leagueByCode } from "../leagues";
+import { liveEligible, planLiveWinner, type LiveFair, type LiveSuspendReason } from "./inplay";
 
 /** Pre-match kinds: football 1X2 + O/U 2.5, other sports moneyline + total. */
 export const isPrematchKind = (k: string) => k.startsWith("1X2:") || k === "OU25" || k.startsWith("ML:") || k === "TOT";
@@ -35,7 +36,7 @@ export const CFG = {
 };
 
 export type Action =
-  | { type: "suspend"; market: string; fixtureId: string; reason: "goal" | "window-end" | "kick-off" | "half-time" | "full-time" }
+  | { type: "suspend"; market: string; fixtureId: string; reason: "goal" | "window-end" | "kick-off" | "half-time" | "full-time" | LiveSuspendReason }
   | { type: "create"; fixtureId: string; kind: MarketKind; label: string; endTs: number; priceBps: number; seed: bigint; why: string }
   | { type: "resolve"; market: string; fixtureId: string; side: "yes" | "no"; why: string }
   | { type: "winddown"; market: string; fixtureId: string }
@@ -89,6 +90,7 @@ export interface PlanInput {
   fairNow?: Map<string, FairPrices>; // fresh Polymarket prices for pre-match repricing
   costBasis?: Map<string, bigint>; // on-chain net collateral the pool has put into each market
   speed?: (f: Fixture) => number; // replay acceleration (1 for live)
+  liveFair?: Map<string, LiveFair>; // US sports in play: live home win probability by fixture
 }
 
 const bps = (p: number) => Math.round(Math.min(0.97, Math.max(0.03, p)) * 10_000);
@@ -103,6 +105,7 @@ export function plan(i: PlanInput): Action[] {
     byFixture.set(m.parsed.eventId, arr);
   }
   const fixtureIds = new Set(i.fixtures.map((f) => f.id));
+  const liveIds = liveEligible(i.fixtures, (id) => byFixture.has(id), (code) => !!leagueByCode(code)?.liveAuto);
 
   for (const f of i.fixtures) {
     const ms = byFixture.get(f.id) ?? [];
@@ -183,6 +186,9 @@ export function plan(i: PlanInput): Action[] {
       }
     }
 
+    // ---- in-play "To win" segments (US sports)
+    if (f.sport && f.sport !== "soccer") out.push(...planLiveWinner(f, ms, i.now, i.liveFair?.get(f.id), liveIds.has(f.id), speed));
+
     // ---- in-play windows
     const windows = ms
       .filter((m) => m.parsed!.kind.startsWith("GW:"))
@@ -249,7 +255,7 @@ export function plan(i: PlanInput): Action[] {
     const fid = m.parsed?.eventId;
     // orphans: only markets whose fixture key isn't an ESPN id or a replay (e.g. test markets);
     // a failed ESPN fetch must never resolve a real fixture's market
-    const realFixture = !!fid && (/^\d+$/.test(fid) || fid.startsWith("R"));
+    const realFixture = !!fid && (/^([a-z0-9]+:)?\d+$/.test(fid) || fid.startsWith("R"));
     if (!m.resolved && !realFixture && (!fid || !fixtureIds.has(fid)) && i.now > m.endTs + CFG.orphanGraceSecs) {
       out.push({ type: "resolve", market: m.address, fixtureId: fid ?? "?", side: "no", why: "orphan (no fixture)" });
     }

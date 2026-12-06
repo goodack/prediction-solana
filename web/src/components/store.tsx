@@ -167,6 +167,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [me, topUp]);
 
+  // In-play "To win": when a segment suspends and the next opens, the pick follows to the new market
+  useEffect(() => {
+    if (!state) return;
+    setSelections((xs) => {
+      let changed = false;
+      const next = xs.map((s) => {
+        if (!s.kind.startsWith("LW:")) return s;
+        const f = state.fixtures.find((x) => x.id === s.fixtureId);
+        const cur = f?.markets.find((m) => m.address === s.market);
+        if (cur?.status === "open") return s;
+        const seg = f?.markets.filter((m) => m.kind.startsWith("LW:") && m.status === "open").sort((a, b) => Number(b.kind.slice(3)) - Number(a.kind.slice(3)))[0];
+        if (!seg || seg.address === s.market) return s;
+        changed = true;
+        return { ...s, id: selectionId(seg.address, s.side), market: seg.address, kind: seg.kind };
+      });
+      return changed ? next : xs;
+    });
+  }, [state]);
+
   const toggleSelection = useCallback((a: { fixture: FixtureView; market: MarketView; side: "yes" | "no"; label: string }) => {
     const id = selectionId(a.market.address, a.side);
     setSelections((xs) => {
@@ -183,7 +202,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           fixtureName: `${a.fixture.home.short} v ${a.fixture.away.short}`,
           label: a.label,
           kind: a.market.kind,
-          inPlay: a.market.kind.startsWith("GW:"),
+          inPlay: a.market.kind.startsWith("GW:") || a.market.kind.startsWith("LW:"),
         },
       ].slice(-8);
     });

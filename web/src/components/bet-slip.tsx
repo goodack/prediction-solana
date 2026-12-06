@@ -89,7 +89,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       : sameMatch && legs.length >= 2
         ? "Two picks from the same match can't go in one accumulator."
         : legs.length >= 2 && legs.length !== selections.length
-          ? "In-play goal windows are singles only."
+          ? "In-play bets are singles only."
           : null;
 
   // a single pick defaults to a stake; with several, stakes start empty (like a shop slip)

@@ -14,9 +14,17 @@ function opensAt(kickoff: string): string {
 /** What sits on the right of a row: prices, the live window, or how to get prices. */
 function RowAction({ f }: { f: FixtureView }) {
   const { openBetting, opening, state } = useApp();
-  const { home, draw, away, current } = marketsOf(f);
+  const { home, draw, away, current, liveWin } = marketsOf(f);
   const live = isLive(f);
   const lg = leagueByCode(f.league);
+  if (live && liveWin) {
+    return (
+      <div className="relative z-10 grid grid-cols-2 gap-1">
+        <OddsButton fixture={f} market={liveWin} side="yes" compact />
+        <OddsButton fixture={f} market={liveWin} side="no" compact />
+      </div>
+    );
+  }
   if (live && current) {
     return (
       <div className="relative z-10 flex items-center gap-2">
@@ -29,7 +37,7 @@ function RowAction({ f }: { f: FixtureView }) {
       </div>
     );
   }
-  if (home || away) {
+  if ((home || away) && !(live && twoWay(f))) {
     return twoWay(f) ? (
       <div className="relative z-10 grid grid-cols-2 gap-1">
         <OddsButton fixture={f} market={home} side="yes" compact />
@@ -44,6 +52,7 @@ function RowAction({ f }: { f: FixtureView }) {
     );
   }
   if (live && f.sport === "soccer" && f.phase !== "HT" && lg?.auto) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Next window shortly</span>;
+  if (live && twoWay(f) && (lg?.liveAuto || f.markets.length > 0)) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Live odds shortly</span>;
   if (f.phase !== "pre") return <span className="w-[172px]" />;
   const now = state?.serverTime ?? 0;
   const ko = new Date(f.kickoff).getTime() / 1000;
@@ -90,7 +99,7 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
 }
 
 /** "Top": what you can bet on now. Flagship leagues plus any fixture with markets. */
-export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay;
+export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay || (!!leagueByCode(f.league)?.liveAuto && isLive(f));
 
 /** League chips: Top, All, then every league with fixtures in view. */
 export function LeagueChips({ fixtures }: { fixtures: FixtureView[] }) {

@@ -7,6 +7,7 @@ import * as P from "../chain/pda";
 import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
 import { allFixtures } from "../live/fixtures";
 import { parseWindowLabel } from "../live/plan";
+import { isLiveKind, parseLiveLabel } from "../live/inplay";
 import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PoolView, PositionView, StateView } from "../state-types";
 import { server } from "./env";
 
@@ -34,6 +35,8 @@ export function marketStatus(m: MarketState, now: number, score?: { home: number
       const goal = !!w && !!score && (score.home !== w.home || score.away !== w.away);
       return goal && now - m.lastAccrualTs < 90 ? "suspended" : "closed";
     }
+    // in-play "To win": suspended while the next segment is being priced, then closed
+    if (isLiveKind(k)) return now - m.lastAccrualTs < 90 ? "suspended" : "closed";
     return "closed";
   }
   if (now >= m.endTs) return "closed";
@@ -52,6 +55,7 @@ export function marketView(m: MarketState, now: number, score?: { home: number; 
     winningSide: m.winningSide,
     endTs: m.endTs,
     window: kind.startsWith("GW:") ? parseWindowLabel(m.parsed!.label) ?? undefined : undefined,
+    live: isLiveKind(kind) ? parseLiveLabel(m.parsed!.label) ?? undefined : undefined,
     suspendedAt: m.suspended ? m.lastAccrualTs : undefined,
     amm: m.suspended ? undefined : { x: m.reserveYes, y: m.reserveNo, lEff: m.lZero * Math.sqrt(Math.max(m.endTs - m.lastAccrualTs, 1)) },
   };

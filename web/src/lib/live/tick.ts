@@ -8,13 +8,24 @@ import * as H from "../chain/house";
 import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
 import * as P from "../chain/pda";
 import { send } from "../chain/tx";
-import { fairPrices, type FairPrices } from "../feeds/fair";
+import { fairPrices, polymarketLiveHome, type FairPrices } from "../feeds/fair";
 import { parseReplayId } from "../feeds/replay";
 import type { Fixture } from "../feeds/types";
 import { allFixtures } from "./fixtures";
 import { leagueByCode } from "../leagues";
 import { CFG, plan, type Action } from "./plan";
 import { planAutoReplay } from "./autoreplay";
+import { isLiveKind, liveEligible, modelHomeWin, type LiveFair } from "./inplay";
+
+/** Live home win probability: Polymarket's in-play book, else ESPN's model, else ours. */
+async function liveFairFor(f: Fixture, preHome: number): Promise<LiveFair> {
+  if (!f.replay) {
+    const pm = await polymarketLiveHome(f).catch(() => null);
+    if (pm != null) return { home: pm, source: "polymarket" };
+  }
+  if (f.winProb != null) return { home: f.winProb, source: "espn" };
+  return { home: modelHomeWin(f, preHome), source: "model" };
+}
 
 export interface TickCtx {
   conn: Connection;
@@ -59,7 +70,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     const ko = new Date(f.kickoff).getTime() / 1000;
     // price only what the loop may act on: flagship leagues, replays, and fixtures with markets
     const lg = leagueByCode(f.league);
-    const active = !!f.replay || !!lg?.auto || markets.some((m) => m.parsed?.eventId === f.id);
+    const active = !!f.replay || !!lg?.auto || (!!lg?.liveAuto && f.phase === "live") || markets.some((m) => m.parsed?.eventId === f.id);
     const relevant = active && (f.phase === "1H" || f.phase === "2H" || f.phase === "live" || (f.phase === "pre" && ko - now < (CFG.prematchHours + 1) * 3600));
     if (relevant) fair.set(f.id, await fairFor(f, markets));
   }
@@ -75,7 +86,15 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     }
   }
   const speed = (f: Fixture) => f.replay?.speed ?? 1;
-  const actions = plan({ now, fixtures, markets, closed, fair, fairNow, costBasis, speed });
+  const liveFair = new Map<string, LiveFair>();
+  const hasMarkets = new Set(markets.map((m) => m.parsed?.eventId));
+  const liveIds = liveEligible(fixtures, (id) => hasMarkets.has(id), (code) => !!leagueByCode(code)?.liveAuto);
+  await Promise.all(
+    fixtures
+      .filter((f) => liveIds.has(f.id))
+      .map(async (f) => liveFair.set(f.id, await liveFairFor(f, fair.get(f.id)?.home ?? 0.5))),
+  );
+  const actions = plan({ now, fixtures, markets, closed, fair, fairNow, costBasis, speed, liveFair });
   const errors: string[] = [];
   if (ctx.dryRun) return { actions, errors };
 
@@ -88,10 +107,11 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
         log(`SUSPEND ${a.fixtureId} ${byAddr.get(a.market)?.parsed?.kind} (${a.reason}) ${sig ?? "noop"}`);
         await H.redeemInventory(h, new PublicKey(a.market)).catch(() => null);
       } else if (a.type === "create") {
-        if (a.kind.startsWith("GW:")) {
+        if (a.kind.startsWith("GW:") || isLiveKind(a.kind)) {
           // re-read the chain: another loop may have opened a window seconds ago
           const fresh = await fetchMarketsByAuthority(ctx.conn, authority);
-          const busy = fresh.some((m) => m.parsed?.eventId === a.fixtureId && m.parsed.kind.startsWith("GW:") && !m.resolved && !m.suspended);
+          const fam = a.kind.slice(0, 3);
+          const busy = fresh.some((m) => m.parsed?.eventId === a.fixtureId && m.parsed.kind.startsWith(fam) && !m.resolved && !m.suspended && m.endTs > now);
           if (busy) {
             log(`SKIP window ${a.fixtureId}: one is already open`);
             continue;

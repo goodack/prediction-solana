@@ -21,6 +21,7 @@ function usePick() {
     else if (kind === "ML:H") pick = f?.home.short ?? "Home";
     else if (kind === "ML:A") pick = f?.away.short ?? "Away";
     else if (kind === "TOT") pick = `${side === "yes" ? "Over" : "Under"} ${m?.label ?? ""}`;
+    else if (kind?.startsWith("LW:")) pick = `${side === "yes" ? f?.home.short ?? "Home" : f?.away.short ?? "Away"} to win (in play${m?.live ? ` at ${m.live.home}-${m.live.away}` : ""})`;
     else if (kind?.startsWith("GW:") && m) pick = `${side === "yes" ? "Goal" : "No goal"} ${windowRange(m)}`;
     return { f, name, pick };
   };

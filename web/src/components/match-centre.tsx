@@ -3,6 +3,7 @@ import type { FixtureView, MarketView } from "@/lib/state-types";
 import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
 import { useApp } from "./store";
 import { ballState, isLive, kickoffTime, dayLabel, marketsOf, twoWay, windowRange } from "./fixture-utils";
+import { decimalOdds, fmtOdds } from "@/lib/client/odds";
 import { leagueByCode } from "@/lib/leagues";
 import { MatchData } from "./match-data";
 import { prematchOpensAt } from "@/lib/schedule";
@@ -219,6 +220,91 @@ function GoalWindow({ f }: { f: FixtureView }) {
   );
 }
 
+/** Period name for US sports: Q2, H1, P3, OT. */
+function periodName(f: FixtureView, p: number): string {
+  const regs = f.sport === "hockey" ? 3 : f.league === "cbb" ? 2 : 4;
+  if (p > regs) return "OT";
+  return `${f.sport === "hockey" ? "P" : f.league === "cbb" ? "H" : "Q"}${p}`;
+}
+
+/** In-play "To win" (US sports): live odds that suspend on-chain on every score, then reopen. */
+function LiveWinner({ f }: { f: FixtureView }) {
+  const { segments, liveWin } = marketsOf(f);
+  const live = f.phase === "live";
+  const onScore = f.sport !== "basketball";
+  const history = segments.filter((m) => m.live).slice(-6);
+  let body: React.ReactNode;
+  if (liveWin?.status === "suspended") {
+    const at = liveWin.live;
+    const dh = at ? f.score.home - at.home : 0;
+    const da = at ? f.score.away - at.away : 0;
+    const what =
+      dh > 0 || da > 0
+        ? `Score: ${dh >= da ? f.home.short : f.away.short} (${f.score.home}–${f.score.away}). `
+        : f.inBreak
+          ? `End of ${periodName(f, f.period ?? 1)}. `
+          : f.phase === "FT"
+            ? "Full time. "
+            : "";
+    body = (
+      <div key={`s-${liveWin.address}`} className="flip-in rounded-m bg-card p-4 text-night">
+        <div className="flex items-center gap-2">
+          <LogoBall state="suspended" size={22} />
+          <span className="font-display text-h">Suspended</span>
+        </div>
+        <p className="mt-1 text-sm font-medium">{what}Betting is paused on-chain while the market reprices. New odds in a moment.</p>
+      </div>
+    );
+  } else if (liveWin?.status === "open") {
+    body = (
+      <div key={`o-${liveWin.address}`} className="flip-in rounded-m bg-night/40 p-4 ring-1 ring-flare/50">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-display text-title">To win</h3>
+          <span className="text-xs text-muted">5 s bet delay</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <OddsButton fixture={f} market={liveWin} side="yes" label={f.home.short} />
+          <OddsButton fixture={f} market={liveWin} side="no" label={f.away.short} />
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          Odds follow the live market and {onScore ? "suspend on every score" : "suspend at the end of every quarter"}.{f.sport === "football" ? " A tie settles for " + f.away.short + "." : ""}
+        </p>
+      </div>
+    );
+  } else if (live) {
+    body = <p className="rounded-m bg-night/40 p-4 text-sm text-muted">{f.inBreak ? "Between periods. Live odds reopen at the restart." : "Live odds are closed: the result is close to certain, or the next price is on its way."}</p>;
+  } else if (f.phase === "pre") {
+    body = (
+      <p className="rounded-m bg-night/40 p-4 text-sm text-muted">
+        In play from the start: live To win odds that {onScore ? "suspend on-chain on every score" : "follow every basket and suspend at each break"}, then reopen at the new price.
+      </p>
+    );
+  } else body = null;
+  if (!body && history.length === 0) return null;
+  return (
+    <section aria-labelledby="lw" className="rounded-l bg-stand p-4 sm:p-5">
+      <h2 id="lw" className="mb-3 flex items-center gap-2 font-display text-lead">
+        {live && <LiveDot />} In play
+      </h2>
+      {body}
+      {history.length > 0 && (
+        <ol className="mt-3 flex flex-wrap gap-1.5" aria-label="Opening odds of each in-play market">
+          {history.map((m) => {
+            const fav = m.seedPrice >= 0.5;
+            const odds = decimalOdds(fav ? m.seedPrice : 1 - m.seedPrice);
+            const won = m.status === "settled";
+            return (
+              <li key={m.address} className={`rounded-full px-2.5 py-1 text-xs num ${m === liveWin ? "bg-faint text-chalk" : "bg-faint text-muted"}`} title={won ? "Settled" : m.status}>
+                {m.live!.home}–{m.live!.away} {periodName(f, m.live!.period)} · {fav ? f.home.abbr : f.away.abbr} {fmtOdds(odds)}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function MarketBlock({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-l bg-stand p-4 sm:p-5">
@@ -229,6 +315,11 @@ function MarketBlock({ title, note, children }: { title: string; note?: string; 
       {children}
     </section>
   );
+}
+
+/** Is this US game in-play booked by the house (auto league, or someone opened betting)? */
+function liveBooked(f: FixtureView): boolean {
+  return !!leagueByCode(f.league)?.liveAuto || f.markets.length > 0;
 }
 
 function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | undefined {
@@ -259,8 +350,11 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
     return (
       <article className="space-y-3" aria-label={`${f.home.name} v ${f.away.name}`}>
         <Scoreboard f={f} />
-        {noMarkets ? (
+        {(liveBooked(f) || marketsOf(f).segments.length > 0) && <LiveWinner f={f} />}
+        {noMarkets && f.phase === "pre" ? (
           <OpenBetting f={f} />
+        ) : noMarkets ? (
+          liveBooked(f) ? null : <OpenBetting f={f} />
         ) : (
           <>
             <MarketBlock title="Moneyline" note={closedNote(f, [home, away])}>

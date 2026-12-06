@@ -40,5 +40,13 @@ export interface Fixture {
   detail?: string; // ESPN status text, e.g. "3rd Qtr 5:21", "Final/OT"
   periods?: { home: number[]; away: number[] }; // line scores (quarters / periods / halves)
   venue?: string;
+  /** US sports in play: period number (1-based; above the regulation count = overtime). */
+  period?: number;
+  /** US sports in play: game-clock seconds left in the period. */
+  clockSecs?: number;
+  /** US sports: between periods (end of quarter, half-time, intermission). */
+  inBreak?: boolean;
+  /** ESPN's live home win probability (NFL / college football scoreboard), 0–1. */
+  winProb?: number;
   replay?: { startUnix: number; speed: number; sourceKickoff: string };
 }

@@ -5,7 +5,7 @@ export type MarketStatus = "open" | "suspended" | "closed" | "settled";
 
 export interface MarketView {
   address: string;
-  kind: string; // 1X2:H | 1X2:D | 1X2:A | OU25 | GW:<n>
+  kind: string; // 1X2:H | 1X2:D | 1X2:A | OU25 | ML:H | ML:A | TOT | GW:<n> | LW:<n>
   label: string;
   price: number | null; // YES probability (null when suspended/closed)
   seedPrice: number; // initial (fair) price
@@ -13,6 +13,7 @@ export interface MarketView {
   winningSide: number; // 0 / 1 YES / 2 NO
   endTs: number;
   window?: { start: number; end: number; home: number; away: number };
+  live?: { home: number; away: number; period: number }; // in-play "To win" segment: score + period it opened at
   suspendedAt?: number; // unix secs (last accrual when suspended)
   amm?: { x: number; y: number; lEff: number }; // reserves (base units) for return estimates
 }

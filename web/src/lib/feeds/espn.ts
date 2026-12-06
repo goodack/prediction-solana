@@ -76,6 +76,20 @@ function phaseOf(status: any, lg: League): Phase {
   return (status?.period ?? 1) >= 2 ? "2H" : "1H";
 }
 
+/** Period, clock, breaks and ESPN's live win probability for US sports. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function usLive(c: any): Pick<Fixture, "period" | "clockSecs" | "inBreak" | "winProb"> {
+  const st = c.status ?? {};
+  const name: string = st.type?.name ?? "";
+  const wp = c.situation?.lastPlay?.probability?.homeWinPercentage;
+  return {
+    period: Number(st.period ?? 0) || undefined,
+    clockSecs: st.clock != null ? Number(st.clock) : undefined,
+    inBreak: /END_PERIOD|HALFTIME|END_OF_REGULATION|INTERMISSION/.test(name),
+    winProb: typeof wp === "number" && wp >= 0 && wp <= 1 ? wp : undefined,
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseEvent(e: any, lgOrCode: League | string): Fixture {
   const lg = typeof lgOrCode === "string" ? leagueByCode(lgOrCode) ?? ALL_LEAGUES[0] : lgOrCode;
@@ -118,6 +132,7 @@ export function parseEvent(e: any, lgOrCode: League | string): Fixture {
     detail,
     periods: soccer ? undefined : { home: ls(h), away: ls(a) },
     venue: c.venue?.fullName,
+    ...(soccer ? {} : usLive(c)),
   };
 }
 
@@ -158,7 +173,7 @@ export async function fetchFixtures(o: FetchOpts = {}): Promise<Fixture[]> {
   for (let i = -(o.daysBack ?? 1); i <= (o.daysAhead ?? 3); i++) {
     const day = ymd(new Date(today.getTime() + i * 86_400_000));
     for (const lg of leagues) {
-      const hot = lg.auto || o.hot?.has(lg.code);
+      const hot = lg.auto || lg.liveAuto || o.hot?.has(lg.code);
       jobs.push(leagueDay(lg, day, i === 0 || i === -1 ? (hot ? o.liveTtlMs ?? 2_500 : 30_000) : 300_000));
     }
   }
