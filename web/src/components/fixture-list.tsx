@@ -4,7 +4,7 @@ import { LEAGUES, leagueByCode } from "@/lib/leagues";
 import { prematchOpensAt } from "@/lib/schedule";
 import { Crest, LiveDot, OddsButton } from "./primitives";
 import { useApp } from "./store";
-import { dayLabel, isLive, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
+import { dayLabel, isLive, liveNearCertain, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
 function opensAt(kickoff: string): string {
   const t = new Date(prematchOpensAt(kickoff) * 1000);
@@ -52,7 +52,8 @@ function RowAction({ f }: { f: FixtureView }) {
     );
   }
   if (live && f.sport === "soccer" && f.phase !== "HT" && lg?.auto) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Next window shortly</span>;
-  if (live && twoWay(f) && (lg?.liveAuto || f.markets.length > 0)) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Live odds shortly</span>;
+  if (live && twoWay(f) && (lg?.liveAuto || f.markets.length > 0))
+    return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">{liveNearCertain(f) ? "Result near-certain" : f.inBreak ? "Live odds at the restart" : "Live odds shortly"}</span>;
   if (f.phase !== "pre") return <span className="w-[172px]" />;
   const now = state?.serverTime ?? 0;
   const ko = new Date(f.kickoff).getTime() / 1000;

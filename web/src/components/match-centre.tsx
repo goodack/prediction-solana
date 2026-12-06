@@ -2,7 +2,7 @@
 import type { FixtureView, MarketView } from "@/lib/state-types";
 import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
 import { useApp } from "./store";
-import { ballState, isLive, kickoffTime, dayLabel, marketsOf, twoWay, windowRange } from "./fixture-utils";
+import { ballState, isLive, kickoffTime, dayLabel, liveNearCertain, marketsOf, twoWay, windowRange } from "./fixture-utils";
 import { decimalOdds, fmtOdds } from "@/lib/client/odds";
 import { leagueByCode } from "@/lib/leagues";
 import { MatchData } from "./match-data";
@@ -272,7 +272,15 @@ function LiveWinner({ f }: { f: FixtureView }) {
       </div>
     );
   } else if (live) {
-    body = <p className="rounded-m bg-night/40 p-4 text-sm text-muted">{f.inBreak ? "Between periods. Live odds reopen at the restart." : "Live odds are closed: the result is close to certain, or the next price is on its way."}</p>;
+    body = (
+      <p className="rounded-m bg-night/40 p-4 text-sm text-muted">
+        {liveNearCertain(f)
+          ? "No live odds: the result is close to certain. Like a bookmaker, the house only prices outcomes between 4% and 96%."
+          : f.inBreak
+            ? "Between periods. Live odds reopen at the restart."
+            : "Live odds are on their way."}
+      </p>
+    );
   } else if (f.phase === "pre") {
     body = (
       <p className="rounded-m bg-night/40 p-4 text-sm text-muted">

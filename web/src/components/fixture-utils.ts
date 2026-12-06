@@ -1,5 +1,15 @@
 import type { FixtureView, MarketView } from "@/lib/state-types";
 import type { BallState } from "./primitives";
+import { LIVE, modelHomeWin } from "@/lib/live/inplay";
+
+/** US game in play whose result is close to certain (the house doesn't offer live odds then). */
+export function liveNearCertain(f: FixtureView): boolean {
+  if (f.phase !== "live" || !f.sport || f.sport === "soccer") return false;
+  const seg = f.markets.filter((m) => m.kind.startsWith("LW:")).sort((a, b) => Number(b.kind.slice(3)) - Number(a.kind.slice(3)))[0];
+  const pre = seg?.seedPrice ?? f.markets.find((m) => m.kind === "ML:H")?.seedPrice ?? 0.5;
+  const p = f.winProb ?? modelHomeWin(f, pre);
+  return p < LIVE.minP || p > LIVE.maxP;
+}
 
 export function marketsOf(f: FixtureView) {
   const by = (k: string) => f.markets.find((m) => m.kind === k);
