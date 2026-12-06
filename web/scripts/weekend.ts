@@ -462,7 +462,11 @@ async function verify() {
         const pre = await usdc(kp.publicKey);
         try {
           await signAndSend(kp, { kind: "claim", market: b.legs[0].market });
-          const got = (await usdc(kp.publicKey)) - pre;
+          let got = 0;
+          for (let i = 0; i < 10 && got < 0.000001; i++) {
+            got = (await usdc(kp.publicKey)) - pre; // RPC nodes can lag the confirmed claim by a few seconds
+            if (got < 0.000001) await new Promise((r) => setTimeout(r, 1500));
+          }
           check = Math.abs(got - (b.shares ?? 0)) < 0.01;
           status += ` → collected ${got.toFixed(3)}`;
         } catch (e) {

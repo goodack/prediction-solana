@@ -49,6 +49,12 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] `weekend.ts verify` Sat night + Sun night → `docs/evidence/weekend/verify.md`
 
 ## Log
+### Sun 6 Dec ~22:00 CET: Sunday's results + full re-test
+- **Weekend verify (Sat + Sun): 120 passed, 1 flagged, 0 pending of 121 bets.** The flagged one ("No goal 58–68'", won) was paid: on-chain its shares were claimed (buy + claim txs, balance 0); the verifier read the wallet before the RPC caught up. Script now re-reads until the claim shows. [verify.md](evidence/weekend/verify.md)
+- **TxODDS:** Sunday's three EPL results proven (Everton–Fulham draw, Newcastle 1–2 Sunderland... see [txodds-verified.md](evidence/txodds-verified.md)): 9 of 10 weekend EPL results proven on devnet (Man United v Coventry isn't in TxODDS's schedule).
+- **Full re-test** on the branch: 70 vitest + 15 Rust, tsc/eslint/next build clean; production smoke: wallet connect → register → bet ✅, router UI (desktop + phone) ✅, accounts on phone ✅, guest linking ✅ (test fixed: routed singles are tickets, not AMM positions), Blink ✅ (refuses a settled bet with 409; backing verified earlier today on an open one). Program e2e last passed after the last program change (single-leg tickets).
+- **Not on `main`:** the branch is 26+ commits ahead (merge needs the founder's OK).
+
 ### Sun 6 Dec ~11:50 CET: Saturday's results
 - **Weekend verify (Saturday): 83 passed, 0 failed, 9 pending** (Sunday's games) of 92 bets: every result recomputed from ESPN, matched with on-chain resolution, winnings collected; all cash outs (AMM sale and house buy-back, before kick-off and in play) paid what the app showed. One first-run "failure" was our own rate limit stopping the verifier collecting winnings too fast (script now backs off and retries). [verify.md](evidence/weekend/verify.md)
 - **TxODDS: 6 of 7 Saturday EPL results proven on devnet** (Chelsea–Liverpool, Bournemouth–Hull, Aston Villa–Palace, Leeds–Ipswich, Forest–Brighton, Brentford–Man City); Man United v Coventry isn't in TxODDS's schedule. [txodds-verified.md](evidence/txodds-verified.md)

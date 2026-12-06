@@ -83,7 +83,8 @@ async function mockWallet(page: Page) {
   await page.waitForSelector("text=/Moved .* to Solflare/", { timeout: 40_000 });
   const after = (await me(kp.publicKey.toBase58())).usdc;
   const g = await me(guestPk);
-  console.log(`wallet ${before} → ${after}; guest now ${g.usdc}; guest bets still listed: ${g.positions.length}`);
+  const guestBets = g.positions.length + g.accas.length; // routed singles can be Polymarket-priced tickets
+  console.log(`wallet ${before} → ${after}; guest now ${g.usdc}; guest bets still listed: ${guestBets}`);
   await browser.close();
-  process.exit(after > before && g.usdc < 0.01 && g.positions.length > 0 ? 0 : 1);
+  process.exit(after > before && g.usdc < 0.01 && guestBets > 0 ? 0 : 1);
 })();
