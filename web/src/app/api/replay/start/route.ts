@@ -2,10 +2,10 @@ import * as A from "@/lib/chain/accana";
 import * as H from "@/lib/chain/house";
 import type { MarketKind } from "@/lib/chain/names";
 import { parseReplayId, replayFixtureId } from "@/lib/feeds/replay";
-import { usReplayDurationSecs } from "@/lib/feeds/usreplay";
+import { usReplayAt, usReplayDurationSecs } from "@/lib/feeds/usreplay";
+import { LIVE, liveLabel, segmentLifeSecs } from "@/lib/live/inplay";
 import { leagueByCode } from "@/lib/leagues";
 import { espnFixtures, usReplaySource } from "@/lib/live/fixtures";
-import { CFG } from "@/lib/live/plan";
 import { server } from "@/lib/server/env";
 import { fail, json } from "@/lib/server/http";
 import { RelayError } from "@/lib/server/relay";
@@ -17,7 +17,7 @@ export const maxDuration = 60;
 const DAILY_CAP = Number(process.env.US_REPLAY_DAILY_CAP ?? 16);
 const MIN_FREE = 800_000_000n;
 const SPEED: Record<string, number> = { nfl: 4, cfb: 4, nba: 3, cbb: 3, nhl: 3 };
-const LEAD_SECS = 150; // pre-match odds for the first ~minute, then tip-off
+const LEAD_SECS = 20; // tip-off in seconds: the in-play market opens straight away
 
 /**
  * Start a replay of a recent finished US game so anyone (judges included) can bet in play at any
@@ -67,17 +67,22 @@ export async function POST(req: Request) {
     const startUnix = now + LEAD_SECS;
     const id = replayFixtureId({ espnId: src.fixture.espnId, startUnix, speed, league: lg.code });
     const f = src.fixture;
-    const line = src.totalLine || lg.totalLine || 0;
-    const want: [MarketKind, string, number][] = [
-      ["ML:H", f.home.short, src.preHome],
-      ["ML:A", f.away.short, 1 - src.preHome],
-      ["TOT", String(line), 0.5],
-    ];
-    const created = [];
-    for (const [kind, label, p] of want) {
-      const r = await H.createMarket({ conn, operator }, { eventId: id, kind, label, endTs: startUnix, priceBps: Math.round(Math.min(0.97, Math.max(0.03, p)) * 10_000), seed: CFG.prematchSeed });
-      created.push({ kind, market: r.market.toBase58() });
-    }
+    // The first in-play "To win" market opens now at the pre-game price (pm-AMM markets must run
+    // at least ~5 minutes, so there's no pre-match phase); the live loop takes it from there.
+    const first = usReplayAt(src, { espnId: f.espnId, startUnix, speed, league: lg.code }, startUnix + 1);
+    const kind = `LW:${Math.floor(now / 60)}` as MarketKind;
+    const r = await H.createMarket(
+      { conn, operator },
+      {
+        eventId: id,
+        kind,
+        label: liveLabel({ home: 0, away: 0, period: 1 }),
+        endTs: now + Math.max(360, segmentLifeSecs(first, speed)),
+        priceBps: Math.round(Math.min(0.97, Math.max(0.03, src.preHome)) * 10_000),
+        seed: LIVE.seed,
+      },
+    );
+    const created = [{ kind, market: r.market.toBase58() }];
     return json({ id, startUnix, speed, durationSecs: Math.round(usReplayDurationSecs(src, speed)), game: `${f.away.short} @ ${f.home.short}`, markets: created });
   } catch (e) {
     return fail(e);

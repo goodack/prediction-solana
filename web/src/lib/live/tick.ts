@@ -92,7 +92,12 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   await Promise.all(
     fixtures
       .filter((f) => liveIds.has(f.id))
-      .map(async (f) => liveFair.set(f.id, await liveFairFor(f, fair.get(f.id)?.home ?? 0.5))),
+      .map(async (f) => {
+        // a replay's first in-play market opened at the pre-game price
+        const first = markets.filter((m) => m.parsed?.eventId === f.id && isLiveKind(m.parsed.kind)).sort((a, b) => a.parsed!.kind.localeCompare(b.parsed!.kind))[0];
+        const pre = f.replay && first ? first.initialPriceBps / 1e4 : fair.get(f.id)?.home ?? 0.5;
+        liveFair.set(f.id, await liveFairFor(f, pre));
+      }),
   );
   const actions = plan({ now, fixtures, markets, closed, fair, fairNow, costBasis, speed, liveFair });
   const errors: string[] = [];

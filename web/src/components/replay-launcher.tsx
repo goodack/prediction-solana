@@ -25,7 +25,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
       const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: code }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Couldn't start a replay");
-      if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starts in about 2 minutes at ${j.speed}× speed. In-play odds open at tip-off.`, ok: true });
+      if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starting now at ${j.speed}× speed, with live odds from the first play.`, ok: true });
       setView({ tab: "match", fixtureId: j.id });
     } catch (e) {
       pushReceipt({ title: "Couldn't start a replay", detail: (e as Error).message, ok: false });
