@@ -51,7 +51,7 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 ## Log
 ### Sun 6 Dec ~22:00 CET: Sunday's results + full re-test
 - **Weekend verify (Sat + Sun): 120 passed, 1 flagged, 0 pending of 121 bets.** The flagged one ("No goal 58–68'", won) was paid: on-chain its shares were claimed (buy + claim txs, balance 0); the verifier read the wallet before the RPC caught up. Script now re-reads until the claim shows. [verify.md](evidence/weekend/verify.md)
-- **TxODDS:** Sunday's three EPL results proven (Everton–Fulham draw, Newcastle 1–2 Sunderland... see [txodds-verified.md](evidence/txodds-verified.md)): 9 of 10 weekend EPL results proven on devnet (Man United v Coventry isn't in TxODDS's schedule).
+- **TxODDS:** Sunday's three EPL results proven (two draws and a Sunderland away win at Newcastle; [txodds-verified.md](evidence/txodds-verified.md)): 9 of 10 weekend EPL results proven on devnet (Man United v Coventry isn't in TxODDS's schedule).
 - **Full re-test** on the branch: 70 vitest + 15 Rust, tsc/eslint/next build clean; production smoke: wallet connect → register → bet ✅, router UI (desktop + phone) ✅, accounts on phone ✅, guest linking ✅ (test fixed: routed singles are tickets, not AMM positions), Blink ✅ (refuses a settled bet with 409; backing verified earlier today on an open one). Program e2e last passed after the last program change (single-leg tickets).
 - **Not on `main`:** the branch is 26+ commits ahead (merge needs the founder's OK).
 
