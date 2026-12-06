@@ -4,6 +4,7 @@
  */
 import { LEAGUES as ALL_LEAGUES, fixtureId, leagueByCode, type League } from "../leagues";
 import type { Fixture, Goal, Phase, Team } from "./types";
+import { parseUsSummary, type UsSource } from "./usreplay";
 
 const BASE = "https://site.api.espn.com/apis/site/v2/sports";
 /** Back-compat: the flagship football leagues. */
@@ -192,6 +193,22 @@ export async function fetchEvent(espnId: string, lgOrCode: League | string): Pro
     if (!comp) return null;
     const ev = { id: d.header.id, date: comp.date, competitions: [{ ...comp, details: comp.details ?? keyEventsToDetails(d) }] };
     return parseEvent(ev, lg);
+  } catch {
+    return null;
+  }
+}
+
+/** A finished US game with its play-by-play, for replays (null if not final or no plays). */
+export async function fetchUsSource(espnId: string, code: string): Promise<UsSource | null> {
+  const lg = leagueByCode(code);
+  if (!lg || lg.sport === "soccer") return null;
+  try {
+    const d = await getJson(`${BASE}/${lg.espn}/summary?event=${espnId}`);
+    const comp = d.header?.competitions?.[0];
+    if (!comp) return null;
+    const f = parseEvent({ id: d.header.id, date: comp.date, competitions: [comp] }, lg);
+    if (f.phase !== "FT") return null;
+    return parseUsSummary(d, f);
   } catch {
     return null;
   }

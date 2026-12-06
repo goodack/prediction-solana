@@ -1,5 +1,6 @@
 "use client";
 import type { FixtureView } from "@/lib/state-types";
+import { ReplayLauncher } from "./replay-launcher";
 import { LEAGUES, SPORT_NAMES, leagueByCode } from "@/lib/leagues";
 import { decimalOdds, fmtOdds, sidePrice } from "@/lib/client/odds";
 import { Crest, LiveDot } from "./primitives";
@@ -147,7 +148,8 @@ export function LiveScores() {
           <LeagueChips fixtures={all} />
         </div>
       </header>
-      {live.length === 0 && <p className="rounded-l bg-stand p-4 text-muted">Nothing in play right now. Here&apos;s what starts next.</p>}
+      {live.length === 0 && <p className="rounded-l bg-stand p-4 text-muted">Nothing in play right now. Here&apos;s what starts next, or start a replay.</p>}
+      <ReplayLauncher />
       <Group title="In play" fixtures={live} live />
       <Group title="Starting soon" fixtures={soon} />
       <Group title="Results" fixtures={results} />

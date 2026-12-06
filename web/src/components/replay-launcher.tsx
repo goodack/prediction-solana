@@ -1,0 +1,59 @@
+"use client";
+import { useState } from "react";
+import { useApp } from "./store";
+
+const SPORTS = [
+  { code: "nfl", name: "NFL" },
+  { code: "nba", name: "NBA" },
+  { code: "nhl", name: "NHL" },
+] as const;
+
+/**
+ * Bet in play at any hour: replay a recent US game in accelerated time with live odds that
+ * suspend on-chain on every score. One running replay per league (shared by everyone).
+ */
+export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
+  const { state, setView, pushReceipt } = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!state) return null;
+  const running = (code: string) => state.fixtures.find((f) => f.replay && f.league === code && f.phase !== "FT");
+  const start = async (code: string) => {
+    const r0 = running(code);
+    if (r0) return setView({ tab: "match", fixtureId: r0.id });
+    setBusy(code);
+    try {
+      const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: code }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Couldn't start a replay");
+      if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starts in about 2 minutes at ${j.speed}× speed. In-play odds open at tip-off.`, ok: true });
+      setView({ tab: "match", fixtureId: j.id });
+    } catch (e) {
+      pushReceipt({ title: "Couldn't start a replay", detail: (e as Error).message, ok: false });
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section className={`rounded-l bg-stand ${compact ? "mx-1 p-3" : "p-4 sm:p-5"}`} aria-labelledby="replay-h">
+      <h2 id="replay-h" className={`font-display ${compact ? "text-title" : "text-lead"}`}>
+        Bet in play any time
+      </h2>
+      <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. Live odds suspend on-chain on every score, just like the real thing.</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {SPORTS.map((s) => {
+          const r = running(s.code);
+          return (
+            <button
+              key={s.code}
+              onClick={() => start(s.code)}
+              disabled={busy !== null}
+              className={`h-11 rounded-m px-2 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
+            >
+              {busy === s.code ? "Starting" : r ? `${s.name} live` : `${s.name} replay`}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

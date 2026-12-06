@@ -4,6 +4,7 @@ import { LEAGUES, leagueByCode } from "@/lib/leagues";
 import { prematchOpensAt } from "@/lib/schedule";
 import { Crest, LiveDot, OddsButton } from "./primitives";
 import { useApp } from "./store";
+import { ReplayLauncher } from "./replay-launcher";
 import { dayLabel, isLive, liveNearCertain, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
 function opensAt(kickoff: string): string {
@@ -167,6 +168,7 @@ export function FixtureList() {
             ))}
           </section>
         )}
+        <ReplayLauncher compact />
         {leagues.map((code) => {
           const fs = byLeague.get(code)!;
           const days = new Map<string, FixtureView[]>();

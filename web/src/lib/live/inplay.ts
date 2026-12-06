@@ -126,8 +126,11 @@ export interface LiveFair {
 /** Real seconds a segment should live: the estimated rest of the game, within [10, 50] min. */
 export function segmentLifeSecs(f: Fixture, speed = 1): number {
   const shape = gameShape(f);
-  const rem = shape ? remainingFrac(f, shape) * shape.wallMins * 60 : LIVE.maxLifeSecs;
-  return Math.round(Math.min(LIVE.maxLifeSecs, Math.max(LIVE.minLifeSecs, rem + 300)) / Math.max(speed, 1));
+  if (!shape) return LIVE.maxLifeSecs;
+  // replays run the game clock straight through (plus short breaks), so no stoppage time
+  if (f.replay) return Math.round((remainingFrac(f, shape) * shape.periods * shape.periodSecs) / Math.max(speed, 1) + 4 * 60);
+  const rem = remainingFrac(f, shape) * shape.wallMins * 60;
+  return Math.round(Math.min(LIVE.maxLifeSecs, Math.max(LIVE.minLifeSecs, rem + 300)));
 }
 
 /**

@@ -13,15 +13,18 @@ export interface ReplayId {
   espnId: string;
   startUnix: number;
   speed: number;
+  /** League code for non-flagship replays (US sports): id "R<league>-<espnId>@<start>x<speed>". */
+  league?: string;
 }
 
 export function replayFixtureId(r: ReplayId): string {
-  return `R${r.espnId}@${r.startUnix}x${r.speed}`;
+  return `R${r.league ? `${r.league}-` : ""}${r.espnId}@${r.startUnix}x${r.speed}`;
 }
 
 export function parseReplayId(id: string): ReplayId | null {
-  const m = id.match(/^R(\d+)@(\d+)x(\d+)$/);
-  return m ? { espnId: m[1], startUnix: Number(m[2]), speed: Number(m[3]) } : null;
+  const m = id.match(/^R(?:([a-z0-9]+)-)?(\d+)@(\d+)x(\d+)$/);
+  if (!m) return null;
+  return { espnId: m[2], startUnix: Number(m[3]), speed: Number(m[4]), ...(m[1] ? { league: m[1] } : {}) };
 }
 
 /** Timeline minute of a goal (stoppage-time goals sit just after 45 / 90). */
