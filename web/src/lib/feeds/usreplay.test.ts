@@ -37,6 +37,7 @@ describe("US replays", () => {
     const early = usReplayAt(src, r, 1000 + 60); // 4 game-min in
     expect(early).toMatchObject({ phase: "live", period: 1, score: { home: 0, away: 0 }, winProb: 0.55 });
     expect(early.clockSecs).toBe(660);
+    expect(early.periods).toEqual({ home: [0], away: [0] }); // no spoilers from later in the quarter
     const fg = usReplayAt(src, r, 1000 + 160); // 10:40 game-min in: after the 5:00 field goal
     expect(fg).toMatchObject({ score: { home: 0, away: 3 }, winProb: 0.45 });
     const brk = usReplayAt(src, r, 1000 + 225 + 10); // just after Q1 (225 s real)

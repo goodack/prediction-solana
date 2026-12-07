@@ -153,11 +153,12 @@ export function usReplayAt(src: UsSource, r: ReplayId, nowUnix: number): Fixture
   };
   let t = nowUnix - r.startUnix;
   if (t < 0) return { ...base, phase: "pre", score: { home: 0, away: 0 }, clock: "", detail: "", periods: undefined, period: undefined, clockSecs: undefined, inBreak: false, winProb: undefined };
-  const linescore = (upTo: number) => {
+  /** Points per period up to game second `g` (the current period only counts what's been played). */
+  const linescore = (upTo: number, g: number) => {
     const home: number[] = [], away: number[] = [];
     let ph = 0, pa = 0;
     for (let p = 1; p <= upTo; p++) {
-      const s = at(src, periodStart(shape, f0.sport, p) + periodSecs(shape, f0.sport, p) - 0.001);
+      const s = at(src, Math.min(g, periodStart(shape, f0.sport, p) + periodSecs(shape, f0.sport, p) - 0.001));
       home.push(s.home - ph);
       away.push(s.away - pa);
       ph = s.home;
@@ -171,7 +172,7 @@ export function usReplayAt(src: UsSource, r: ReplayId, nowUnix: number): Fixture
       const into = t * r.speed;
       const s = at(src, periodStart(shape, f0.sport, p) + into);
       const left = len - into;
-      const ls = linescore(p);
+      const ls = linescore(p, periodStart(shape, f0.sport, p) + into);
       return {
         ...base,
         phase: "live",
@@ -192,7 +193,7 @@ export function usReplayAt(src: UsSource, r: ReplayId, nowUnix: number): Fixture
         const s = at(src, periodStart(shape, f0.sport, p) + len);
         const half = br === 90;
         const label = half ? "Halftime" : `End of ${p >= shape.periods ? "Regulation" : ORD[p] ?? `${p}th`}`;
-        return { ...base, phase: "live", score: { home: s.home, away: s.away }, period: p, clockSecs: 0, inBreak: true, winProb: s.wp, detail: label, clock: label, periods: linescore(p) };
+        return { ...base, phase: "live", score: { home: s.home, away: s.away }, period: p, clockSecs: 0, inBreak: true, winProb: s.wp, detail: label, clock: label, periods: linescore(p, periodStart(shape, f0.sport, p) + len) };
       }
       t -= br;
     }

@@ -17,7 +17,7 @@ export const maxDuration = 60;
 const DAILY_CAP = Number(process.env.US_REPLAY_DAILY_CAP ?? 16);
 const MIN_FREE = 800_000_000n;
 const SPEED: Record<string, number> = { nfl: 4, cfb: 4, nba: 3, cbb: 3, nhl: 3 };
-const LEAD_SECS = 20; // tip-off in seconds: the in-play market opens straight away
+const LEAD_SECS = 5; // tip-off in seconds: the in-play market opens straight away
 
 /**
  * Start a replay of a recent finished US game so anyone (judges included) can bet in play at any
