@@ -116,7 +116,7 @@ export async function getState(): Promise<StateView> {
     .filter((f) => f.phase !== "postponed")
     .filter((f) => {
       const ko = new Date(f.kickoff).getTime() / 1000;
-      // keep live, upcoming (3 days) and anything finished in the last 12 h
+      // keep live, upcoming (3 days, football 7) and anything finished in the last 12 h
       return f.phase !== "FT" || now - ko < 14 * 3600 || byFixture.has(f.id);
     })
     .map((f) => ({ ...f, markets: (byFixture.get(f.id) ?? []).sort((a, b) => a.kind.localeCompare(b.kind)) }));

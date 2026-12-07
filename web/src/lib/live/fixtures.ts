@@ -1,7 +1,8 @@
 /**
  * The fixture universe the loop and the app work from: every covered league from ESPN
- * (4 days back → 3 days ahead) plus replays that exist on-chain (their schedule is encoded in
- * the fixture key) and any fixture our markets reference that fell outside the window.
+ * (4 days back → 3 days ahead; 7 for football so the next matchweek is always listed) plus
+ * replays that exist on-chain (their schedule is encoded in the fixture key) and any fixture our
+ * markets reference that fell outside the window.
  */
 import type { MarketState } from "../chain/pmamm";
 import { fetchEvent, fetchFixtures, fetchUsSource, LEAGUES as FLAGSHIP } from "../feeds/espn";
@@ -27,7 +28,7 @@ const sourceCache = new Map<string, Fixture>();
 /** Leagues with open markets need second-by-second scores; the rest refresh every 30 s. */
 export async function espnFixtures(maxAgeMs = 2_500, hot: Set<string> = new Set()): Promise<Fixture[]> {
   if (espnCache && Date.now() - espnCache.at < maxAgeMs) return espnCache.fixtures;
-  const fixtures = await fetchFixtures({ daysBack: 4, daysAhead: 3, liveTtlMs: maxAgeMs, hot });
+  const fixtures = await fetchFixtures({ daysBack: 4, daysAhead: 3, footballDaysAhead: 7, liveTtlMs: maxAgeMs, hot });
   if (fixtures.length || !espnCache) espnCache = { at: Date.now(), fixtures };
   return espnCache.fixtures;
 }

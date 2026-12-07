@@ -160,21 +160,26 @@ export interface FetchOpts {
   leagues?: League[];
   daysBack?: number;
   daysAhead?: number;
+  footballDaysAhead?: number; // football looks further ahead so the next matchweek is listed
   liveTtlMs?: number; // today's refresh for "hot" leagues
   hot?: Set<string>; // league codes that need second-by-second scores (markets open / flagship)
 }
 
 /**
- * Fixtures across leagues from `daysBack` to `daysAhead` (UTC days). Today refreshes every
- * `liveTtlMs` for hot leagues (30 s otherwise); other days every 5 minutes.
+ * Fixtures across leagues from `daysBack` to `daysAhead` (UTC days; `footballDaysAhead` for
+ * football). Today refreshes every `liveTtlMs` for hot leagues (30 s otherwise); other days
+ * every 5 minutes.
  */
 export async function fetchFixtures(o: FetchOpts = {}): Promise<Fixture[]> {
   const leagues = o.leagues ?? ALL_LEAGUES;
   const today = new Date();
   const jobs: Promise<Fixture[]>[] = [];
-  for (let i = -(o.daysBack ?? 1); i <= (o.daysAhead ?? 3); i++) {
+  const ahead = o.daysAhead ?? 3;
+  const footballAhead = o.footballDaysAhead ?? ahead;
+  for (let i = -(o.daysBack ?? 1); i <= Math.max(ahead, footballAhead); i++) {
     const day = ymd(new Date(today.getTime() + i * 86_400_000));
     for (const lg of leagues) {
+      if (i > (lg.sport === "soccer" ? footballAhead : ahead)) continue;
       const hot = lg.auto || lg.liveAuto || o.hot?.has(lg.code);
       jobs.push(leagueDay(lg, day, i === 0 || i === -1 ? (hot ? o.liveTtlMs ?? 2_500 : 30_000) : 300_000));
     }
