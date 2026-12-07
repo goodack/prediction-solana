@@ -50,7 +50,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
               onClick={() => start(s.code)}
               title={r ? `Join the ${s.name} replay in progress` : `Start a ${s.name} replay`}
               disabled={busy !== null}
-              className={`h-11 rounded-m px-2 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
+              className={`h-11 whitespace-nowrap rounded-m px-1.5 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
             >
               {busy === s.code ? "Starting" : r ? `● ${s.name}` : s.name}
             </button>
