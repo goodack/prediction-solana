@@ -2,15 +2,17 @@
 import type { FixtureView } from "@/lib/state-types";
 import { ReplayLauncher } from "./replay-launcher";
 import { LEAGUES, SPORT_NAMES, leagueByCode } from "@/lib/leagues";
-import { decimalOdds, fmtOdds, sidePrice } from "@/lib/client/odds";
+import { decimalOdds, sidePrice } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { Crest, LiveDot } from "./primitives";
 import { LeagueChips } from "./fixture-list";
 import { useApp } from "./store";
 import { isLive, kickoffTime, marketsOf, statusText, twoWay, windowRange } from "./fixture-utils";
 
-/** The link from a score to its markets: live window price, best price, or "Open betting". */
+/** The link from a score to its markets: live window price, best price, or "Open markets". */
 function MarketLink({ f }: { f: FixtureView }) {
   const { setView, openBetting, opening } = useApp();
+  const fmt = usePriceFormat();
   const { current, home, away, liveWin } = marketsOf(f);
   const go = () => setView({ tab: "match", fixtureId: f.id });
   const lg = leagueByCode(f.league);
@@ -19,17 +21,17 @@ function MarketLink({ f }: { f: FixtureView }) {
     label = (
       <span className="flex gap-3">
         <span>
-          {f.home.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(liveWin, "yes")))}</span>
+          {f.home.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(liveWin, "yes")), fmt)}</span>
         </span>
         <span>
-          {f.away.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(liveWin, "no")))}</span>
+          {f.away.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(liveWin, "no")), fmt)}</span>
         </span>
       </span>
     );
   } else if (liveWin?.status === "suspended" && isLive(f)) {
     label = <span className="font-semibold text-card">Suspended</span>;
   } else if (current?.status === "open") {
-    const o = fmtOdds(decimalOdds(sidePrice(current, "yes")));
+    const o = fmtPrice(decimalOdds(sidePrice(current, "yes")), fmt);
     label = (
       <>
         Goal {windowRange(current)} <span className="num font-semibold">{o}</span>
@@ -41,10 +43,10 @@ function MarketLink({ f }: { f: FixtureView }) {
     label = (
       <span className="flex gap-3">
         <span>
-          {f.home.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(home, "yes")))}</span>
+          {f.home.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(home, "yes")), fmt)}</span>
         </span>
         <span>
-          {f.away.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(away, "yes")))}</span>
+          {f.away.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(away, "yes")), fmt)}</span>
         </span>
       </span>
     );
@@ -53,7 +55,7 @@ function MarketLink({ f }: { f: FixtureView }) {
   } else if (f.phase === "pre" && !lg?.auto) {
     return (
       <button onClick={() => openBetting(f.id)} disabled={opening === f.id} className="h-9 rounded-s px-3 text-xs font-semibold ring-1 ring-line hover:ring-chalk/40 disabled:opacity-60">
-        {opening === f.id ? "Opening" : "Open betting"}
+        {opening === f.id ? "Opening" : "Open markets"}
       </button>
     );
   } else {

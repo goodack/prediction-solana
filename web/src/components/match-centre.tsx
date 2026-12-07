@@ -3,7 +3,8 @@ import type { FixtureView, MarketView } from "@/lib/state-types";
 import { Crest, LiveDot, LogoBall, OddsButton } from "./primitives";
 import { useApp } from "./store";
 import { ballState, isLive, kickoffTime, dayLabel, liveNearCertain, marketsOf, twoWay, windowRange } from "./fixture-utils";
-import { decimalOdds, fmtOdds } from "@/lib/client/odds";
+import { decimalOdds } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { leagueByCode } from "@/lib/leagues";
 import { MatchData } from "./match-data";
 import { prematchOpensAt } from "@/lib/schedule";
@@ -174,7 +175,7 @@ function GoalWindow({ f }: { f: FixtureView }) {
         </div>
         <p className="mt-1 text-sm font-medium">
           {lastGoal ? `Goal: ${lastGoal.side === "home" ? f.home.short : f.away.short} ${lastGoal.display}. ` : ""}
-          Betting is paused on-chain while the market reprices. The next window opens in a moment.
+          Trading is paused on-chain while the market reprices. The next window opens in a moment.
         </p>
       </div>
     );
@@ -183,7 +184,7 @@ function GoalWindow({ f }: { f: FixtureView }) {
       <div key={`o-${current.address}`} className="flip-in rounded-m bg-night/40 p-4 ring-1 ring-flare/50">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="font-display text-title">Goal {windowRange(current)}?</h3>
-          <span className="text-xs text-muted">5 s bet delay</span>
+          <span className="text-xs text-muted">5 s in-play delay</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <OddsButton fixture={f} market={current} side="yes" />
@@ -229,6 +230,7 @@ function periodName(f: FixtureView, p: number): string {
 
 /** In-play "To win" (US sports): live odds that suspend on-chain on every score, then reopen. */
 function LiveWinner({ f }: { f: FixtureView }) {
+  const fmt = usePriceFormat();
   const { segments, liveWin } = marketsOf(f);
   const live = f.phase === "live";
   const onScore = f.sport !== "basketball";
@@ -252,7 +254,7 @@ function LiveWinner({ f }: { f: FixtureView }) {
           <LogoBall state="suspended" size={22} />
           <span className="font-display text-h">Suspended</span>
         </div>
-        <p className="mt-1 text-sm font-medium">{what}Betting is paused on-chain while the market reprices. New odds in a moment.</p>
+        <p className="mt-1 text-sm font-medium">{what}Trading is paused on-chain while the market reprices. New odds in a moment.</p>
       </div>
     );
   } else if (liveWin?.status === "open") {
@@ -260,7 +262,7 @@ function LiveWinner({ f }: { f: FixtureView }) {
       <div key={`o-${liveWin.address}`} className="flip-in rounded-m bg-night/40 p-4 ring-1 ring-flare/50">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="font-display text-title">To win</h3>
-          <span className="text-xs text-muted">5 s bet delay</span>
+          <span className="text-xs text-muted">5 s in-play delay</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <OddsButton fixture={f} market={liveWin} side="yes" label={f.home.short} />
@@ -275,7 +277,7 @@ function LiveWinner({ f }: { f: FixtureView }) {
     body = (
       <p className="rounded-m bg-night/40 p-4 text-sm text-muted">
         {liveNearCertain(f)
-          ? "No live odds: the result is close to certain. Like a bookmaker, the house only prices outcomes between 4% and 96%."
+          ? "No live odds: the result is close to certain. The house only prices outcomes between 4% and 96%."
           : f.inBreak
             ? "Between periods. Live odds reopen at the restart."
             : "Live odds are on their way."}
@@ -303,7 +305,7 @@ function LiveWinner({ f }: { f: FixtureView }) {
             const won = m.status === "settled";
             return (
               <li key={m.address} className={`rounded-full px-2.5 py-1 text-xs num ${m === liveWin ? "bg-faint text-chalk" : "bg-faint text-muted"}`} title={won ? "Settled" : m.status}>
-                {m.live!.home}–{m.live!.away} {periodName(f, m.live!.period)} · {fav ? f.home.abbr : f.away.abbr} {fmtOdds(odds)}
+                {m.live!.home}–{m.live!.away} {periodName(f, m.live!.period)} · {fav ? f.home.abbr : f.away.abbr} {fmtPrice(odds, fmt)}
               </li>
             );
           })}
@@ -335,13 +337,13 @@ function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | un
   if (present.length === 0) return f.phase === "pre" ? "Opens 48 hours before kick-off" : undefined;
   if (present.every((m) => m.status === "settled")) return "Settled";
   if (f.phase !== "pre") return "Closed at kick-off. Settles at full time";
-  return "Odds lock when you place";
+  return "Prices lock when you back it";
 }
 
 export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
   const { state } = useApp();
   if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
-  // default to something you can bet on: live with markets, then upcoming with open prices
+  // default to something you can back: live with markets, then upcoming with open prices
   const open = (x: FixtureView) => x.markets.some((m) => m.status === "open");
   const f =
     state.fixtures.find((x) => x.id === fixtureId) ??
@@ -425,7 +427,7 @@ function OnChainNote({ f }: { f: FixtureView }) {
   );
 }
 
-/** Leagues without automatic markets: anyone can open betting on a fixture (budgeted by the house). */
+/** Leagues without automatic markets: anyone can open markets on a fixture (budgeted by the house). */
 function OpenBetting({ f }: { f: FixtureView }) {
   const { openBetting, opening, state } = useApp();
   const now = state?.serverTime ?? 0;
@@ -434,16 +436,16 @@ function OpenBetting({ f }: { f: FixtureView }) {
   let body: React.ReactNode;
   if (f.phase !== "pre") body = <p className="text-sm text-muted">{f.phase === "FT" ? "There were no markets on this match." : "No markets on this match. Live scores keep updating here."}</p>;
   else if (now < opensAt)
-    body = <p className="text-sm text-muted">Betting can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
+    body = <p className="text-sm text-muted">Markets can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
   else if (ko - now < 30 * 60) body = <p className="text-sm text-muted">Too close to the start to open markets.</p>;
   else
     body = (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted">
-          No markets on this match yet. Open betting and the house creates them on-chain, priced from Polymarket, for everyone.
+          No markets on this match yet. Open them and the house creates them on-chain, priced from Polymarket, for everyone.
         </p>
         <button onClick={() => openBetting(f.id)} disabled={opening === f.id} className="h-11 rounded-m bg-flare px-5 font-semibold text-night disabled:opacity-60">
-          {opening === f.id ? "Opening betting" : "Open betting"}
+          {opening === f.id ? "Opening markets" : "Open markets"}
         </button>
       </div>
     );

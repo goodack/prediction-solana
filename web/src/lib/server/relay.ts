@@ -207,19 +207,19 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
   if (meta.kind === "single" && meta.inPlay) {
     await new Promise((r) => setTimeout(r, BET_DELAY_MS));
     const m = await M.fetchMarket(conn, new PublicKey(meta.market!));
-    if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Bet not accepted: the market was suspended", 409);
+    if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Not accepted: the market was suspended", 409);
     const f = meta.fixtureId ? await fixtureOf(meta.fixtureId) : undefined;
     const live = isLiveKind(m.parsed?.kind ?? "");
     // basketball scores every few seconds, so its in-play check is the price, not the score
     const scoreMatters = !live || !!(f && gameShape(f)?.suspendOnScore);
     if (f && meta.score && scoreMatters && `${f.score.home}-${f.score.away}` !== meta.score)
-      throw new RelayError(`Bet not accepted: ${f.sport === "soccer" ? "goal" : "score"} during the bet delay`, 409);
-    // like a bookmaker's price-change rule: a move in the bettor's favour is fine (the bet fills at
-    // the on-chain price, which the house keeps at fair); a move against them of > 3 points is refused
+      throw new RelayError(`Not accepted: ${f.sport === "soccer" ? "a goal was" : "someone"} scored during the in-play delay`, 409);
+    // price-change rule: a move in the backer's favour is fine (the pick fills at the on-chain
+    // price, which the house keeps at fair); a move against them of > 3 points is refused
     if (live && meta.price != null) {
       const before = meta.side === "no" ? 1 - meta.price : meta.price;
       const after = meta.side === "no" ? 1 - m.price : m.price;
-      if (after - before > 0.03) throw new RelayError("Bet not accepted: the odds shortened during the bet delay. Check the new price", 409);
+      if (after - before > 0.03) throw new RelayError("Not accepted: the price moved against you during the in-play delay. Check the new price", 409);
     }
   }
 

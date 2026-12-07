@@ -1,7 +1,7 @@
 /**
  * Record a captioned product demo from a live replay (1440×900), then cut out the waiting:
  *   npx tsx scripts/demo-video.ts [baseUrl] [outDir] [league=nfl]
- * Journey: start a replay → live odds → in-play bet through the 5 s delay → a score suspends the
+ * Journey: start a replay → live odds → in-play pick through the 5 s delay → a score suspends the
  * market on-chain → it reopens at the new price → the suspension log. Writes demo.mp4 + marks.json.
  */
 import { chromium, type Page } from "playwright";
@@ -80,21 +80,21 @@ async function glide(page: Page, sel: ReturnType<Page["locator"]>) {
   await glide(page, price);
   await price.click();
   await page.waitForTimeout(1200);
-  const place = page.getByRole("button", { name: /^Place bet/ }).first();
+  const place = page.getByRole("button", { name: /^Back it/ }).first();
   await glide(page, place);
-  await caption(page, "Every in-play bet waits 5 seconds and is refused if the score changes");
+  await caption(page, "Every in-play pick waits 5 seconds and is refused if the score changes");
   await place.click();
-  const receipt = page.locator("li", { hasText: /Bet placed|Not placed/ }).first();
+  const receipt = page.locator("li", { hasText: /Backed|Not backed/ }).first();
   await receipt.waitFor({ timeout: 45_000 });
   mark("bet");
-  await caption(page, (await receipt.innerText()).includes("Bet placed") ? "Bet placed on-chain" : "Refused by the bet delay: the protection working");
+  await caption(page, (await receipt.innerText()).includes("Backed") ? "Backed on-chain" : "Refused by the in-play delay: the protection working");
   await page.waitForTimeout(3000);
 
   await caption(page, "Now watch: when anyone scores, the market is suspended on-chain");
   await page.mouse.move(700, 520, { steps: 20 });
   await block.locator("text=Suspended").first().waitFor({ timeout: 12 * 60_000 });
   mark("suspended");
-  await caption(page, "Score. The house withdraws its liquidity on Solana: nobody can bet on stale odds");
+  await caption(page, "Score. The house withdraws its liquidity on Solana: nobody can trade on stale odds");
   await page.waitForTimeout(6000);
   await caption(page, "…then a fresh market opens at the new price");
   await price.waitFor({ timeout: 90_000 });

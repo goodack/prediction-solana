@@ -37,16 +37,16 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
   const label = await target.getAttribute("aria-label");
   await target.click();
   console.log(`[${name}] picked ${label}`);
-  if (name === "phone") await page.getByRole("button", { name: /^Bet slip/ }).click();
+  if (name === "phone") await page.getByRole("button", { name: /^Slip/ }).click();
   await page.screenshot({ path: `${out}/${name}-slip${inplay ? "-inplay" : ""}.png` });
-  await page.getByRole("button", { name: /^Place bet/ }).first().click();
-  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Bet placed|Not placed/ }) : page.locator("li", { hasText: /Bet placed|Not placed/ })).first();
+  await page.getByRole("button", { name: /^Back it/ }).first().click();
+  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Backed|Not backed/ }) : page.locator("li", { hasText: /Backed|Not backed/ })).first();
   await receipt.waitFor({ timeout: 45_000 });
   const text = await receipt.innerText();
   console.log(`[${name}] ${text.replace(/\n/g, " | ")}`);
   await page.screenshot({ path: `${out}/${name}-placed${inplay ? "-inplay" : ""}.png` });
   await browser.close();
-  if (!/Bet placed/.test(text)) throw new Error(`${name}: bet not placed`);
+  if (!/Backed/.test(text)) throw new Error(`${name}: bet not placed`);
 }
 
 (async () => {

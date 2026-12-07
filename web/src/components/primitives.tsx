@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { FixtureView, MarketView } from "@/lib/state-types";
-import { decimalOdds, fmtOdds, sidePrice } from "@/lib/client/odds";
+import { decimalOdds, sidePrice } from "@/lib/client/odds";
+import { fmtPrice, PRICE_FORMATS, setPriceFormat, usePriceFormat } from "@/lib/client/price-format";
 import { useApp, selectionId } from "./store";
 
 /** Official club crest / competition logo (ESPN CDN), with a quiet fallback. */
@@ -82,7 +83,7 @@ export function marketTitle(m: MarketView): string {
   return "Goal window";
 }
 
-/** A price button: Back a selection. Handles open / suspended / closed / settled states. */
+/** A price button: back a selection, priced in the visitor's chosen format (odds, % or ¢). Handles open / suspended / closed / settled states. */
 export function OddsButton({
   fixture,
   market,
@@ -100,6 +101,7 @@ export function OddsButton({
   const p = market ? sidePrice(market, side) : null;
   const odds = decimalOdds(p);
   const dir = useTick(odds);
+  const fmt = usePriceFormat();
   if (!market) {
     return (
       <div className={`flex flex-col items-center justify-center rounded-s bg-faint text-muted ${compact ? "h-11 min-w-14 lg:h-10" : "h-14"}`}>
@@ -118,7 +120,7 @@ export function OddsButton({
   if (market.status === "suspended") body = <span className="text-[11px] font-semibold text-night">Suspended</span>;
   else if (market.status === "settled") body = <span className={`text-xs font-semibold ${won ? "text-night" : "text-muted"}`}>{won ? "Won" : "Lost"}</span>;
   else if (!open) body = <span className="text-xs text-muted">Closed</span>;
-  else body = <span className={`num font-semibold ${compact ? "text-sm" : "text-base"} ${dir === "up" ? "tick-up" : dir === "down" ? "tick-down" : ""}`}>{fmtOdds(odds)}</span>;
+  else body = <span className={`num font-semibold ${compact ? "text-sm" : "text-base"} ${dir === "up" ? "tick-up" : dir === "down" ? "tick-down" : ""}`}>{fmtPrice(odds, fmt)}</span>;
 
   const tone =
     market.status === "suspended"
@@ -136,12 +138,35 @@ export function OddsButton({
       type="button"
       disabled={!open}
       aria-pressed={selected}
-      aria-label={`${name} ${open ? `at ${fmtOdds(odds)}` : market.status}`}
+      aria-label={`${name} ${open ? `at ${fmtPrice(odds, fmt)}` : market.status}`}
       onClick={() => toggleSelection({ fixture, market, side, label: name })}
       className={`flex flex-col items-center justify-center rounded-s px-2 transition-[background-color,transform] duration-150 ${compact ? "h-11 min-w-14 lg:h-10" : "h-14"} ${tone} ${open ? "cursor-pointer" : "cursor-default"}`}
     >
       {!compact && <span className={`max-w-full truncate text-xs ${selected || market.status !== "open" ? "" : "text-muted"}`}>{name}</span>}
       {body}
     </button>
+  );
+}
+
+/** Odds / % / ¢: how every price on the site is shown. Remembered on this device. */
+export function PriceFormatToggle({ className = "" }: { className?: string }) {
+  const fmt = usePriceFormat();
+  return (
+    <div role="radiogroup" aria-label="Show prices as" className={`flex rounded-full bg-stand p-0.5 ring-1 ring-line ${className}`}>
+      {PRICE_FORMATS.map((f) => (
+        <button
+          key={f.key}
+          type="button"
+          role="radio"
+          aria-checked={fmt === f.key}
+          aria-label={f.name}
+          title={f.name}
+          onClick={() => setPriceFormat(f.key)}
+          className={`h-11 min-w-11 rounded-full px-3 text-sm font-semibold transition-colors duration-150 lg:h-9 ${fmt === f.key ? "bg-chalk text-night" : "text-muted hover:text-chalk"}`}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -43,7 +43,7 @@ export default async function ProofPage() {
   } catch {
     return <main className="mx-auto max-w-3xl p-6 text-muted">The suspension log couldn&apos;t load just now. Try again in a minute.</main>;
   }
-  const bets = p.live.betsInGap + p.replay.betsInGap;
+  const picks = p.live.betsInGap + p.replay.betsInGap;
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <header className="space-y-3">
@@ -52,21 +52,21 @@ export default async function ProofPage() {
         <p className="max-w-3xl text-muted">
           Every in-play market on Accana is suspended on-chain when something happens: a goal, a score, the end of a quarter. Each row below matches a suspension to the play
           that caused it. The play time is ESPN&apos;s recorded wall clock for that play; the suspension time is the Solana block time of the house&apos;s{" "}
-          <code className="text-chalk">WithdrawLiquidity</code> transaction, linked so you can check it. &quot;Bets in the gap&quot; counts bets that landed after the play but before the suspension.
+          <code className="text-chalk">WithdrawLiquidity</code> transaction, linked so you can check it. &quot;Picks in the gap&quot; counts picks that landed after the play but before the suspension.
         </p>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label="Summary">
         <Tile label="Live games: play to on-chain suspension" value={secs(p.live.median)} note={`median of ${p.live.count}; includes the free ESPN feed's own delay`} />
         <Tile label="Our part: feed to on-chain suspension" value={secs(p.replay.median)} note={`median of ${p.replay.count} replay suspensions, where the feed has no delay`} />
-        <Tile label="Bets that beat a suspension" value={String(bets)} note={`of ${p.betsChecked} in-play bets checked across ${p.marketsChecked} markets`} />
+        <Tile label="Picks that beat a suspension" value={String(picks)} note={`of ${p.betsChecked} in-play picks checked across ${p.marketsChecked} markets`} />
       </section>
 
       <section className="space-y-1.5 rounded-l bg-stand p-4">
         <Stats title="Live" s={p.live} note="Almost all of this is the public feed: production would read an official low-latency feed." />
         <Stats title="Replays" s={p.replay} note="Our loop polls every 3 s and Solana confirms in about a second." />
         <p className="text-sm text-muted">
-          On top of suspension, every in-play bet waits 5 seconds and is refused if the score or the price moved in the meantime. {p.otherClosures} more markets closed without a triggering play
+          On top of suspension, every in-play pick waits 5 seconds and is refused if the score or the price moved in the meantime. {p.otherClosures} more markets closed without a triggering play
           (a goal window that ran out, or a result that became near-certain). Last 4 days. Updated {time(p.generatedAt)} CET.{" "}
           <a className="underline decoration-line underline-offset-2 hover:text-chalk" href="/api/proof">JSON</a> ·{" "}
           <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={acct(ACCANA_PROGRAM_ID.toBase58())}>Program</a>
@@ -84,7 +84,7 @@ export default async function ProofPage() {
               <th className="p-3 font-normal">Play at</th>
               <th className="p-3 font-normal">Suspended at</th>
               <th className="p-3 text-right font-normal">Gap</th>
-              <th className="p-3 text-right font-normal">Bets in gap</th>
+              <th className="p-3 text-right font-normal">Picks in gap</th>
             </tr>
           </thead>
           <tbody>
@@ -136,7 +136,7 @@ export default async function ProofPage() {
               <a className="underline decoration-line underline-offset-2" href={tx(r.suspendSig)} target="_blank" rel="noreferrer">
                 {time(r.suspendTs)}
               </a>{" "}
-              · {r.betsInGap} bets in gap
+              · {r.betsInGap} picks in gap
             </div>
           </li>
         ))}

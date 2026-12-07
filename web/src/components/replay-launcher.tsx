@@ -38,7 +38,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
   return (
     <section className={`rounded-l bg-stand ${compact ? "mx-1 p-3" : "p-4 sm:p-5"}`} aria-labelledby="replay-h">
       <h2 id="replay-h" className={`font-display ${compact ? "text-title" : "text-lead"}`}>
-        Bet in play any time
+        In play, any time
       </h2>
       <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. In-play odds suspend on-chain on every goal or score, just like the real thing. ● means one is on: tap to join.</p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">

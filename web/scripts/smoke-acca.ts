@@ -39,16 +39,16 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
     }
     await page.waitForTimeout(400);
   }
-  if (name === "phone") await page.getByRole("button", { name: /^Bet slip/ }).click();
+  if (name === "phone") await page.getByRole("button", { name: /^Slip/ }).click();
   // shop-style slip: singles start empty, the Double shows odds + returns with a default stake
   const slip = name === "phone" ? page.locator("[role=dialog]") : page.locator("aside").last();
   await slip.locator("section[aria-label=Multiples]").getByText(/Locked for/).waitFor({ timeout: 20_000 });
-  const place = slip.getByRole("button", { name: /^Place bet: / });
+  const place = slip.getByRole("button", { name: /^Back it: / });
   await place.waitFor({ timeout: 20_000 });
   console.log(`[${name}] ${await place.innerText()}`);
   await page.screenshot({ path: `${out}/${name}-acca-slip.png` });
   await place.click();
-  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Acca placed|Not done/ }) : page.locator("li", { hasText: /Acca placed/ })).first();
+  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Acca backed|Not done/ }) : page.locator("li", { hasText: /Acca backed/ })).first();
   await receipt.waitFor({ timeout: 45_000 });
   console.log(`[${name}] ${(await receipt.innerText()).replace(/\n/g, " | ")}`);
   if (name === "desktop") {
@@ -59,7 +59,7 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
     console.log(`[${name}] ${(await r.innerText()).replace(/\n/g, " | ")}`);
     await page.waitForTimeout(6000);
     await page.screenshot({ path: `${out}/${name}-house.png` });
-    await page.getByRole("button", { name: "My bets" }).first().click();
+    await page.getByRole("button", { name: "My picks" }).first().click();
     await page.waitForTimeout(6000);
     await page.screenshot({ path: `${out}/${name}-mybets.png` });
   }

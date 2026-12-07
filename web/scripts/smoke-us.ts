@@ -1,7 +1,7 @@
 /**
  * US in-play smoke test through the real UI (desktop 1440 + phone 390), real devnet: start (or
- * join) an NBA replay from "Bet in play any time", back a live "To win" price, place it through
- * the 5 s bet delay, then check My bets, the Live tab and the suspension log.
+ * join) an NBA replay from "In play, any time", back a live "To win" price through the 5 s
+ * in-play delay, then check My picks, the Live tab and the suspension log.
  *   npx tsx scripts/smoke-us.ts [baseUrl] [outDir] [league=nba]
  */
 import { chromium, type Page } from "playwright";
@@ -39,10 +39,10 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
   const label = await price.getAttribute("aria-label");
   await price.click();
   console.log(`[${name}] picked ${label}`);
-  if (name === "phone") await page.getByRole("button", { name: /^Bet slip/ }).click();
+  if (name === "phone") await page.getByRole("button", { name: /^Slip/ }).click();
   await page.screenshot({ path: `${out}/qa-${name}-3-slip.png` });
-  await page.getByRole("button", { name: /^Place bet/ }).first().click();
-  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Bet placed|Not placed/ }) : page.locator("li", { hasText: /Bet placed|Not placed/ })).first();
+  await page.getByRole("button", { name: /^Back it/ }).first().click();
+  const receipt = (name === "phone" ? page.locator("[role=status]", { hasText: /Backed|Not backed/ }) : page.locator("li", { hasText: /Backed|Not backed/ })).first();
   await receipt.waitFor({ timeout: 45_000 });
   const text = (await receipt.innerText()).replace(/\n/g, " | ");
   console.log(`[${name}] ${text}`);
@@ -56,8 +56,8 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
   await page.screenshot({ path: `${out}/qa-${name}-6-live.png` });
   await browser.close();
   if (errors.length) console.log(`[${name}] console errors:`, errors.slice(0, 5));
-  // a bet refused by the delay (score / price moved) is correct behaviour, not a failure
-  if (!/Bet placed|moved|suspended/i.test(text)) throw new Error(`${name}: ${text}`);
+  // a pick refused by the delay (score / price moved) is correct behaviour, not a failure
+  if (!/Backed|moved|scored|suspended/i.test(text)) throw new Error(`${name}: ${text}`);
 }
 
 (async () => {
