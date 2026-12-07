@@ -37,6 +37,15 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Mon 7 Dec ~13:45–15:30 CET: Monday plan (proof, QA, video, testers)
+- **Overnight results:** 53 in-play markets across SNF (Texans @ Steelers), 6 NBA games and an NFL replay; all settled, all 9 real games checked against ESPN finals. 5 team-wallet in-play bets verified + winnings collected (`weekend.ts verify`, now replay-aware); the Cardinals bet at ~7.3 from 17–28 down won (39–38).
+- **Suspension log** at `/proof` (+ `/api/proof`): every in-play suspension matched to the ESPN play that caused it (ESPN wall clock) and the house's on-chain `WithdrawLiquidity` (block time). First read: live median 44 s play→chain (almost all ESPN feed delay), replays median 3 s (our loop + Solana), **0 bets landed between a play and its suspension** (100 in-play bets, 168 markets).
+- **In-play fixes:** a segment's liquidity is withdrawn as soon as it expires (was left until the next event); bet-delay price check now refuses only when the odds shortened > 3 pts (bookmaker price-change rule; a 3× replay moved too fast for a symmetric check).
+- **QA (both widths, production):** new `scripts/smoke-us.ts` (start a replay from the launcher, bet in play through the delay, My bets, Live tab) passes; `smoke.ts` + `smoke-acca.ts` pass. Fixed: replay line score showed the rest of the quarter (spoiler); Live tab cards now show live To win odds; LP deposit default fits the balance; replay lead-in 5 s.
+- **Faucet outage found:** the public pm-AMM faucet hit its daily cap and the house fallback treasury (sponsor) had 0 mUSDC, so new visitors got nothing. Moved 6,150 test mUSDC from our synth team wallets to the sponsor (~60 visitors at 100 each).
+- **Tester brief:** `docs/TESTERS.md` (copy-paste message + tonight's schedule). Opened betting on NHL Avalanche @ Islanders (19:00 CET) so European testers get live odds suspended on every goal.
+- **Devnet SOL:** ~1.4 SOL of rent per busy night; the RPC airdrop is closed (410), top-ups need faucet.solana.com in a browser.
+- Demo capture: `scripts/demo-video.ts` records a captioned replay journey (bet → suspension → reopen → log) and cuts it with ffmpeg.
 ### Sun 6 Dec ~23:30–00:10 CET: in-play betting on US sports (founder request)
 - **In-play "To win"** for NFL and NBA (automatic, max 6 live games) and any US game with markets (NHL, college via Open betting). pm-AMM segments `LW:<minute>` (YES = home wins, label `<h>-<a>@<period>`); suspend on-chain on every score (NFL, college football, NHL) or at period ends (basketball), reprice on drift > 3.5 pts, reopen after a 30 s cool-down; no odds outside 4–96%; NFL tie settles NO (away). Logic in `web/src/lib/live/inplay.ts` (+10 tests).
 - **Live price:** Polymarket's in-play moneyline mid (spread ≤ 6¢), else ESPN's per-play win probability (scoreboard, NFL/NBA), else a score/clock model. Bet delay re-checks the score (or the price, for basketball).
