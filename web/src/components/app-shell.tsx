@@ -108,6 +108,10 @@ function Footer() {
   return (
     <footer className="border-t border-line px-4 py-4 text-center text-xs text-muted">
       Unofficial demo. Not affiliated with or endorsed by the Premier League, UEFA or any club. Logos are trademarks of their owners.{" "}
+      <Link href="/" className="underline decoration-line underline-offset-2 hover:text-chalk">
+        How Accana works
+      </Link>{" "}
+      ·{" "}
       <Link href="/proof" className="underline decoration-line underline-offset-2 hover:text-chalk">
         Suspension log
       </Link>
