@@ -74,6 +74,7 @@ export function goalInWindow(goals: Goal[], w: WindowLabel): boolean {
 
 /** Is the window over in match time (so NO is certain if no goal landed)? */
 export function windowOver(f: Fixture, w: WindowLabel): boolean {
+  if (f.phase === "pre") return false; // a replay's first window opens seconds before kick-off
   if (f.phase === "FT") return true;
   if (w.end === 45) return f.phase === "HT" || f.phase === "2H";
   if (w.end <= 45) return f.phase !== "1H" || f.minute >= w.end;
