@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const markets = await ourMarkets(1_000);
     if (markets.some((m) => m.parsed?.eventId === f.id)) return json({ ok: true, already: true });
     const dayStart = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) / 1000);
-    const openedToday = new Set(markets.filter((m) => m.startTs >= dayStart && m.parsed?.eventId.includes(":")).map((m) => m.parsed!.eventId));
+    const openedToday = new Set(markets.filter((m) => m.startTs >= dayStart && m.parsed?.eventId.includes(":") && !m.parsed.kind.startsWith("LW:")).map((m) => m.parsed!.eventId));
     if (openedToday.size >= DAILY_CAP) throw new RelayError("Today's on-demand markets are used up: flagship leagues are still open", 429);
     const { conn, operator } = server();
     const pool = await A.fetchPool(conn);

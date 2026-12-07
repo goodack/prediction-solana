@@ -9,7 +9,7 @@ import { isLive, kickoffTime, dayLabel, statusText } from "./fixture-utils";
 
 /** Market words people search for → which of our market kinds they mean. */
 const MARKET_WORDS: { words: string[]; label: string; test: (k: string) => boolean }[] = [
-  { words: ["goal window", "next goal", "in play", "in-play", "window"], label: "In-play goal windows", test: (k) => k.startsWith("GW:") },
+  { words: ["goal window", "next goal", "in play", "in-play", "window", "live"], label: "In-play", test: (k) => k.startsWith("GW:") || k.startsWith("LW:") },
   { words: ["over", "under", "total", "goals", "points", "o/u"], label: "Over / under", test: (k) => k === "OU25" || k === "TOT" },
   { words: ["draw"], label: "Draw", test: (k) => k === "1X2:D" },
   { words: ["moneyline", "money line", "to win", "winner", "match result", "1x2", "result"], label: "Match result / moneyline", test: (k) => k.startsWith("1X2:") || k.startsWith("ML:") },

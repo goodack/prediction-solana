@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usd } from "@/lib/client/odds";
 import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
@@ -106,7 +107,10 @@ function Header() {
 function Footer() {
   return (
     <footer className="border-t border-line px-4 py-4 text-center text-xs text-muted">
-      Unofficial demo. Not affiliated with or endorsed by the Premier League, UEFA or any club. Logos are trademarks of their owners.
+      Unofficial demo. Not affiliated with or endorsed by the Premier League, UEFA or any club. Logos are trademarks of their owners.{" "}
+      <Link href="/proof" className="underline decoration-line underline-offset-2 hover:text-chalk">
+        Suspension log
+      </Link>
     </footer>
   );
 }

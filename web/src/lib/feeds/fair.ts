@@ -169,3 +169,57 @@ export function windowProb(lambda: number, startMin: number, mins: number): numb
   const p = 1 - Math.exp(-rate * mins);
   return Math.min(0.9, Math.max(0.05, p));
 }
+
+// ---------------------------------------------------------------------------------------------
+// In-play (US sports): live home win probability.
+
+const slugCache = new Map<string, { at: number; slug: string | null }>();
+const liveCache = new Map<string, { at: number; home: number | null }>();
+
+/** The Polymarket game event for a fixture (slug cached 30 min; null when there isn't one). */
+async function eventSlug(f: Pick<Fixture, "id" | "home" | "away" | "kickoff"> & { league?: string }): Promise<string | null> {
+  const hit = slugCache.get(f.id);
+  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.slug;
+  const lg = leagueByCode(f.league ?? "");
+  const ko = new Date(f.kickoff).getTime();
+  let slug: string | null = null;
+  for (const tag of lg?.polyTags ?? []) {
+    const ev = (await gameEvents(tag)).find((e) => {
+      const t = new Date(e.startTime ?? e.endDate).getTime();
+      if (Math.abs(t - ko) > 6 * 3600_000) return false;
+      const [h, a] = String(e.title).split(/\s+(?:vs\.?|@)\s+/i);
+      return !!a && ((sameTeam(h, f.home.name) && sameTeam(a, f.away.name)) || (sameTeam(h, f.away.name) && sameTeam(a, f.home.name)));
+    });
+    if (ev) {
+      slug = ev.slug;
+      break;
+    }
+  }
+  slugCache.set(f.id, { at: Date.now(), slug });
+  return slug;
+}
+
+/** Polymarket's in-play moneyline mid for the home side (null if no tight two-sided book). */
+export async function polymarketLiveHome(f: Pick<Fixture, "id" | "home" | "away" | "kickoff"> & { league?: string }, maxAgeMs = 3_000): Promise<number | null> {
+  const hit = liveCache.get(f.id);
+  if (hit && Date.now() - hit.at < maxAgeMs) return hit.home;
+  let home: number | null = null;
+  try {
+    const slug = await eventSlug(f);
+    if (slug) {
+      const evs = await gamma(`/events?slug=${slug}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ml = (evs?.[0]?.markets ?? []).find((m: any) => m.sportsMarketType === "moneyline" && !m.closed);
+      if (ml && ml.bestBid != null && ml.bestAsk != null && ml.bestAsk - ml.bestBid <= 0.06) {
+        const p0 = (Number(ml.bestBid) + Number(ml.bestAsk)) / 2;
+        const outcomes: string[] = JSON.parse(ml.outcomes);
+        const homeFirst = sameTeam(outcomes[0], f.home.name) || !sameTeam(outcomes[0], f.away.name);
+        if (p0 > 0.005 && p0 < 0.995) home = homeFirst ? p0 : 1 - p0;
+      }
+    }
+  } catch {
+    home = null;
+  }
+  liveCache.set(f.id, { at: Date.now(), home });
+  return home;
+}

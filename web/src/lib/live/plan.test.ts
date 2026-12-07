@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MarketState } from "../chain/pmamm";
 import type { Fixture } from "../feeds/types";
 import { replayAt, replayDurationSecs, type ReplayId } from "../feeds/replay";
-import { goalInWindow, parseWindowLabel, plan, type Action } from "./plan";
+import { goalInWindow, parseWindowLabel, plan, windowOver, type Action } from "./plan";
 import { prematchOpensAt } from "../schedule";
 import { planAutoReplay, slotTimes } from "./autoreplay";
 
@@ -69,6 +69,16 @@ describe("goal windows", () => {
     expect(goalInWindow(g, { start: 24, end: 34, home: 1, away: 0 })).toBe(false);
     expect(goalInWindow(g, { start: 40, end: 45, home: 1, away: 0 })).toBe(true); // 45'+1'
     expect(goalInWindow(g, { start: 46, end: 56, home: 1, away: 1 })).toBe(false);
+  });
+});
+
+describe("on-demand replay", () => {
+  it("keeps the first window (opened just before kick-off) open until it really ends", () => {
+    const r: ReplayId = { espnId: source.espnId, startUnix: 1_000_000, speed: 3 };
+    const w = { start: 1, end: 11, home: 0, away: 0 };
+    expect(windowOver(replayAt(source, r, r.startUnix - 3), w)).toBe(false);
+    expect(windowOver(replayAt(source, r, r.startUnix + 60), w)).toBe(false); // 3'
+    expect(windowOver(replayAt(source, r, r.startUnix + 230), w)).toBe(true); // 11'+
   });
 });
 

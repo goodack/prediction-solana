@@ -1,5 +1,6 @@
 "use client";
 import type { FixtureView } from "@/lib/state-types";
+import { ReplayLauncher } from "./replay-launcher";
 import { LEAGUES, SPORT_NAMES, leagueByCode } from "@/lib/leagues";
 import { decimalOdds, sidePrice } from "@/lib/client/odds";
 import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
@@ -12,11 +13,24 @@ import { isLive, kickoffTime, marketsOf, statusText, twoWay, windowRange } from 
 function MarketLink({ f }: { f: FixtureView }) {
   const { setView, openBetting, opening } = useApp();
   const fmt = usePriceFormat();
-  const { current, home, away } = marketsOf(f);
+  const { current, home, away, liveWin } = marketsOf(f);
   const go = () => setView({ tab: "match", fixtureId: f.id });
   const lg = leagueByCode(f.league);
   let label: React.ReactNode;
-  if (current?.status === "open") {
+  if (liveWin?.status === "open" && isLive(f)) {
+    label = (
+      <span className="flex gap-3">
+        <span>
+          {f.home.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(liveWin, "yes")), fmt)}</span>
+        </span>
+        <span>
+          {f.away.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(liveWin, "no")), fmt)}</span>
+        </span>
+      </span>
+    );
+  } else if (liveWin?.status === "suspended" && isLive(f)) {
+    label = <span className="font-semibold text-card">Suspended</span>;
+  } else if (current?.status === "open") {
     const o = fmtPrice(decimalOdds(sidePrice(current, "yes")), fmt);
     label = (
       <>
@@ -149,7 +163,8 @@ export function LiveScores() {
           <LeagueChips fixtures={all} />
         </div>
       </header>
-      {live.length === 0 && <p className="rounded-l bg-stand p-4 text-muted">Nothing in play right now. Here&apos;s what starts next.</p>}
+      {live.length === 0 && <p className="rounded-l bg-stand p-4 text-muted">Nothing in play right now. Here&apos;s what starts next, or start a replay.</p>}
+      <ReplayLauncher />
       <Group title="In play" fixtures={live} live />
       <Group title="Starting soon" fixtures={soon} />
       <Group title="Results" fixtures={results} />

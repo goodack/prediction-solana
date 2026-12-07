@@ -4,7 +4,8 @@ import { LEAGUES, leagueByCode } from "@/lib/leagues";
 import { prematchOpensAt } from "@/lib/schedule";
 import { Crest, LiveDot, OddsButton, PriceFormatToggle } from "./primitives";
 import { useApp } from "./store";
-import { dayLabel, isLive, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
+import { ReplayLauncher } from "./replay-launcher";
+import { dayLabel, isLive, liveNearCertain, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
 function opensAt(kickoff: string): string {
   const t = new Date(prematchOpensAt(kickoff) * 1000);
@@ -14,9 +15,17 @@ function opensAt(kickoff: string): string {
 /** What sits on the right of a row: prices, the live window, or how to get prices. */
 function RowAction({ f }: { f: FixtureView }) {
   const { openBetting, opening, state } = useApp();
-  const { home, draw, away, current } = marketsOf(f);
+  const { home, draw, away, current, liveWin } = marketsOf(f);
   const live = isLive(f);
   const lg = leagueByCode(f.league);
+  if (live && liveWin) {
+    return (
+      <div className="relative z-10 grid grid-cols-2 gap-1">
+        <OddsButton fixture={f} market={liveWin} side="yes" compact />
+        <OddsButton fixture={f} market={liveWin} side="no" compact />
+      </div>
+    );
+  }
   if (live && current) {
     return (
       <div className="relative z-10 flex items-center gap-2">
@@ -29,7 +38,7 @@ function RowAction({ f }: { f: FixtureView }) {
       </div>
     );
   }
-  if (home || away) {
+  if ((home || away) && !(live && twoWay(f))) {
     return twoWay(f) ? (
       <div className="relative z-10 grid grid-cols-2 gap-1">
         <OddsButton fixture={f} market={home} side="yes" compact />
@@ -44,6 +53,8 @@ function RowAction({ f }: { f: FixtureView }) {
     );
   }
   if (live && f.sport === "soccer" && f.phase !== "HT" && lg?.auto) return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">Next window shortly</span>;
+  if (live && twoWay(f) && (lg?.liveAuto || f.markets.length > 0))
+    return <span className="pointer-events-none w-[172px] text-right text-xs text-muted">{liveNearCertain(f) ? "Result near-certain" : f.inBreak ? "Live odds at the restart" : "Live odds shortly"}</span>;
   if (f.phase !== "pre") return <span className="w-[172px]" />;
   const now = state?.serverTime ?? 0;
   const ko = new Date(f.kickoff).getTime() / 1000;
@@ -89,8 +100,8 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
   );
 }
 
-/** "Top": what you can back now. Flagship leagues plus any fixture with markets. */
-export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay;
+/** "Top": what you can back now. Flagship leagues, any fixture with markets, and live in-play US games. */
+export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay || (!!leagueByCode(f.league)?.liveAuto && isLive(f));
 
 /** League chips: Top, All, then every league with fixtures in view. */
 export function LeagueChips({ fixtures }: { fixtures: FixtureView[] }) {
@@ -161,6 +172,7 @@ export function FixtureList() {
             ))}
           </section>
         )}
+        <ReplayLauncher compact />
         {leagues.map((code) => {
           const fs = byLeague.get(code)!;
           const days = new Map<string, FixtureView[]>();

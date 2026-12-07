@@ -4,12 +4,24 @@
  * the fixture key) and any fixture our markets reference that fell outside the window.
  */
 import type { MarketState } from "../chain/pmamm";
-import { fetchEvent, fetchFixtures, LEAGUES as FLAGSHIP } from "../feeds/espn";
+import { fetchEvent, fetchFixtures, fetchUsSource, LEAGUES as FLAGSHIP } from "../feeds/espn";
+import { usReplayAt, type UsSource } from "../feeds/usreplay";
 import { parseReplayId, replayAt } from "../feeds/replay";
 import type { Fixture } from "../feeds/types";
 import { parseFixtureId } from "../leagues";
 
 let espnCache: { at: number; fixtures: Fixture[] } | null = null;
+const usSourceCache = new Map<string, UsSource>();
+
+/** A finished US game's play-by-play (cached for the life of the instance). */
+export async function usReplaySource(league: string, espnId: string): Promise<UsSource | null> {
+  const key = `${league}:${espnId}`;
+  const hit = usSourceCache.get(key);
+  if (hit) return hit;
+  const src = await fetchUsSource(espnId, league);
+  if (src) usSourceCache.set(key, src);
+  return src;
+}
 const sourceCache = new Map<string, Fixture>();
 
 /** Leagues with open markets need second-by-second scores; the rest refresh every 30 s. */
@@ -53,7 +65,10 @@ export async function allFixtures(markets: MarketState[], nowUnix: number): Prom
   for (const id of referenced) {
     if (ids.has(id)) continue;
     const r = parseReplayId(id);
-    if (r) {
+    if (r?.league) {
+      const src = await usReplaySource(r.league, r.espnId);
+      if (src) out.push(usReplayAt(src, r, nowUnix));
+    } else if (r) {
       const src = await replaySource(r.espnId);
       if (src) out.push(replayAt(src, r, nowUnix));
     } else {

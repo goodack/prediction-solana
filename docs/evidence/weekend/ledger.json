@@ -7,7 +7,8 @@
     "acca": "HgBcuSB4ztX9pRt4Xc5wJKJWFexeHdDb9vxWpFm9mTUU",
     "full-cover": "2VyjdtQTCAVDxFjKJwTms8kquTEMz6aWGJL2JD8MYR7M",
     "multisport": "6EKJBcxW65DJKGUrNPJ6w493uQKtc8JJMdAyxhH9UzPe",
-    "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh"
+    "lp": "5BGBTsFrCPzazRa6QTzQYYtd3prbk9FS2U9DwrZz6FNh",
+    "inplay": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH"
   },
   "bets": [
     {
@@ -745,6 +746,111 @@
       "stake": 50,
       "legs": [],
       "sig": "yvQRuew6QkaTWAAV2Cpptp22gVXGVbWKXEsCc1sRkeXSpngzM3g3uaTGJGeacEU3qvhrrJhKNGvb5pxm1oN1V5d"
+    },
+    {
+      "id": "inplay-26",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-06T22:55:49.723Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "CNvp633haT9rksLd9t9HLAPjNxLnzaMwKhqMpZPmZbUT",
+          "fixtureId": "nfl:401873104",
+          "kind": "LW:29943283",
+          "label": "17-28@2",
+          "side": "yes",
+          "pick": "Cardinals to win (in play at 17-28@2)"
+        }
+      ],
+      "sig": "4CKthRdbpTMEGm7RXMWKtsRgFcSSw58EVvEn51ViGf66q5X75oqr3mVBf433aqoG2ymvDmPSzRbYSdbxh2Us9Gnv",
+      "shares": 17.406001,
+      "odds": 5.802
+    },
+    {
+      "id": "inplay-27",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-06T22:55:58.765Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "52X4CXJemo2uZBKMWRxxfAcEchbanbo9qfyigZmBWEAV",
+          "fixtureId": "nfl:401873105",
+          "kind": "LW:29943293",
+          "label": "20-10@2",
+          "side": "no",
+          "pick": "Bills to win (in play at 20-10@2)"
+        }
+      ],
+      "sig": "4v4oJvnyrNPEeMiBYjm3XrRhFfQTVVaqiFUFiYdRVavT3715z4vSYcAGvg7uy1FXkoLdZFamj4YaPG2RhsTHJEHk",
+      "shares": 7.859993,
+      "odds": 2.62
+    },
+    {
+      "id": "inplay-28",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-06T22:56:06.893Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "BgtrPxEuJyNRhKPzkEcSRP1QhYznFAcgSeY9ztJfa9kX",
+          "fixtureId": "nba:401937097",
+          "kind": "LW:29943283",
+          "label": "34-39@2",
+          "side": "yes",
+          "pick": "Jazz to win (in play at 34-39@2)"
+        }
+      ],
+      "sig": "5hUoHWEJKhhZmwLRgzSqeg9Qyk4Z9MGhuAuEMifZPx6T7gxiEfrb3Gytu7N5oN1WGdP1kQhD3mt9hXHftgFCCfL1",
+      "shares": 6.109369,
+      "odds": 2.036
+    },
+    {
+      "id": "inplay-29",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-06T22:56:15.533Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "8kE6ryr9ksQZQYikJMzmL5rXoJJMN9kCi3Z944YYPMRe",
+          "fixtureId": "Rnfl-401873102@1796597509x4",
+          "kind": "LW:29943294",
+          "label": "10-0@1",
+          "side": "no",
+          "pick": "Commanders to win (in play at 10-0@1)"
+        }
+      ],
+      "sig": "dAcFyHn76W36pkBdx4RZx6vKNW41pP6ebV7YgPQNq4bwzcVUJnTTuaiVUoXA6JH56MpmeH2ZEyPiBD3mWRif3Xu",
+      "shares": 9.328106,
+      "odds": 3.109
+    },
+    {
+      "id": "inplay-30",
+      "wallet": "Dq67Dy5nBLGJMut5nLbAYuWf5ZzwdyvFnA5t7j73w4GH",
+      "persona": "inplay",
+      "type": "single",
+      "placedAt": "2026-12-06T22:58:07.375Z",
+      "stake": 3,
+      "legs": [
+        {
+          "market": "CMwhBdosSjUER8FTEKHwJmzpuAd6HdQnq3vSPE6rNRiG",
+          "fixtureId": "nfl:401873104",
+          "kind": "LW:29943297",
+          "label": "20-28@3",
+          "side": "yes",
+          "pick": "Cardinals to win (in play at 20-28@3)"
+        }
+      ],
+      "sig": "5pbr7b6mjKsXwnE9dxEA32v2JZiPDhnmBPQbsyTFWpD5LUytnQU27b9BStbcA4rxqJ4DaRgLfa1nstnMkfAvXvTE",
+      "shares": 18.345402,
+      "odds": 6.115
     }
   ]
 }

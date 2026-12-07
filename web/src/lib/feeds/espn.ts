@@ -4,6 +4,7 @@
  */
 import { LEAGUES as ALL_LEAGUES, fixtureId, leagueByCode, type League } from "../leagues";
 import type { Fixture, Goal, Phase, Team } from "./types";
+import { parseUsSummary, type UsSource } from "./usreplay";
 
 const BASE = "https://site.api.espn.com/apis/site/v2/sports";
 /** Back-compat: the flagship football leagues. */
@@ -53,7 +54,8 @@ function team(c: any, lg: League): Team {
     name,
     short,
     abbr: t.abbreviation ?? name.slice(0, 3).toUpperCase(),
-    logo: t.logo ?? (lg.sport === "soccer" ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : ""),
+    // scoreboard: team.logo; summary header: team.logos[]
+    logo: t.logo ?? t.logos?.[0]?.href ?? (lg.sport === "soccer" ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : ""),
     color: t.color,
   };
 }
@@ -74,6 +76,20 @@ function phaseOf(status: any, lg: League): Phase {
   if (lg.sport !== "soccer") return "live";
   if (name === "STATUS_HALFTIME") return "HT";
   return (status?.period ?? 1) >= 2 ? "2H" : "1H";
+}
+
+/** Period, clock, breaks and ESPN's live win probability for US sports. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function usLive(c: any): Pick<Fixture, "period" | "clockSecs" | "inBreak" | "winProb"> {
+  const st = c.status ?? {};
+  const name: string = st.type?.name ?? "";
+  const wp = c.situation?.lastPlay?.probability?.homeWinPercentage;
+  return {
+    period: Number(st.period ?? 0) || undefined,
+    clockSecs: st.clock != null ? Number(st.clock) : undefined,
+    inBreak: /END_PERIOD|HALFTIME|END_OF_REGULATION|INTERMISSION/.test(name),
+    winProb: typeof wp === "number" && wp >= 0 && wp <= 1 ? wp : undefined,
+  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -118,6 +134,7 @@ export function parseEvent(e: any, lgOrCode: League | string): Fixture {
     detail,
     periods: soccer ? undefined : { home: ls(h), away: ls(a) },
     venue: c.venue?.fullName,
+    ...(soccer ? {} : usLive(c)),
   };
 }
 
@@ -158,7 +175,7 @@ export async function fetchFixtures(o: FetchOpts = {}): Promise<Fixture[]> {
   for (let i = -(o.daysBack ?? 1); i <= (o.daysAhead ?? 3); i++) {
     const day = ymd(new Date(today.getTime() + i * 86_400_000));
     for (const lg of leagues) {
-      const hot = lg.auto || o.hot?.has(lg.code);
+      const hot = lg.auto || lg.liveAuto || o.hot?.has(lg.code);
       jobs.push(leagueDay(lg, day, i === 0 || i === -1 ? (hot ? o.liveTtlMs ?? 2_500 : 30_000) : 300_000));
     }
   }
@@ -177,6 +194,30 @@ export async function fetchEvent(espnId: string, lgOrCode: League | string): Pro
     if (!comp) return null;
     const ev = { id: d.header.id, date: comp.date, competitions: [{ ...comp, details: comp.details ?? keyEventsToDetails(d) }] };
     return parseEvent(ev, lg);
+  } catch {
+    return null;
+  }
+}
+
+/** ESPN's raw match summary (play-by-play, key events, win probability). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchSummary(espnId: string, code: string): Promise<any | null> {
+  const lg = leagueByCode(code);
+  if (!lg) return null;
+  return getJson(`${BASE}/${lg.espn}/summary?event=${espnId}`).catch(() => null);
+}
+
+/** A finished US game with its play-by-play, for replays (null if not final or no plays). */
+export async function fetchUsSource(espnId: string, code: string): Promise<UsSource | null> {
+  const lg = leagueByCode(code);
+  if (!lg || lg.sport === "soccer") return null;
+  try {
+    const d = await getJson(`${BASE}/${lg.espn}/summary?event=${espnId}`);
+    const comp = d.header?.competitions?.[0];
+    if (!comp) return null;
+    const f = parseEvent({ id: d.header.id, date: comp.date, competitions: [comp] }, lg);
+    if (f.phase !== "FT") return null;
+    return parseUsSummary(d, f);
   } catch {
     return null;
   }

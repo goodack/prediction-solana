@@ -16,6 +16,8 @@ export interface League {
   logo: string;
   polyTags: string[]; // Polymarket Gamma tag slugs with game markets
   auto: boolean;
+  /** In-play "To win" markets open automatically on every live game (pre-match stays on demand). */
+  liveAuto?: boolean;
   totalLine?: number; // default totals line when Polymarket has none (non-soccer)
   pointsWord?: string; // "points" / "goals"
 }
@@ -32,8 +34,8 @@ export const LEAGUES: League[] = [
   L({ code: "bun", espn: "soccer/ger.1", sport: "soccer", name: "Bundesliga", short: "Bundesliga", logo: soccerLogo(10), polyTags: ["bundesliga"], auto: false }),
   L({ code: "fl1", espn: "soccer/fra.1", sport: "soccer", name: "Ligue 1", short: "Ligue 1", logo: soccerLogo(9), polyTags: ["ligue-1"], auto: false }),
   L({ code: "mls", espn: "soccer/usa.1", sport: "soccer", name: "MLS", short: "MLS", logo: soccerLogo(19), polyTags: ["mls"], auto: false }),
-  L({ code: "nfl", espn: "football/nfl", sport: "football", name: "NFL", short: "NFL", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png", polyTags: ["nfl"], auto: false, totalLine: 44.5, pointsWord: "points" }),
-  L({ code: "nba", espn: "basketball/nba", sport: "basketball", name: "NBA", short: "NBA", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png", polyTags: ["nba"], auto: false, totalLine: 224.5, pointsWord: "points" }),
+  L({ code: "nfl", espn: "football/nfl", sport: "football", name: "NFL", short: "NFL", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png", polyTags: ["nfl"], auto: false, liveAuto: true, totalLine: 44.5, pointsWord: "points" }),
+  L({ code: "nba", espn: "basketball/nba", sport: "basketball", name: "NBA", short: "NBA", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png", polyTags: ["nba"], auto: false, liveAuto: true, totalLine: 224.5, pointsWord: "points" }),
   L({ code: "nhl", espn: "hockey/nhl", sport: "hockey", name: "NHL", short: "NHL", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png", polyTags: ["nhl"], auto: false, totalLine: 6.5, pointsWord: "goals" }),
   L({ code: "cfb", espn: "football/college-football", sport: "football", name: "College Football", short: "NCAAF", logo: "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_Football.png", polyTags: ["cfb"], auto: false, totalLine: 52.5, pointsWord: "points" }),
   L({ code: "cbb", espn: "basketball/mens-college-basketball", sport: "basketball", name: "College Basketball", short: "NCAAB", logo: "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_MensBasketball.png", polyTags: ["cbb"], auto: false, totalLine: 145.5, pointsWord: "points" }),

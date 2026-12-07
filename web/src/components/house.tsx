@@ -30,7 +30,9 @@ function PriceChart({ points }: { points: { epoch: number; price: number }[] }) 
 
 export function House() {
   const { state, me, burner, pushReceipt, refreshMe } = useApp();
-  const [amount, setAmount] = useState("100");
+  // default deposit: 100, or the whole balance if the wallet holds less (untouched until typed in)
+  const [typed, setAmount] = useState<string | null>(null);
+  const amount = typed ?? String(me ? Math.max(0, Math.min(100, Math.floor(me.usdc))) : 100);
   const [shares, setShares] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const pool = state?.pool;

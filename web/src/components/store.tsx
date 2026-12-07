@@ -143,6 +143,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReceipts((xs) => [{ ...r, id: Math.random().toString(36).slice(2), at: Date.now() }, ...xs].slice(0, 6));
   }, []);
 
+  // Nothing live to bet on when a visitor arrives? Start (or join) a football replay and land them
+  // on it, so there's always an in-play market to try. Once per browser session, only from the
+  // default landing (deep links and other tabs are left alone).
+  const autoReplayed = useRef(false);
+  useEffect(() => {
+    if (!state || autoReplayed.current) return;
+    autoReplayed.current = true;
+    if (window.location.hash || sessionStorage.getItem("accana-auto-replay")) return;
+    const liveToBet = state.fixtures.some(
+      (f) => (f.phase === "1H" || f.phase === "2H" || f.phase === "HT" || f.phase === "live") && f.markets.some((m) => m.status === "open" || m.status === "suspended"),
+    );
+    if (liveToBet) return;
+    sessionStorage.setItem("accana-auto-replay", "1");
+    (async () => {
+      try {
+        const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: "football" }) });
+        const j = await r.json();
+        if (!r.ok) return;
+        if (window.location.hash) return; // the visitor already went somewhere
+        setView({ tab: "match", fixtureId: j.id });
+        pushReceipt({
+          title: "Nothing's live right now",
+          detail: `So here's a replay${j.game ? ` of ${j.game}` : ""} at 3× speed. Back it in play: goal windows suspend on every goal.`,
+          ok: true,
+        });
+      } catch {
+        /* the launcher is still there */
+      }
+    })();
+  }, [state, setView, pushReceipt]);
+
   const topUp = useCallback(async () => {
     if (!burner) return;
     setFunding(true);
@@ -167,6 +198,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [me, topUp]);
 
+  // In-play "To win": when a segment suspends and the next opens, the pick follows to the new market
+  useEffect(() => {
+    if (!state) return;
+    setSelections((xs) => {
+      let changed = false;
+      const next = xs.map((s) => {
+        if (!s.kind.startsWith("LW:")) return s;
+        const f = state.fixtures.find((x) => x.id === s.fixtureId);
+        const cur = f?.markets.find((m) => m.address === s.market);
+        if (cur?.status === "open") return s;
+        const seg = f?.markets.filter((m) => m.kind.startsWith("LW:") && m.status === "open").sort((a, b) => Number(b.kind.slice(3)) - Number(a.kind.slice(3)))[0];
+        if (!seg || seg.address === s.market) return s;
+        changed = true;
+        return { ...s, id: selectionId(seg.address, s.side), market: seg.address, kind: seg.kind };
+      });
+      return changed ? next : xs;
+    });
+  }, [state]);
+
   const toggleSelection = useCallback((a: { fixture: FixtureView; market: MarketView; side: "yes" | "no"; label: string }) => {
     const id = selectionId(a.market.address, a.side);
     setSelections((xs) => {
@@ -183,7 +233,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           fixtureName: `${a.fixture.home.short} v ${a.fixture.away.short}`,
           label: a.label,
           kind: a.market.kind,
-          inPlay: a.market.kind.startsWith("GW:"),
+          inPlay: a.market.kind.startsWith("GW:") || a.market.kind.startsWith("LW:"),
         },
       ].slice(-8);
     });

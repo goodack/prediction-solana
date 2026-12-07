@@ -18,6 +18,7 @@ import { checkFixtureExposure, priceAcca, signQuote, verifyQuote, QuoteError, ty
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { relaySecret, server } from "./env";
 import { getState, ourMarkets, marketStatus } from "./state";
+import { gameShape, isInPlayKind, isLiveKind } from "../live/inplay";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
 export const MAX_ACCA_STAKE = Number(process.env.MAX_ACCA_STAKE ?? 25);
@@ -39,6 +40,8 @@ export interface BuildMeta {
   inPlay?: boolean;
   fixtureId?: string;
   score?: string; // "h-a" at build time (in-play)
+  price?: number; // YES price at build time (in-play "To win": re-checked after the bet delay)
+  side?: "yes" | "no";
   quote?: AccaQuote;
   exp: number; // build expiry (unix secs)
 }
@@ -69,7 +72,7 @@ export async function buildSingle(user: PublicKey, marketAddr: string, side: "ye
   if (!m) throw new RelayError("Unknown market");
   if (marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("Market suspended", 409);
   const market = new PublicKey(marketAddr);
-  const inPlay = m.parsed!.kind.startsWith("GW:");
+  const inPlay = isInPlayKind(m.parsed!.kind);
   const f = await fixtureOf(m.parsed!.eventId);
   const ixs = [
     ...M.ixOutcomeAtas(sponsor.publicKey, user, market),
@@ -82,6 +85,8 @@ export async function buildSingle(user: PublicKey, marketAddr: string, side: "ye
     inPlay,
     fixtureId: m.parsed!.eventId,
     score: f ? `${f.score.home}-${f.score.away}` : undefined,
+    price: m.price,
+    side,
     exp: now() + 60,
   });
 }
@@ -107,7 +112,7 @@ export async function quoteAcca(user: PublicKey, legs: { market: string; side: 1
   const qlegs: QuoteLeg[] = legs.map((l) => {
     const m = markets.find((x) => x.address === l.market);
     if (!m || marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("A leg is no longer available", 409);
-    if (m.parsed!.kind.startsWith("GW:")) throw new RelayError("In-play windows can't go in an acca");
+    if (isInPlayKind(m.parsed!.kind)) throw new RelayError("In-play markets are singles only");
     // Locked odds come from the fair price the market opened at (Polymarket), not the thin AMM
     // spot, which anyone can push for 30 s. Use whichever is shorter, and refuse legs whose spot
     // has been pushed far from fair.
@@ -204,7 +209,18 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
     const m = await M.fetchMarket(conn, new PublicKey(meta.market!));
     if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Not accepted: the market was suspended", 409);
     const f = meta.fixtureId ? await fixtureOf(meta.fixtureId) : undefined;
-    if (f && meta.score && `${f.score.home}-${f.score.away}` !== meta.score) throw new RelayError("Not accepted: a goal was scored during the in-play delay", 409);
+    const live = isLiveKind(m.parsed?.kind ?? "");
+    // basketball scores every few seconds, so its in-play check is the price, not the score
+    const scoreMatters = !live || !!(f && gameShape(f)?.suspendOnScore);
+    if (f && meta.score && scoreMatters && `${f.score.home}-${f.score.away}` !== meta.score)
+      throw new RelayError(`Not accepted: ${f.sport === "soccer" ? "a goal was" : "someone"} scored during the in-play delay`, 409);
+    // price-change rule: a move in the backer's favour is fine (the pick fills at the on-chain
+    // price, which the house keeps at fair); a move against them of > 3 points is refused
+    if (live && meta.price != null) {
+      const before = meta.side === "no" ? 1 - meta.price : meta.price;
+      const after = meta.side === "no" ? 1 - m.price : m.price;
+      if (after - before > 0.03) throw new RelayError("Not accepted: the price moved against you during the in-play delay. Check the new price", 409);
+    }
   }
 
   tx.partialSign(sponsor);

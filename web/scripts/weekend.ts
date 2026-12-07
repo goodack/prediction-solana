@@ -3,7 +3,7 @@
  * same path as a browser), a ledger of what each bet should pay, and an independent verifier.
  *
  *   npx tsx scripts/weekend.ts place   [--base https://accana.vercel.app] [--day 2026-12-05]
- *   npx tsx scripts/weekend.ts inplay  [--minutes 120]     # goal-window bets on live matches
+ *   npx tsx scripts/weekend.ts inplay  [--minutes 120]     # in-play bets (goal windows, US To win) on live matches
  *   npx tsx scripts/weekend.ts verify                       # after full time: check + collect
  *
  * Wallet keys: ~/.config/matchday/keys/synth/*.json (never committed).
@@ -12,6 +12,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { parseReplayId } from "../src/lib/feeds/replay";
 import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import * as A from "../src/lib/chain/accana";
 import { MUSDC } from "../src/lib/chain/config";
@@ -120,6 +121,7 @@ function pickName(f: FixtureView, m: MarketView, side: "yes" | "no"): string {
   if (m.kind === "OU25") return side === "yes" ? "Over 2.5" : "Under 2.5";
   if (m.kind === "TOT") return `${side === "yes" ? "Over" : "Under"} ${m.label}`;
   if (m.window) return `${side === "yes" ? "Goal" : "No goal"} ${m.window.start}-${m.window.end}'`;
+  if (m.kind.startsWith("LW:")) return `${side === "yes" ? f.home.short : f.away.short} to win (in play at ${m.label})`;
   return m.kind;
 }
 
@@ -273,8 +275,8 @@ async function inplay() {
   const seen = new Set(l.bets.map((b) => b.legs[0]?.market));
   while (Date.now() < until) {
     const s = await state();
-    for (const f of s.fixtures.filter((x) => x.phase === "1H" || x.phase === "2H")) {
-      const w = f.markets.find((m) => m.kind.startsWith("GW:") && m.status === "open" && !seen.has(m.address));
+    for (const f of s.fixtures.filter((x) => x.phase === "1H" || x.phase === "2H" || x.phase === "live")) {
+      const w = f.markets.find((m) => (m.kind.startsWith("GW:") || m.kind.startsWith("LW:")) && m.status === "open" && !seen.has(m.address));
       if (!w) continue;
       seen.add(w.address);
       await single(l, "inplay", kp, { market: w.address, fixtureId: f.id, kind: w.kind, label: w.label, side: Math.random() < 0.5 ? "yes" : "no", pick: "" } as LegRef, 3);
@@ -293,6 +295,7 @@ function expected(kind: string, label: string, h: number, a: number, goals: { mi
   if (kind === "1X2:D") return h === a;
   if (kind === "OU25") return h + a >= 3;
   if (kind === "TOT") return h + a > Number(label);
+  if (kind.startsWith("LW:")) return h > a;
   const m = label.match(/^(\d+)-(\d+)@/);
   if (kind.startsWith("GW:") && m) {
     const [s, e] = [Number(m[1]), Number(m[2])];
@@ -319,7 +322,8 @@ async function verify() {
     let won = true;
     for (const g of b.legs) {
       if (!results.has(g.fixtureId)) {
-        const { code, espnId } = parseFixtureId(g.fixtureId);
+        const rp = parseReplayId(g.fixtureId); // a replay settles on its source game
+        const { code, espnId } = rp ? { code: rp.league ?? null, espnId: rp.espnId } : parseFixtureId(g.fixtureId);
         const f = await fetchEvent(espnId, code ?? "epl");
         results.set(g.fixtureId, { h: f?.score.home ?? 0, a: f?.score.away ?? 0, goals: f?.goals ?? [], final: f?.phase === "FT" });
       }
