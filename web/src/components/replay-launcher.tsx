@@ -17,8 +17,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
   const { state, setView, pushReceipt } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   if (!state) return null;
-  const running = (code: string) =>
-    state.fixtures.find((f) => f.replay && f.phase !== "FT" && f.phase !== "pre" && (code === "football" ? f.sport === "soccer" : f.league === code));
+  const running = (code: string) => state.fixtures.find((f) => f.replay && f.phase !== "FT" && f.phase !== "pre" && (code === "football" ? f.sport === "soccer" : f.league === code));
   const start = async (code: string) => {
     const r0 = running(code);
     if (r0) return setView({ tab: "match", fixtureId: r0.id });
@@ -41,21 +40,31 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
         In play, any time
       </h2>
       <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. In-play odds suspend on-chain on every goal or score, just like the real thing. ● means one is on: tap to join.</p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-        {SPORTS.map((s) => {
-          const r = running(s.code);
-          return (
-            <button
-              key={s.code}
-              onClick={() => start(s.code)}
-              title={r ? `Join the ${s.name} replay in progress` : `Start a ${s.name} replay`}
-              disabled={busy !== null}
-              className={`h-11 whitespace-nowrap rounded-m px-1.5 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
-            >
-              {busy === s.code ? "Starting" : r ? `● ${s.name}` : s.name}
-            </button>
-          );
-        })}
+      {/* 2×2 in a narrow card, one row of content-sized columns when four fit (labels never clip) */}
+      <div className="@container mt-3">
+        <div className="grid grid-cols-2 gap-2 @[18rem]:grid-cols-[repeat(4,auto)]">
+          {SPORTS.map((s) => {
+            const r = running(s.code);
+            return (
+              <button
+                key={s.code}
+                onClick={() => start(s.code)}
+                title={r ? `Join the ${s.name} replay in progress` : `Start a ${s.name} replay`}
+                disabled={busy !== null}
+                className={`inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-m px-3 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
+              >
+                {busy === s.code ? (
+                  "Starting"
+                ) : (
+                  <>
+                    {r && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+                    {s.name}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
