@@ -1,3 +1,4 @@
+import { espnJson } from "@/lib/feeds/espn";
 import { parseMatchData, type MatchData } from "@/lib/feeds/matchdata";
 import { parseReplayId } from "@/lib/feeds/replay";
 import { leagueByCode } from "@/lib/leagues";
@@ -24,13 +25,9 @@ export async function GET(req: Request) {
       const lg = leagueByCode(f.league);
       if (!lg) throw new RelayError("League not covered", 404);
       const espnId = f.replay ? parseReplayId(f.id)!.espnId : f.espnId;
-      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.espn}/summary?event=${espnId}`, {
-        headers: { "user-agent": "Mozilla/5.0 (accana demo)", accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!res.ok) throw new RelayError("Match data unavailable", 502);
-      data = parseMatchData(await res.json(), f.sport, f.home.name, f.home.id);
+      const raw = await espnJson(`https://site.api.espn.com/apis/site/v2/sports/${lg.espn}/summary?event=${espnId}`).catch(() => null);
+      if (!raw) throw new RelayError("Match data unavailable", 502);
+      data = parseMatchData(raw, f.sport, f.home.name, f.home.id);
       cache.set(id, { at: Date.now(), data });
     }
     // a replay must not give its ending away: shots up to the replayed minute, stats at full time

@@ -10,16 +10,51 @@ const BASE = "https://site.api.espn.com/apis/site/v2/sports";
 /** Back-compat: the flagship football leagues. */
 export const LEAGUES = ALL_LEAGUES.filter((l) => l.auto);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function getJson(url: string): Promise<any> {
-  const u = url + (url.includes("?") ? "&" : "?") + "_=" + Math.floor(Date.now() / 2000);
-  const res = await fetch(u, {
+/**
+ * ESPN's Akamai edge sometimes answers 403 "Access Denied" to Node's HTTP client from a given
+ * server IP (curl from the same IP still works), which silently emptied replays and froze
+ * scores on the affected Vercel instances. site.web.api.espn.com serves the same JSON, so on a
+ * failure we try the other host and stick with whichever answered for 10 minutes.
+ */
+const HOSTS = ["https://site.api.espn.com", "https://site.web.api.espn.com"];
+let preferred = 0;
+let preferredAt = 0;
+
+async function getOnce(url: string): Promise<Response> {
+  return fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (accana demo)", accept: "application/json" },
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
-  if (!res.ok) throw new Error(`ESPN ${res.status}`);
-  return res.json();
+}
+
+/** GET an ESPN site-API URL (written against site.api.espn.com), falling back across hosts. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function espnJson(url: string): Promise<any> {
+  if (preferred !== 0 && Date.now() - preferredAt > 10 * 60_000) preferred = 0;
+  const path = url.replace(HOSTS[0], "");
+  let lastErr: unknown;
+  for (const i of [preferred, 1 - preferred]) {
+    try {
+      const res = await getOnce(HOSTS[i] + path);
+      if (!res.ok) throw new Error(`ESPN ${res.status}`);
+      const j = await res.json();
+      if (i !== preferred) {
+        console.warn(`ESPN: ${new URL(HOSTS[preferred]).host} failing (${(lastErr as Error)?.message}), switched to ${new URL(HOSTS[i]).host}`);
+        preferred = i;
+        preferredAt = Date.now();
+      }
+      return j;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function getJson(url: string): Promise<any> {
+  return espnJson(url + (url.includes("?") ? "&" : "?") + "_=" + Math.floor(Date.now() / 2000));
 }
 
 export function ymd(d: Date): string {
