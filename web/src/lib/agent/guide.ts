@@ -32,6 +32,7 @@ Every response has a plain-language \`summary\` you can read out. League codes: 
 - **acca**: \`returns\` is locked at placement. Each leg is won, lost or still to play. One lost leg loses the acca.
 - **paused**: trading is paused, usually straight after a goal. In-play markets pause on every goal, then reopen at a new price.
 - **readyToCollect**: wins the user still has to collect in the app (My picks, Collect).
+- **marketsOpenFrom**: markets aren't open yet. Premier League and Champions League open 48 h before kick-off. Other leagues open when the user taps Open markets in the app (\`on request\`).
 - A match with \`replay: true\` is a replay of a real past game at 3× speed, so people can try in-play markets when nothing is live.
 
 ## To act, send the user to the app

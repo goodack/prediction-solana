@@ -5,6 +5,7 @@
  * JSON with plain-language names ("Chelsea to win", "Goal 30'–40'") and a one-line `summary`
  * an assistant can read out as-is. Nothing here can sign or move money.
  */
+import { leagueByCode } from "../leagues";
 import type { AccaView, FixtureView, MarketStatus, MarketView, MeView, PositionView, StateView } from "../state-types";
 
 const FEE = 0.02;
@@ -16,6 +17,13 @@ const fmt = (n: number) => n.toFixed(2);
 export function oddsOf(p: number | null): number | null {
   if (p == null || p <= 0) return null;
   return r2(Math.max(1.01, (1 - FEE) / p));
+}
+
+/** "Sat 12 Dec, 17:30 UTC": unambiguous for an assistant in any timezone. */
+export function kickoffText(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${iso.slice(11, 16)} UTC`;
 }
 
 export const isLivePhase = (f: Pick<FixtureView, "phase">) => f.phase === "1H" || f.phase === "2H" || f.phase === "HT" || f.phase === "live";
@@ -254,7 +262,7 @@ function picksSummary(x: {
     const sum = x.readyToCollect.reduce((s, p) => s + p.pays, 0);
     out.push(`${x.readyToCollect.length} win${x.readyToCollect.length === 1 ? "" : "s"} ready to collect (${fmt(sum)} mUSDC) in My picks.`);
   }
-  if (x.next && !x.live.length) out.push(`Next: ${x.next.what} at ${x.next.at.slice(11, 16)} UTC.`);
+  if (x.next && !x.live.length) out.push(`Next: ${x.next.what} ${kickoffText(x.next.at)}.`);
   return out.join(" ");
 }
 
@@ -274,6 +282,8 @@ export interface AgentMarket {
 
 export interface AgentFixture extends AgentMatch {
   marketsOpen: boolean;
+  /** Not open yet: when they open (ISO; flagship leagues open 48 h before kick-off), or "on request" (Open markets in the app). */
+  marketsOpenFrom?: string;
   markets: AgentMarket[];
 }
 
@@ -310,7 +320,12 @@ export function agentMarkets(f: FixtureView): AgentMarket[] {
 
 export function agentFixture(f: FixtureView, base: string): AgentFixture {
   const markets = agentMarkets(f);
-  return { ...agentMatch(f, base), marketsOpen: markets.some((m) => m.prices.some((p) => p.state === "open" || p.state === "paused")), markets };
+  const marketsOpen = markets.some((m) => m.prices.some((p) => p.state === "open" || p.state === "paused"));
+  const later =
+    !marketsOpen && f.phase === "pre" && f.markets.length === 0
+      ? { marketsOpenFrom: leagueByCode(f.league)?.auto ? new Date(Date.parse(f.kickoff) - 48 * 3600_000).toISOString() : "on request" }
+      : {};
+  return { ...agentMatch(f, base), marketsOpen, ...later, markets };
 }
 
 export type When = "live" | "today" | "tomorrow" | "upcoming" | "all";

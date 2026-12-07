@@ -54,6 +54,11 @@ describe("agent views", () => {
     expect(f.url).toBe("https://x/#m=1");
   });
 
+  it("says when markets open for a match without them", () => {
+    expect(agentFixture(fixture("3", { markets: [] }), "https://x")).toMatchObject({ marketsOpen: false, marketsOpenFrom: "2026-12-06T20:00:00.000Z" });
+    expect(agentFixture(fixture("4", { markets: [], league: "nba" }), "https://x").marketsOpenFrom).toBe("on request");
+  });
+
   it("filters live and searches", () => {
     expect(filterFixtures(state.fixtures, { when: "live", now: state.serverTime * 1000 }).map((f) => f.id)).toEqual(["2"]);
     const byName = filterFixtures(state.fixtures, { when: "all", now: 0, score: (f) => (f.home.short.startsWith("Ch") ? 1 : 0) });

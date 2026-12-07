@@ -7,7 +7,7 @@ import { PublicKey } from "@solana/web3.js";
 import { bestScore } from "../search";
 import { RelayError } from "../server/relay";
 import { getMe, getState } from "../server/state";
-import { agentFixture, agentPicks, filterFixtures, type When } from "./views";
+import { agentFixture, agentPicks, filterFixtures, kickoffText, type When } from "./views";
 
 export const WHENS: When[] = ["live", "today", "tomorrow", "upcoming", "all"];
 
@@ -34,7 +34,7 @@ export async function findMarkets(opts: { q?: string; when?: string; league?: st
     when,
     league: opts.league,
     now: state.serverTime * 1000,
-    withMarkets: !opts.all,
+    withMarkets: !opts.all && !q, // a search should find matches whose markets aren't open yet
     score: q
       ? (f) => bestScore(q, [f.home.name, f.home.short, f.home.abbr, f.away.name, f.away.short, f.away.abbr, f.leagueName, `${f.home.short} v ${f.away.short}`])
       : undefined,
@@ -48,7 +48,7 @@ export async function findMarkets(opts: { q?: string; when?: string; league?: st
     summary: out.length
       ? `${out.length} match${out.length === 1 ? "" : "es"}${fixtures.length > out.length ? ` (of ${fixtures.length})` : ""}: ${out
           .slice(0, 4)
-          .map((f) => `${f.match}${f.replay ? " replay" : ""} (${f.status === "not started" ? `${f.kickoff.slice(11, 16)} UTC` : f.status})`)
+          .map((f) => `${f.match}${f.replay ? " replay" : ""} (${f.status === "not started" ? kickoffText(f.kickoff) : f.status})`)
           .join("; ")}.`
       : q
         ? `Nothing matches "${q}" ${when === "all" ? "" : `(${when}) `}right now. Try a team or league name, or when=all.`
