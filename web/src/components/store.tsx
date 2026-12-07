@@ -195,10 +195,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const r = await fetch("/api/markets/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fixtureId }) });
         const j = await r.json();
-        if (!r.ok) throw new Error(j.error ?? "Couldn't open betting");
-        pushReceipt({ title: "Betting is open", detail: j.source === "polymarket" ? "Priced from Polymarket" : "Priced from our model", ok: true });
+        if (!r.ok) throw new Error(j.error ?? "Couldn't open markets");
+        pushReceipt({ title: "Markets are open", detail: j.source === "polymarket" ? "Priced from Polymarket" : "Priced from our model", ok: true });
       } catch (e) {
-        pushReceipt({ title: "Couldn't open betting", detail: (e as Error).message, ok: false });
+        pushReceipt({ title: "Couldn't open markets", detail: (e as Error).message, ok: false });
       } finally {
         setOpening(null);
       }

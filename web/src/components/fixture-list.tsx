@@ -2,7 +2,7 @@
 import type { FixtureView } from "@/lib/state-types";
 import { LEAGUES, leagueByCode } from "@/lib/leagues";
 import { prematchOpensAt } from "@/lib/schedule";
-import { Crest, LiveDot, OddsButton } from "./primitives";
+import { Crest, LiveDot, OddsButton, PriceFormatToggle } from "./primitives";
 import { useApp } from "./store";
 import { dayLabel, isLive, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
@@ -56,7 +56,7 @@ function RowAction({ f }: { f: FixtureView }) {
           disabled={opening === f.id}
           className="relative z-10 h-11 rounded-s px-3 text-xs font-semibold text-chalk ring-1 ring-line lg:h-10 transition-colors hover:ring-chalk/40 disabled:opacity-60"
         >
-          {opening === f.id ? "Opening" : "Open betting"}
+          {opening === f.id ? "Opening" : "Open markets"}
         </button>
       </span>
     );
@@ -89,7 +89,7 @@ function Row({ f, active, onSelect }: { f: FixtureView; active: boolean; onSelec
   );
 }
 
-/** "Top": what you can bet on now. Flagship leagues plus any fixture with markets. */
+/** "Top": what you can back now. Flagship leagues plus any fixture with markets. */
 export const isTop = (f: FixtureView) => !!leagueByCode(f.league)?.auto || f.markets.length > 0 || !!f.replay;
 
 /** League chips: Top, All, then every league with fixtures in view. */
@@ -145,6 +145,10 @@ export function FixtureList() {
 
   return (
     <nav aria-label="Fixtures">
+      <div className="mb-3 flex items-center justify-between gap-3 px-1 lg:hidden">
+        <span className="text-sm text-muted">Show prices as</span>
+        <PriceFormatToggle />
+      </div>
       <LeagueChips fixtures={all} />
       <div className="space-y-5">
         {live.length > 0 && (

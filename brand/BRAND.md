@@ -3,9 +3,11 @@
 *3 Dec 2026 · concept stage · supersedes the working name "Matchday" · board: [`accana-brand-board.html`](accana-brand-board.html)*
 
 ## Positioning
-> For football fans who bet on matchday, **Accana** is the **decentralised bookmaker** that suspends on every goal, settles every acca against a proof, and lets anyone own the house.
+> For football fans who back their calls on matchday, **Accana** is the **community-owned house for sports prediction markets** that suspends on every goal, settles every acca against a proof, and lets anyone own the house.
 
 **Tagline:** *The house is open.* · **Alt line:** *Back it. Prove it. Own the house.*
+
+**Product words:** use prediction-market language in the UI: *back it*, *pick*, *slip*, *market*, *price* / *chance*, *trading is paused*. Keep football vernacular fans expect (*acca*, *odds*, *Double*, *Treble*, *Yankee*, *Lucky 15*, *Own the house*). Avoid *bet*, *betting*, *wager*, *gamble*, *bookmaker* in product copy.
 **Attributes:** Provable · Electric · Open
 **Assumptions (to confirm):** pronounced *ak-KAH-na* ("acca" + a place-name ending); audience UK/EU fans aged 28–40 (PLAN §A2); dark-first, for second-screen use during evening kick-offs. Trademark and domain not checked (`accana.app` is a placeholder).
 

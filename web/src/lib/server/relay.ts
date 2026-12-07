@@ -202,9 +202,9 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
   if (meta.kind === "single" && meta.inPlay) {
     await new Promise((r) => setTimeout(r, BET_DELAY_MS));
     const m = await M.fetchMarket(conn, new PublicKey(meta.market!));
-    if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Bet not accepted: the market was suspended", 409);
+    if (!m || m.suspended || m.resolved || m.price == null) throw new RelayError("Not accepted: the market was suspended", 409);
     const f = meta.fixtureId ? await fixtureOf(meta.fixtureId) : undefined;
-    if (f && meta.score && `${f.score.home}-${f.score.away}` !== meta.score) throw new RelayError("Bet not accepted: goal scored during the bet delay", 409);
+    if (f && meta.score && `${f.score.home}-${f.score.away}` !== meta.score) throw new RelayError("Not accepted: a goal was scored during the in-play delay", 409);
   }
 
   tx.partialSign(sponsor);

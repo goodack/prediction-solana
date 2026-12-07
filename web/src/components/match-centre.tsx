@@ -173,7 +173,7 @@ function GoalWindow({ f }: { f: FixtureView }) {
         </div>
         <p className="mt-1 text-sm font-medium">
           {lastGoal ? `Goal: ${lastGoal.side === "home" ? f.home.short : f.away.short} ${lastGoal.display}. ` : ""}
-          Betting is paused on-chain while the market reprices. The next window opens in a moment.
+          Trading is paused on-chain while the market reprices. The next window opens in a moment.
         </p>
       </div>
     );
@@ -182,7 +182,7 @@ function GoalWindow({ f }: { f: FixtureView }) {
       <div key={`o-${current.address}`} className="flip-in rounded-m bg-night/40 p-4 ring-1 ring-flare/50">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="font-display text-title">Goal {windowRange(current)}?</h3>
-          <span className="text-xs text-muted">5 s bet delay</span>
+          <span className="text-xs text-muted">5 s in-play delay</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <OddsButton fixture={f} market={current} side="yes" />
@@ -236,13 +236,13 @@ function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | un
   if (present.length === 0) return f.phase === "pre" ? "Opens 48 hours before kick-off" : undefined;
   if (present.every((m) => m.status === "settled")) return "Settled";
   if (f.phase !== "pre") return "Closed at kick-off. Settles at full time";
-  return "Odds lock when you place";
+  return "Prices lock when you back it";
 }
 
 export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
   const { state } = useApp();
   if (!state) return <div className="h-72 animate-pulse rounded-l bg-stand motion-reduce:animate-none" />;
-  // default to something you can bet on: live with markets, then upcoming with open prices
+  // default to something you can back: live with markets, then upcoming with open prices
   const open = (x: FixtureView) => x.markets.some((m) => m.status === "open");
   const f =
     state.fixtures.find((x) => x.id === fixtureId) ??
@@ -322,7 +322,7 @@ function OnChainNote({ f }: { f: FixtureView }) {
   );
 }
 
-/** Leagues without automatic markets: anyone can open betting on a fixture (budgeted by the house). */
+/** Leagues without automatic markets: anyone can open markets on a fixture (budgeted by the house). */
 function OpenBetting({ f }: { f: FixtureView }) {
   const { openBetting, opening, state } = useApp();
   const now = state?.serverTime ?? 0;
@@ -331,16 +331,16 @@ function OpenBetting({ f }: { f: FixtureView }) {
   let body: React.ReactNode;
   if (f.phase !== "pre") body = <p className="text-sm text-muted">{f.phase === "FT" ? "There were no markets on this match." : "No markets on this match. Live scores keep updating here."}</p>;
   else if (now < opensAt)
-    body = <p className="text-sm text-muted">Betting can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
+    body = <p className="text-sm text-muted">Markets can open from {new Date(opensAt * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}, 48 hours before the start.</p>;
   else if (ko - now < 30 * 60) body = <p className="text-sm text-muted">Too close to the start to open markets.</p>;
   else
     body = (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted">
-          No markets on this match yet. Open betting and the house creates them on-chain, priced from Polymarket, for everyone.
+          No markets on this match yet. Open them and the house creates them on-chain, priced from Polymarket, for everyone.
         </p>
         <button onClick={() => openBetting(f.id)} disabled={opening === f.id} className="h-11 rounded-m bg-flare px-5 font-semibold text-night disabled:opacity-60">
-          {opening === f.id ? "Opening betting" : "Open betting"}
+          {opening === f.id ? "Opening markets" : "Open markets"}
         </button>
       </div>
     );
