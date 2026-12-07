@@ -128,6 +128,8 @@ export interface AgentAcca {
   odds: number;
   returns: number;
   state: "open" | "won" | "lost";
+  /** Won accas pay straight to the wallet: nothing to collect. */
+  paid?: "paid to the wallet automatically";
   placedAt: string;
   legs: { pick: string; match: string; result: "won" | "lost" | "to play"; now: string | null }[];
   /** e.g. "2 of 4 legs won, 2 to play" */
@@ -196,6 +198,7 @@ function acca(a: AccaView, byId: Map<string, FixtureView>): AgentAcca {
     odds: r2(a.odds),
     returns: r2(a.payout),
     state: a.status,
+    ...(a.status === "won" ? { paid: "paid to the wallet automatically" as const } : {}),
     placedAt: new Date(a.placedTs * 1000).toISOString(),
     legs,
     progress: parts.join(", "),
@@ -225,7 +228,16 @@ export function agentPicks(me: MeView, state: StateView, base: string): AgentPic
   return {
     wallet: me.wallet,
     asOf: new Date(state.serverTime * 1000).toISOString(),
-    summary: picksSummary({ readyToCollect, openSingles, openAccas, live: riding.filter(isLivePhase), next: nextEvents[0], balance: me.usdc, last: accas.find((a) => a.state !== "open") }),
+    summary: picksSummary({
+      readyToCollect,
+      openSingles,
+      openAccas,
+      live: riding.filter(isLivePhase),
+      next: nextEvents[0],
+      balance: me.usdc,
+      last: accas.find((a) => a.state !== "open"),
+      record: { won: accas.filter((a) => a.state === "won").length, lost: accas.filter((a) => a.state === "lost").length },
+    }),
     balance: r2(me.usdc),
     readyToCollect,
     open: [...openAccas, ...openSingles],
@@ -244,12 +256,15 @@ function picksSummary(x: {
   next?: { at: string; what: string };
   balance: number;
   last?: AgentAcca;
+  record?: { won: number; lost: number };
 }): string {
   const out: string[] = [];
   const nOpen = x.openSingles.length + x.openAccas.length;
   if (nOpen === 0 && x.readyToCollect.length === 0) {
     const last = x.last ? ` Last acca: ${x.last.name} ${x.last.state}${x.last.state === "won" ? `, paid ${fmt(x.last.returns)} mUSDC` : ` (${x.last.progress})`}.` : "";
-    return `No open picks. ${fmt(x.balance)} mUSDC in the wallet.${last}`;
+    const n = (x.record?.won ?? 0) + (x.record?.lost ?? 0);
+    const record = n > 1 ? ` Settled accas so far: ${x.record!.won} won, ${x.record!.lost} lost.` : "";
+    return `No open picks. ${fmt(x.balance)} mUSDC in the wallet.${last}${record}`;
   }
   if (nOpen > 0) {
     const worth = x.openSingles.reduce((s, p) => s + (p.worthNow ?? 0), 0);
