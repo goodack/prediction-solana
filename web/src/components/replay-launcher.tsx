@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useApp } from "./store";
 
 const SPORTS = [
+  { code: "football", name: "Football" },
   { code: "nfl", name: "NFL" },
   { code: "nba", name: "NBA" },
   { code: "nhl", name: "NHL" },
@@ -16,7 +17,8 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
   const { state, setView, pushReceipt } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   if (!state) return null;
-  const running = (code: string) => state.fixtures.find((f) => f.replay && f.league === code && f.phase !== "FT");
+  const running = (code: string) =>
+    state.fixtures.find((f) => f.replay && f.phase !== "FT" && f.phase !== "pre" && (code === "football" ? f.sport === "soccer" : f.league === code));
   const start = async (code: string) => {
     const r0 = running(code);
     if (r0) return setView({ tab: "match", fixtureId: r0.id });
@@ -25,7 +27,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
       const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: code }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Couldn't start a replay");
-      if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starting now at ${j.speed}× speed, with live odds from the first play.`, ok: true });
+      if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starting now at ${j.speed}× speed, with in-play odds from the first minute.`, ok: true });
       setView({ tab: "match", fixtureId: j.id });
     } catch (e) {
       pushReceipt({ title: "Couldn't start a replay", detail: (e as Error).message, ok: false });
@@ -38,8 +40,8 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
       <h2 id="replay-h" className={`font-display ${compact ? "text-title" : "text-lead"}`}>
         Bet in play any time
       </h2>
-      <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. Live odds suspend on-chain on every score, just like the real thing.</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. In-play odds suspend on-chain on every goal or score, just like the real thing.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         {SPORTS.map((s) => {
           const r = running(s.code);
           return (
@@ -49,7 +51,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
               disabled={busy !== null}
               className={`h-11 rounded-m px-2 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
             >
-              {busy === s.code ? "Starting" : r ? `${s.name} live` : `${s.name} replay`}
+              {busy === s.code ? "Starting" : r ? `${s.name} live` : s.name}
             </button>
           );
         })}
