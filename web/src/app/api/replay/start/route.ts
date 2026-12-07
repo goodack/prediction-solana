@@ -49,11 +49,16 @@ export async function POST(req: Request) {
     const owed = BigInt(pool.liability.toString()) + BigInt(pool.pendingDeposits.toString()) + BigInt(pool.claimable.toString()) + BigInt(pool.protocolFees.toString());
     if (vault - owed < MIN_FREE) throw new RelayError("The house is fully committed right now: try again later", 503);
 
-    // closest finished games of the last 4 days, rotating so repeat visits differ
+    // the liveliest recent games: close finishes first (lead changes), then the most scoring
+    // (every score is a suspension to watch), rotating so repeat visits differ
+    const closeMargin: Record<string, number> = { football: 8, basketball: 8, hockey: 1 };
     const finished = (await espnFixtures(30_000))
       .filter((f) => f.league === lg.code && f.phase === "FT" && now - new Date(f.kickoff).getTime() / 1000 < 4 * 86_400)
-      .sort((a, b) => Math.abs(a.score.home - a.score.away) - Math.abs(b.score.home - b.score.away) || b.kickoff.localeCompare(a.kickoff))
-      .slice(0, 4);
+      .sort((a, b) => {
+        const close = (f: typeof a) => (Math.abs(f.score.home - f.score.away) <= (closeMargin[f.sport] ?? 8) ? 0 : 1);
+        return close(a) - close(b) || b.score.home + b.score.away - (a.score.home + a.score.away);
+      })
+      .slice(0, 3);
     if (!finished.length) throw new RelayError("No recent finished games to replay");
     const offset = replays.size % finished.length;
     let src = null;

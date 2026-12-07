@@ -92,7 +92,7 @@ async function glide(page: Page, sel: ReturnType<Page["locator"]>) {
 
   await caption(page, "Now watch: when anyone scores, the market is suspended on-chain");
   await page.mouse.move(700, 520, { steps: 20 });
-  await block.locator("text=Suspended").first().waitFor({ timeout: 6 * 60_000 });
+  await block.locator("text=Suspended").first().waitFor({ timeout: 12 * 60_000 });
   mark("suspended");
   await caption(page, "Score. The house withdraws its liquidity on Solana: nobody can bet on stale odds");
   await page.waitForTimeout(6000);
