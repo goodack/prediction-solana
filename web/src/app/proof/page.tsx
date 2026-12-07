@@ -99,7 +99,7 @@ export default async function ProofPage() {
                 </td>
                 <td className="max-w-xs p-3">
                   <div>{KIND[r.kind]}</div>
-                  <div className="truncate text-xs text-muted" title={r.trigger}>{r.trigger}</div>
+                  {r.kind === "score" && <div className="truncate text-xs text-muted" title={r.trigger}>{r.trigger}</div>}
                 </td>
                 <td className="p-3 num">
                   {r.scoreBefore} → {r.scoreAfter}
@@ -130,7 +130,7 @@ export default async function ProofPage() {
               {LEAGUE[r.league] ?? r.league}
               {r.replay ? " · replay" : ""} · {KIND[r.kind]} · {r.scoreBefore} → {r.scoreAfter}
             </div>
-            <div className="mt-1 truncate text-xs text-muted">{r.trigger}</div>
+            {r.kind === "score" && <div className="mt-1 truncate text-xs text-muted">{r.trigger}</div>}
             <div className="mt-1 text-xs num text-muted">
               Play {time(r.eventTs)} · suspended{" "}
               <a className="underline decoration-line underline-offset-2" href={tx(r.suspendSig)} target="_blank" rel="noreferrer">

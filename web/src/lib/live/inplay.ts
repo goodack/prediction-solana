@@ -110,7 +110,7 @@ export function parseLiveLabel(label: string): LiveLabel | null {
 export const isLiveKind = (k: string) => k.startsWith("LW:");
 export const isInPlayKind = (k: string) => k.startsWith("GW:") || k.startsWith("LW:");
 
-export type LiveSuspendReason = "score" | "period-end" | "near-certain" | "full-time";
+export type LiveSuspendReason = "score" | "period-end" | "near-certain" | "full-time" | "expired";
 
 export type LiveAction =
   | { type: "suspend"; market: string; fixtureId: string; reason: LiveSuspendReason }
@@ -156,6 +156,8 @@ export function planLiveWinner(f: Fixture, ms: MarketState[], now: number, fair:
       else if (shape.suspendOnScore && scoreMoved) reason = "score";
       else if (!shape.suspendOnScore && ((f.period ?? l.period) !== l.period || f.inBreak)) reason = "period-end";
       else if (fair && (fair.home < LIVE.minP || fair.home > LIVE.maxP)) reason = "near-certain";
+      // a segment that ran its course: take the pool's liquidity back now (it can't trade anyway)
+      else if (now >= m.endTs) reason = "expired";
       if (reason) out.push({ type: "suspend", market: m.address, fixtureId: f.id, reason });
     }
     if (f.phase === "FT" && now > m.endTs) {

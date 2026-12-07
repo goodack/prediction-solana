@@ -134,6 +134,16 @@ describe("in-play To win (US sports)", () => {
     expect(res.every((x) => x.type === "resolve" && x.side === "yes")).toBe(true);
   });
 
+  it("takes the liquidity back when a segment expires, then opens a fresh one", () => {
+    const c = chain();
+    run(c, T0, game());
+    const end = lw(c)[0].endTs;
+    const a = run(c, end, game({ period: 2, clockSecs: 300 }));
+    expect(a).toContainEqual(expect.objectContaining({ type: "suspend", reason: "expired" }));
+    const b = run(c, end + LIVE.cooldownSecs + 61, game({ period: 2, clockSecs: 200 }));
+    expect(b.some((x) => x.type === "create")).toBe(true);
+  });
+
   it("an NFL tie settles NO", () => {
     const c = chain();
     run(c, T0, game());

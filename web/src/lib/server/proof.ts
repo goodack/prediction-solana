@@ -235,6 +235,11 @@ async function buildProofView(): Promise<ProofView> {
       betsChecked += txs.bets.length;
       if (!txs.suspend || !label || !fx) return null;
       const S = txs.suspend.ts;
+      // liquidity withdrawn after the market had already expired is clean-up, not a suspension
+      if (S > m.endTs + 5) {
+        otherClosures++;
+        return null;
+      }
       const basketball = isLiveKind(k) && /nba|cbb/.test(fx.league);
       // the first play after the market opened that should have suspended it
       const e = fx.events.find(
