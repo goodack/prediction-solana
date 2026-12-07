@@ -41,6 +41,7 @@ export interface BuildMeta {
   fixtureId?: string;
   score?: string; // "h-a" at build time (in-play)
   price?: number; // YES price at build time (in-play "To win": re-checked after the bet delay)
+  side?: "yes" | "no";
   quote?: AccaQuote;
   exp: number; // build expiry (unix secs)
 }
@@ -85,6 +86,7 @@ export async function buildSingle(user: PublicKey, marketAddr: string, side: "ye
     fixtureId: m.parsed!.eventId,
     score: f ? `${f.score.home}-${f.score.away}` : undefined,
     price: m.price,
+    side,
     exp: now() + 60,
   });
 }
@@ -212,7 +214,13 @@ export async function relaySend(txB64: string, meta: BuildMeta, token: string) {
     const scoreMatters = !live || !!(f && gameShape(f)?.suspendOnScore);
     if (f && meta.score && scoreMatters && `${f.score.home}-${f.score.away}` !== meta.score)
       throw new RelayError(`Bet not accepted: ${f.sport === "soccer" ? "goal" : "score"} during the bet delay`, 409);
-    if (live && meta.price != null && Math.abs(m.price - meta.price) > 0.03) throw new RelayError("Bet not accepted: the price moved during the bet delay", 409);
+    // like a bookmaker's price-change rule: a move in the bettor's favour is fine (the bet fills at
+    // the on-chain price, which the house keeps at fair); a move against them of > 3 points is refused
+    if (live && meta.price != null) {
+      const before = meta.side === "no" ? 1 - meta.price : meta.price;
+      const after = meta.side === "no" ? 1 - m.price : m.price;
+      if (after - before > 0.03) throw new RelayError("Bet not accepted: the odds shortened during the bet delay. Check the new price", 409);
+    }
   }
 
   tx.partialSign(sponsor);
