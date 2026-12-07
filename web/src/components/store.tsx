@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Keypair } from "@solana/web3.js";
 import type { FixtureView, MarketView, MeView, StateView } from "@/lib/state-types";
 import { fundBurner, loadBurner } from "@/lib/client/wallet";
+import { carryReplays } from "@/lib/client/state-merge";
 
 export interface Selection {
   id: string;
@@ -101,15 +102,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // live state: every 2.5 s
   useEffect(() => {
     let alive = true;
+    let last: StateView | null = null;
+    const seen = new Map<string, number>();
     const load = async () => {
       try {
         const r = await fetch("/api/state", { cache: "no-store" });
         if (!r.ok) throw new Error();
         const j = (await r.json()) as StateView;
-        if (alive) {
-          setState(j);
-          setStale(false);
-        }
+        // polls overlap on a slow network: never let an older answer replace a newer one
+        if (!alive || (last && j.serverTime < last.serverTime)) return;
+        const next: StateView = { ...j, fixtures: carryReplays(last?.fixtures, j.fixtures, seen, Date.now()) };
+        last = next;
+        setState(next);
+        setStale(false);
       } catch {
         if (alive) setStale(true);
       }

@@ -46,6 +46,15 @@ export async function replaySource(espnId: string): Promise<Fixture | null> {
   return null;
 }
 
+const missingWarned = new Map<string, number>();
+/** A replay with markets couldn't be rebuilt from ESPN on this instance (once a minute per id). */
+function warnMissingReplay(id: string) {
+  const last = missingWarned.get(id) ?? 0;
+  if (Date.now() - last < 60_000) return;
+  missingWarned.set(id, Date.now());
+  console.warn(`REPLAY missing ${id}: ESPN source unavailable on this instance`);
+}
+
 /** League codes that currently have unresolved markets. */
 export function hotLeagues(markets: MarketState[]): Set<string> {
   const hot = new Set<string>();
@@ -69,9 +78,11 @@ export async function allFixtures(markets: MarketState[], nowUnix: number): Prom
     if (r?.league) {
       const src = await usReplaySource(r.league, r.espnId);
       if (src) out.push(usReplayAt(src, r, nowUnix));
+      else warnMissingReplay(id);
     } else if (r) {
       const src = await replaySource(r.espnId);
       if (src) out.push(replayAt(src, r, nowUnix));
+      else warnMissingReplay(id);
     } else {
       const { code, espnId } = parseFixtureId(id);
       if (!/^\d+$/.test(espnId)) continue;
