@@ -27,7 +27,7 @@
 - **Scope widened to all major sports:** EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. EPL/UCL markets automatic; others on demand ("Open markets", 24/day cap). In-play goal windows only on booked football fixtures.
 - **Lossy search** from the first letter (typo-tolerant, ranked).
 - **2D pitch** with line-ups + shot map + stats; **no player movement** (founder doesn't want it).
-- Odds shown as decimal (sportsbook style) though singles are pm-AMM shares; offered: implied % / "¢" toggle and Cash out (not built, founder hasn't chosen).
+- Odds shown as decimal (sportsbook style) though singles are pm-AMM shares; Odds / % / ¢ toggle built (header on desktop, top of the list on phone; remembered per device; default Odds). Cash out not built.
 - Open questions to the founder: open a PR / merge to `main`? real-money mainnet presence for PREDICT traction (bounty weights traction most)? acca insurance? cash out?
 
 ## Gotchas learned this session

@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usd } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { exportBurner } from "@/lib/client/wallet";
 import { BetSlip, FOLD_NAMES, indicativeOdds } from "./bet-slip";
 import { FixtureList } from "./fixture-list";
 import { House } from "./house";
 import { MatchCentre } from "./match-centre";
 import { MyBets } from "./my-bets";
+import { PriceFormatToggle } from "./primitives";
 import { LiveScores } from "./live-scores";
 import { Search } from "./search";
 import { AppProvider, useApp, type View } from "./store";
@@ -88,6 +90,7 @@ function Header() {
               <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </button>
+          <PriceFormatToggle className="hidden lg:flex" />
           <Wallet />
         </div>
       </div>
@@ -141,6 +144,7 @@ function Toast() {
 /** Phone: bottom tabs, a docked slip bar, and the slip as a sheet. */
 function PhoneChrome() {
   const { view, setView, selections, slipOpen, setSlipOpen, state } = useApp();
+  const fmt = usePriceFormat();
   const legs = selections.filter((s) => !s.inPlay);
   const accaOk = legs.length >= 2 && legs.length <= 5 && new Set(legs.map((l) => l.fixtureId)).size === legs.length;
   const accaOdds = accaOk ? indicativeOdds(state, legs) : null;
@@ -155,7 +159,7 @@ function PhoneChrome() {
             Slip
             <span className="grid h-7 min-w-7 place-items-center rounded-full bg-night px-2 text-sm text-chalk num">{selections.length}</span>
           </span>
-          {accaOdds && <span className="num text-sm">{FOLD_NAMES[legs.length].replace(" accumulator", "")} at {accaOdds.toFixed(2)}</span>}
+          {accaOdds && <span className="num text-sm">{FOLD_NAMES[legs.length].replace(" accumulator", "")} at {fmtPrice(accaOdds, fmt)}</span>}
         </button>
       )}
       {slipOpen && (

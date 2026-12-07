@@ -2,7 +2,7 @@
 import type { FixtureView } from "@/lib/state-types";
 import { LEAGUES, leagueByCode } from "@/lib/leagues";
 import { prematchOpensAt } from "@/lib/schedule";
-import { Crest, LiveDot, OddsButton } from "./primitives";
+import { Crest, LiveDot, OddsButton, PriceFormatToggle } from "./primitives";
 import { useApp } from "./store";
 import { dayLabel, isLive, marketsOf, sortFixtures, statusText, twoWay, windowRange } from "./fixture-utils";
 
@@ -145,6 +145,10 @@ export function FixtureList() {
 
   return (
     <nav aria-label="Fixtures">
+      <div className="mb-3 flex items-center justify-between gap-3 px-1 lg:hidden">
+        <span className="text-sm text-muted">Show prices as</span>
+        <PriceFormatToggle />
+      </div>
       <LeagueChips fixtures={all} />
       <div className="space-y-5">
         {live.length > 0 && (

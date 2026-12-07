@@ -236,7 +236,7 @@ function closedNote(f: FixtureView, ms: (MarketView | undefined)[]): string | un
   if (present.length === 0) return f.phase === "pre" ? "Opens 48 hours before kick-off" : undefined;
   if (present.every((m) => m.status === "settled")) return "Settled";
   if (f.phase !== "pre") return "Closed at kick-off. Settles at full time";
-  return "Odds lock when you back it";
+  return "Prices lock when you back it";
 }
 
 export function MatchCentre({ fixtureId }: { fixtureId?: string }) {

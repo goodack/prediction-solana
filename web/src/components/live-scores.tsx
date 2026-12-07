@@ -1,7 +1,8 @@
 "use client";
 import type { FixtureView } from "@/lib/state-types";
 import { LEAGUES, SPORT_NAMES, leagueByCode } from "@/lib/leagues";
-import { decimalOdds, fmtOdds, sidePrice } from "@/lib/client/odds";
+import { decimalOdds, sidePrice } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { Crest, LiveDot } from "./primitives";
 import { LeagueChips } from "./fixture-list";
 import { useApp } from "./store";
@@ -10,12 +11,13 @@ import { isLive, kickoffTime, marketsOf, statusText, twoWay, windowRange } from 
 /** The link from a score to its markets: live window price, best price, or "Open markets". */
 function MarketLink({ f }: { f: FixtureView }) {
   const { setView, openBetting, opening } = useApp();
+  const fmt = usePriceFormat();
   const { current, home, away } = marketsOf(f);
   const go = () => setView({ tab: "match", fixtureId: f.id });
   const lg = leagueByCode(f.league);
   let label: React.ReactNode;
   if (current?.status === "open") {
-    const o = fmtOdds(decimalOdds(sidePrice(current, "yes")));
+    const o = fmtPrice(decimalOdds(sidePrice(current, "yes")), fmt);
     label = (
       <>
         Goal {windowRange(current)} <span className="num font-semibold">{o}</span>
@@ -27,10 +29,10 @@ function MarketLink({ f }: { f: FixtureView }) {
     label = (
       <span className="flex gap-3">
         <span>
-          {f.home.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(home, "yes")))}</span>
+          {f.home.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(home, "yes")), fmt)}</span>
         </span>
         <span>
-          {f.away.abbr} <span className="num font-semibold">{fmtOdds(decimalOdds(sidePrice(away, "yes")))}</span>
+          {f.away.abbr} <span className="num font-semibold">{fmtPrice(decimalOdds(sidePrice(away, "yes")), fmt)}</span>
         </span>
       </span>
     );

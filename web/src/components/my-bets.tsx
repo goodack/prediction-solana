@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { AccaView, PositionView } from "@/lib/state-types";
 import { signAndSend } from "@/lib/client/api";
 import { usd } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { Crest } from "./primitives";
 import { useApp } from "./store";
 import { windowRange } from "./fixture-utils";
@@ -69,6 +70,7 @@ function PositionRow({ p }: { p: PositionView }) {
 
 function AccaCard({ a }: { a: AccaView }) {
   const pickOf = usePick();
+  const fmt = usePriceFormat();
   const tone = a.status === "won" ? "text-proof" : a.status === "lost" ? "text-muted" : "text-chalk";
   return (
     <li className="rounded-m bg-stand p-3">
@@ -79,7 +81,7 @@ function AccaCard({ a }: { a: AccaView }) {
         </span>
       </div>
       <div className="num mt-0.5 text-xs text-muted">
-        {usd(a.stake)} mUSDC at {a.odds.toFixed(2)}, odds locked
+        {usd(a.stake)} mUSDC at {fmtPrice(a.odds, fmt)}, {fmt === "odds" ? "odds" : "price"} locked
         {a.status === "won" && ", paid to your wallet"}
       </div>
       <ol className="mt-2 space-y-1">

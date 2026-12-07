@@ -7,7 +7,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AccaQuote } from "@/lib/pricing/acca";
 import { quoteAcca, signAndSend, txUrl } from "@/lib/client/api";
-import { decimalOdds, estimateReturn, fmtOdds, sidePrice, usd } from "@/lib/client/odds";
+import { decimalOdds, estimateReturn, sidePrice, usd } from "@/lib/client/odds";
+import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { findMarket, useApp, type Selection } from "./store";
 import type { StateView } from "@/lib/state-types";
 import { systemCombos, systemsFor, type SystemBet } from "@/lib/pricing/systems";
@@ -71,6 +72,7 @@ export function indicativeOdds(state: StateView | null, legs: Selection[]): numb
 
 export function BetSlip({ onDone }: { onDone?: () => void }) {
   const { selections, state, me, burner, removeSelection, clearSelections, pushReceipt, refreshMe, receipts } = useApp();
+  const fmt = usePriceFormat();
   const [stakes, setStakes] = useState<Record<string, string>>({});
   const [accaStake, setAccaStake] = useState(DEFAULT_ACCA);
   const [sysStakes, setSysStakes] = useState<Record<string, string>>({});
@@ -171,11 +173,11 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       }
     }
     if (accaAmount > 0 && quote) {
-      setBusy(`Locking your ${FOLDS[legs.length].toLowerCase()} at ${quote.quote.offeredDecimal.toFixed(2)}`);
+      setBusy(`Locking your ${FOLDS[legs.length].toLowerCase()} at ${fmtPrice(quote.quote.offeredDecimal, fmt)}`);
       try {
         const sig = await signAndSend(burner, { kind: "acca", quote: quote.quote, sig: quote.sig });
         pushReceipt({
-          title: `Acca backed at ${quote.quote.offeredDecimal.toFixed(2)}`,
+          title: `Acca backed at ${fmtPrice(quote.quote.offeredDecimal, fmt)}`,
           detail: `${FOLDS[legs.length]}: ${usd(accaAmount)} mUSDC to return ${usd(quote.quote.payout / 1e6)}`,
           sig,
           ok: true,
@@ -245,8 +247,8 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
                   <div className="truncate text-xs text-muted">{legs.map(legName).join(", ")}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-display num text-h leading-none">{accaOdds ? accaOdds.toFixed(2) : "–"}</div>
-                  <div className="mt-1 text-[11px] text-muted num">{quote ? `Locked for ${secsLeft}s` : accaAmount >= 1 ? "Getting locked odds" : "Odds lock when you back it"}</div>
+                  <div className="font-display num text-h leading-none">{accaOdds ? fmtPrice(accaOdds, fmt) : "–"}</div>
+                  <div className="mt-1 text-[11px] text-muted num">{quote ? `Locked for ${secsLeft}s` : accaAmount >= 1 ? "Getting locked odds" : `${fmt === "odds" ? "Odds lock" : "Price locks"} when you back it`}</div>
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
@@ -364,6 +366,7 @@ function Returns({ value }: { value: number }) {
 
 function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: string; onStake: (v: string) => void; onRemove: () => void }) {
   const { state } = useApp();
+  const fmt = usePriceFormat();
   const m = findMarket(state, s.market)?.market;
   const odds = m ? decimalOdds(sidePrice(m, s.side)) : null;
   const ret = m ? estimateReturn(m, s.side, Number(stake) || 0) : 0;
@@ -379,7 +382,7 @@ function SingleLine({ s, stake, onStake, onRemove }: { s: Selection; stake: stri
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`num font-semibold ${m?.status === "suspended" ? "text-card" : ""}`}>{m?.status === "suspended" ? "Suspended" : unavailable ? "Closed" : fmtOdds(odds)}</span>
+          <span className={`num font-semibold ${m?.status === "suspended" ? "text-card" : ""}`}>{m?.status === "suspended" ? "Suspended" : unavailable ? "Closed" : fmtPrice(odds, fmt)}</span>
           <button onClick={onRemove} aria-label={`Remove ${s.label}`} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-faint hover:text-chalk">
             ×
           </button>
