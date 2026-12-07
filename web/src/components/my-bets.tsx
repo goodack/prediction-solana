@@ -7,6 +7,7 @@ import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { Crest } from "./primitives";
 import { useApp } from "./store";
 import { windowRange } from "./fixture-utils";
+import { ConnectAssistantRow } from "./connect-assistant";
 
 function usePick() {
   const { state } = useApp();
@@ -116,6 +117,7 @@ export function MyBets() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-dm">My picks</h1>
+      <ConnectAssistantRow />
       {empty && <p className="rounded-m bg-stand p-4 text-muted">No picks yet. Back a price on any match to get started.</p>}
       {toCollect.length > 0 && <Group title="Ready to collect">{toCollect.map((p) => <PositionRow key={p.market + p.side} p={p} />)}</Group>}
       {(open.length > 0 || openAccas.length > 0) && (
