@@ -199,6 +199,14 @@ export async function fetchEvent(espnId: string, lgOrCode: League | string): Pro
   }
 }
 
+/** ESPN's raw match summary (play-by-play, key events, win probability). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchSummary(espnId: string, code: string): Promise<any | null> {
+  const lg = leagueByCode(code);
+  if (!lg) return null;
+  return getJson(`${BASE}/${lg.espn}/summary?event=${espnId}`).catch(() => null);
+}
+
 /** A finished US game with its play-by-play, for replays (null if not final or no plays). */
 export async function fetchUsSource(espnId: string, code: string): Promise<UsSource | null> {
   const lg = leagueByCode(code);

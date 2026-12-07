@@ -14,6 +14,8 @@ export interface UsPoint {
   home: number;
   away: number;
   wp?: number; // ESPN home win probability after this play
+  type?: string; // ESPN play type, e.g. "Field Goal Good", "End Period"
+  text?: string; // play description (scoring plays only, for the suspension log)
 }
 
 export interface UsSource {
@@ -69,7 +71,8 @@ export function parseUsSummary(d: any, fixture: Fixture): UsSource | null {
     const shown = clockToSecs(p.clock?.displayValue);
     const remaining = sport === "hockey" ? len - shown : shown; // NHL play-by-play clocks count up
     const g = periodStart(shape, sport, period) + Math.min(len, Math.max(0, len - remaining));
-    const pt: UsPoint = { g, period, home: Number(p.homeScore ?? 0), away: Number(p.awayScore ?? 0) };
+    const pt: UsPoint = { g, period, home: Number(p.homeScore ?? 0), away: Number(p.awayScore ?? 0), type: p.type?.text };
+    if (p.scoringPlay && p.text) pt.text = String(p.text).slice(0, 120);
     const wp = wpBy.get(String(p.id));
     if (wp != null) pt.wp = wp;
     points.push(pt);
@@ -94,6 +97,21 @@ export function parseUsSummary(d: any, fixture: Fixture): UsSource | null {
 function breakSecs(shape: GameShape, p: number): number {
   const half = shape.periods === 4 ? 2 : shape.periods === 2 ? 1 : 0;
   return p === half ? 90 : 40;
+}
+
+/** Real seconds after the replay's start at which game second g is played. */
+export function replayRealOffset(src: UsSource, speed: number, g: number): number {
+  const shape = gameShape(src.fixture)!;
+  let t = 0;
+  let start = 0;
+  for (let p = 1; p <= src.periods; p++) {
+    const len = periodSecs(shape, src.fixture.sport, p);
+    if (g <= start + len) return t + (g - start) / speed;
+    t += len / speed;
+    if (p < src.periods) t += breakSecs(shape, p);
+    start += len;
+  }
+  return t;
 }
 
 export function usReplayDurationSecs(src: UsSource, speed: number): number {

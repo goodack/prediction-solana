@@ -12,6 +12,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { parseReplayId } from "../src/lib/feeds/replay";
 import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import * as A from "../src/lib/chain/accana";
 import { MUSDC } from "../src/lib/chain/config";
@@ -321,7 +322,8 @@ async function verify() {
     let won = true;
     for (const g of b.legs) {
       if (!results.has(g.fixtureId)) {
-        const { code, espnId } = parseFixtureId(g.fixtureId);
+        const rp = parseReplayId(g.fixtureId); // a replay settles on its source game
+        const { code, espnId } = rp ? { code: rp.league ?? null, espnId: rp.espnId } : parseFixtureId(g.fixtureId);
         const f = await fetchEvent(espnId, code ?? "epl");
         results.set(g.fixtureId, { h: f?.score.home ?? 0, a: f?.score.away ?? 0, goals: f?.goals ?? [], final: f?.phase === "FT" });
       }
