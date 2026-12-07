@@ -24,7 +24,7 @@
 - Accas set in advance: markets open **48 h** before kick-off; the epoch values not-yet-started markets **at cost** and open acca stakes as unearned (operator-cranked, 06:00–08:00 CET, only when nothing is in play).
 - Liquidity: pool seeds markets; thin early seed 40 mUSDC, topped up to 120 in the last 6 h; repricer pulls quiet markets back to Polymarket fair.
 - **Shop-style slip:** singles + automatic Multiples (Double/Treble/4-fold…) with returns always shown; **Full cover** (Trixie, Patent, Yankee, Lucky 15, Canadian, Lucky 31). If the founder meant acca insurance, that's still open.
-- **Scope widened to all major sports:** EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. EPL/UCL markets automatic; others on demand ("Open betting", 24/day cap). In-play goal windows only on booked football fixtures.
+- **Scope widened to all major sports:** EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB. EPL/UCL markets automatic; others on demand ("Open markets", 24/day cap). In-play goal windows only on booked football fixtures.
 - **Lossy search** from the first letter (typo-tolerant, ranked).
 - **2D pitch** with line-ups + shot map + stats; **no player movement** (founder doesn't want it).
 - Odds shown as decimal (sportsbook style) though singles are pm-AMM shares; offered: implied % / "¢" toggle and Cash out (not built, founder hasn't chosen).

@@ -15,6 +15,13 @@ export function decimalOdds(p: number | null): number | null {
   return Math.max(1.01, (1 - FEE) / p);
 }
 
+/** The market's chance for a side, as prediction markets show it ("31%"). */
+export function fmtChance(p: number | null): string {
+  if (p == null) return "–";
+  const pct = p * 100;
+  return pct > 0 && pct < 1 ? "<1%" : pct > 99 && pct < 100 ? ">99%" : `${Math.round(pct)}%`;
+}
+
 export function fmtOdds(o: number | null): string {
   if (o == null) return "–";
   return o >= 100 ? o.toFixed(0) : o >= 10 ? o.toFixed(1) : o.toFixed(2);

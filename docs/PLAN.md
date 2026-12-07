@@ -9,10 +9,10 @@
 
 ## 0. One-page summary
 
-> **"The decentralised bookmaker for Solana.**
+> **"The community-owned house for sports prediction markets on Solana.**
 > **Anyone can be the house, every goal suspends the market on-chain, every acca settles against a proof, and the house lays off risk into global liquidity."**
 
-**What:** a Betfair-style live football betting app on Solana. Fans follow a live match, bet on in-play windows ("goal in the next 10 minutes?") and build accas with locked odds.
+**What:** a prediction-market sportsbook on Solana with Betfair-grade polish. Fans follow a live match, back in-play windows ("goal in the next 10 minutes?") and build accas with locked odds.
 
 **For whom:** football fans who bet on matchday, on their phone, while watching.
 
@@ -295,6 +295,7 @@ sequenceDiagram
 | 3 Dec | Solo; EPL + UCL only; all on Vercel Pro |
 | 3 Dec | Brand: Accana, "The house is open." Floodlight direction (dark-first; Flare/Card/Proof/Stand/Night/Chalk); Big Shoulders Display + IBM Plex Sans; Live-A logo whose ball shows live / suspended / settled |
 | 4 Dec | **Founder: scope widened to all major leagues/sports** (EPL, UCL, UEL, LaLiga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, NHL, NCAAF, NCAAB): live scores + data for all; markets auto for EPL/UCL, on demand ("Open betting", budgeted) for the rest; search by team/league/market; full-cover bets; accas set in advance (markets 48 h ahead, at-cost epoch valuation) |
+| 7 Dec | **Founder: prediction-market language in the product.** "Back it" not "Place bet"; "Slip" not "Bet slip"; "My picks" not "My bets"; "Open markets" not "Open betting"; "Trading is paused"; chance % shown next to decimal odds. Keep football vernacular (acca, odds, Yankee, Lucky 15, Own the house). Pitch as "a prediction-market sportsbook", not "decentralised bookmaker". Why: regulatory framing, app-store/ads/payments rules, network gambling filters (Andorra Telecom blocks the category by default), and the track's framing. Wording doesn't change the legal substance of accas against a pool; real money needs legal advice. |
 | 3 Dec | Founder ground rules: three bet types first-class in Tier 1 (match-result singles, in-play, accas); official club + competition logos throughout (footer disclaimer only); brand at brand/BRAND.md; frontend-design + motion-design skills for a premium feel |
 
 ---

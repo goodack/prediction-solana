@@ -11,7 +11,7 @@ import { chromium } from "playwright";
     await page.waitForTimeout(3000);
     const rows = page.locator("nav[aria-label=Fixtures] div.group").filter({ has: page.locator("div.grid-cols-3 button[aria-pressed]:not([disabled])") });
     for (let i = 0; i < n; i++) await rows.nth(i).locator("div.grid-cols-3 button[aria-pressed]:not([disabled])").nth(i % 3).click();
-    if (name === "phone") await page.getByRole("button", { name: /^Bet slip/ }).click();
+    if (name === "phone") await page.getByRole("button", { name: /^Slip/ }).click();
     await page.locator("section[aria-label=Multiples]").getByText(/Locked for/).waitFor({ timeout: 20_000 }).catch(() => {});
     await page.waitForTimeout(800);
     if (name === "phone") await page.locator("[role=dialog]").screenshot({ path: `${out}/${name}-slip-multiples.png` });

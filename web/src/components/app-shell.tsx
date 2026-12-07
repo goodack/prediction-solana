@@ -14,7 +14,7 @@ import { AppProvider, useApp, type View } from "./store";
 const TABS: { tab: View["tab"]; label: string; short?: string }[] = [
   { tab: "match", label: "Matchday" },
   { tab: "live", label: "Live" },
-  { tab: "bets", label: "My bets" },
+  { tab: "bets", label: "My picks" },
   { tab: "house", label: "Own the house", short: "House" },
 ];
 
@@ -152,7 +152,7 @@ function PhoneChrome() {
       {selections.length > 0 && !slipOpen && (
         <button onClick={() => setSlipOpen(true)} className="fixed inset-x-3 bottom-[76px] z-40 flex h-12 items-center justify-between rounded-m bg-flare px-4 font-semibold text-night shadow-xl">
           <span className="flex items-center gap-2">
-            Bet slip
+            Slip
             <span className="grid h-7 min-w-7 place-items-center rounded-full bg-night px-2 text-sm text-chalk num">{selections.length}</span>
           </span>
           {accaOdds && <span className="num text-sm">{FOLD_NAMES[legs.length].replace(" accumulator", "")} at {accaOdds.toFixed(2)}</span>}
@@ -160,9 +160,9 @@ function PhoneChrome() {
       )}
       {slipOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-night/70" onClick={() => setSlipOpen(false)}>
-          <div role="dialog" aria-label="Bet slip" className="sheet-up max-h-[88dvh] overflow-y-auto rounded-t-[22px] bg-stand p-4 pb-8" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-label="Slip" className="sheet-up max-h-[88dvh] overflow-y-auto rounded-t-[22px] bg-stand p-4 pb-8" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-title">Bet slip</h2>
+              <h2 className="font-display text-title">Slip</h2>
               <button onClick={() => setSlipOpen(false)} className="h-9 rounded-full px-3 text-sm text-muted ring-1 ring-line">
                 Close
               </button>
@@ -203,7 +203,7 @@ function Layout() {
           <h1 className="mb-4 hidden px-3 font-display text-h lg:block">The house is open.</h1>
           <FixtureList />
         </aside>
-        {/* Match centre / my bets / house */}
+        {/* Match centre / my picks / house */}
         <section className={`${phoneShowsList ? "hidden lg:block" : "block"} min-w-0`}>
           {view.tab === "match" && view.fixtureId && (
             <button onClick={() => setView({ tab: "match" })} className="mb-3 text-sm text-muted hover:text-chalk lg:hidden">
@@ -212,10 +212,10 @@ function Layout() {
           )}
           <Centre />
         </section>
-        {/* Persistent bet slip (desktop) */}
+        {/* Persistent slip (desktop) */}
         <aside className="hidden lg:block">
           <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-l bg-stand p-4 scrollbar-thin">
-            <h2 className="mb-3 font-display text-title">Bet slip</h2>
+            <h2 className="mb-3 font-display text-title">Slip</h2>
             <BetSlip />
           </div>
         </aside>

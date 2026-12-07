@@ -1,7 +1,7 @@
 /**
  * The competitions Accana covers. Client-safe.
  *  - auto: markets open automatically 48 h before kick-off (flagship leagues)
- *  - others: live scores + data for every fixture; markets open on demand ("Open betting")
+ *  - others: live scores + data for every fixture; markets open on demand ("Open markets")
  * Fixture ids: flagship football keeps the bare ESPN id (back-compat); every other league uses
  * "<code>:<espnId>" so the loop knows which feed to read.
  */

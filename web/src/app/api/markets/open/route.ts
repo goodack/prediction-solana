@@ -20,7 +20,7 @@ const MIN_FREE = 600_000_000n; // keep capital for accas and flagship markets
 const recent = new Map<string, number[]>();
 
 /**
- * Open betting on a fixture from a league without automatic markets: creates its pre-match
+ * Open markets on a fixture from a league without automatic markets: creates its pre-match
  * markets (football: result + O/U 2.5; other sports: moneyline + total) at Polymarket prices.
  * Budgeted (daily cap, free pool capital) and rate-limited per visitor.
  */
@@ -36,8 +36,8 @@ export async function POST(req: Request) {
     if (!lg) throw new RelayError("League not covered");
     const now = Math.floor(Date.now() / 1000);
     const ko = Math.floor(new Date(f.kickoff).getTime() / 1000);
-    if (f.phase !== "pre" || ko - now < 30 * 60) throw new RelayError("Betting opens up to 30 minutes before the start");
-    if (now < prematchOpensAt(f.kickoff)) throw new RelayError("Betting opens 48 hours before the start");
+    if (f.phase !== "pre" || ko - now < 30 * 60) throw new RelayError("Markets can open up to 30 minutes before the start");
+    if (now < prematchOpensAt(f.kickoff)) throw new RelayError("Markets open 48 hours before the start");
     const markets = await ourMarkets(1_000);
     if (markets.some((m) => m.parsed?.eventId === f.id)) return json({ ok: true, already: true });
     const dayStart = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) / 1000);

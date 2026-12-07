@@ -7,7 +7,7 @@ import { LeagueChips } from "./fixture-list";
 import { useApp } from "./store";
 import { isLive, kickoffTime, marketsOf, statusText, twoWay, windowRange } from "./fixture-utils";
 
-/** The link from a score to its markets: live window price, best price, or "Open betting". */
+/** The link from a score to its markets: live window price, best price, or "Open markets". */
 function MarketLink({ f }: { f: FixtureView }) {
   const { setView, openBetting, opening } = useApp();
   const { current, home, away } = marketsOf(f);
@@ -39,7 +39,7 @@ function MarketLink({ f }: { f: FixtureView }) {
   } else if (f.phase === "pre" && !lg?.auto) {
     return (
       <button onClick={() => openBetting(f.id)} disabled={opening === f.id} className="h-9 rounded-s px-3 text-xs font-semibold ring-1 ring-line hover:ring-chalk/40 disabled:opacity-60">
-        {opening === f.id ? "Opening" : "Open betting"}
+        {opening === f.id ? "Opening" : "Open markets"}
       </button>
     );
   } else {

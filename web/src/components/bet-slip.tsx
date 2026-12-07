@@ -1,8 +1,8 @@
 "use client";
 /**
- * Bet slip, laid out like a betting-shop slip: singles first, then the multiple. As soon as there
+ * The slip, laid out like a high-street slip: singles first, then the multiple. As soon as there
  * are picks from two or more matches the accumulator line (Double, Treble, 4-fold…) is always
- * shown with its odds and potential returns; one button places every bet that has a stake.
+ * shown with its odds and potential returns; one button backs every line that has a stake.
  */
 import { useEffect, useMemo, useState } from "react";
 import type { AccaQuote } from "@/lib/pricing/acca";
@@ -160,14 +160,14 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
     setError(null);
     for (const { s, stake } of singles) {
       if (!(stake > 0)) continue;
-      setBusy(s.inPlay ? `Holding ${s.label} for the 5 s bet delay` : `Placing ${s.label}`);
+      setBusy(s.inPlay ? `Holding ${s.label} for the 5 s in-play delay` : `Backing ${s.label}`);
       try {
         const sig = await signAndSend(burner, { kind: "single", market: s.market, side: s.side, amount: stake });
-        pushReceipt({ title: `Bet placed: ${s.label}`, detail: `${usd(stake)} mUSDC single on ${s.fixtureName}`, sig, ok: true });
+        pushReceipt({ title: `Backed: ${s.label}`, detail: `${usd(stake)} mUSDC single on ${s.fixtureName}`, sig, ok: true });
       } catch (e) {
         const msg = (e as Error).message;
         setError(`${s.label}: ${msg}`);
-        pushReceipt({ title: `Not placed: ${s.label}`, detail: msg, ok: false });
+        pushReceipt({ title: `Not backed: ${s.label}`, detail: msg, ok: false });
       }
     }
     if (accaAmount > 0 && quote) {
@@ -175,7 +175,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       try {
         const sig = await signAndSend(burner, { kind: "acca", quote: quote.quote, sig: quote.sig });
         pushReceipt({
-          title: `Acca placed at ${quote.quote.offeredDecimal.toFixed(2)}`,
+          title: `Acca backed at ${quote.quote.offeredDecimal.toFixed(2)}`,
           detail: `${FOLDS[legs.length]}: ${usd(accaAmount)} mUSDC to return ${usd(quote.quote.payout / 1e6)}`,
           sig,
           ok: true,
@@ -183,7 +183,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       } catch (e) {
         const msg = (e as Error).message;
         setError(`Accumulator: ${msg}`);
-        pushReceipt({ title: "Accumulator not placed", detail: msg, ok: false });
+        pushReceipt({ title: "Accumulator not backed", detail: msg, ok: false });
       }
     }
     for (const r of sysRows) {
@@ -191,7 +191,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       const cs = systemCombos(legs.length, r.sys);
       let placed = 0;
       for (const [n, c] of cs.entries()) {
-        setBusy(`${r.sys.name}: placing ${n + 1} of ${cs.length}`);
+        setBusy(`${r.sys.name}: backing ${n + 1} of ${cs.length}`);
         const ls = c.map((i) => legs[i]);
         try {
           if (ls.length === 1) {
@@ -206,8 +206,8 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         }
       }
       pushReceipt({
-        title: `${r.sys.name} placed: ${placed} of ${cs.length} bets`,
-        detail: `${usd(r.per)} mUSDC per bet, ${usd(placed * r.per)} mUSDC total`,
+        title: `${r.sys.name} backed: ${placed} of ${cs.length} lines`,
+        detail: `${usd(r.per)} mUSDC per line, ${usd(placed * r.per)} mUSDC total`,
         ok: placed === cs.length,
       });
     }
@@ -246,7 +246,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
                 </div>
                 <div className="text-right">
                   <div className="font-display num text-h leading-none">{accaOdds ? accaOdds.toFixed(2) : "–"}</div>
-                  <div className="mt-1 text-[11px] text-muted num">{quote ? `Locked for ${secsLeft}s` : accaAmount >= 1 ? "Getting locked odds" : "Odds lock when you place"}</div>
+                  <div className="mt-1 text-[11px] text-muted num">{quote ? `Locked for ${secsLeft}s` : accaAmount >= 1 ? "Getting locked odds" : "Odds lock when you back it"}</div>
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
@@ -263,20 +263,20 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
           {sysRows.length > 0 && (
             <div className="space-y-2 pt-1">
               <h3 className="text-sm font-medium text-muted">Full cover</h3>
-              <p className="text-xs text-muted">Every combination of your picks, so you can still win if a leg loses. Stake is per bet.</p>
+              <p className="text-xs text-muted">Every combination of your picks, so you can still win if a leg loses. Stake is per line.</p>
               <ul className="space-y-2">
                 {sysRows.map((r) => (
                   <li key={r.sys.key} className="rounded-m bg-faint p-3">
                     <div className="flex items-baseline justify-between gap-3">
                       <div className="min-w-0">
                         <span className="font-medium">{r.sys.name}</span>
-                        <span className="ml-2 text-xs text-muted num">{r.bets} bets</span>
+                        <span className="ml-2 text-xs text-muted num">{r.bets} lines</span>
                         <div className="truncate text-xs text-muted">{r.sys.hint}</div>
                       </div>
                       {r.per > 0 && <span className="shrink-0 text-xs text-muted num">Total {usd(r.total)}</span>}
                     </div>
                     <div className="mt-2 flex items-center gap-2">
-                      <StakeInput value={sysStakes[r.sys.key] ?? ""} onChange={(v) => setSysStakes((x) => ({ ...x, [r.sys.key]: v }))} label={`${r.sys.name} stake per bet`} />
+                      <StakeInput value={sysStakes[r.sys.key] ?? ""} onChange={(v) => setSysStakes((x) => ({ ...x, [r.sys.key]: v }))} label={`${r.sys.name} stake per line`} />
                       <Returns value={r.returns} />
                     </div>
                   </li>
@@ -322,7 +322,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
                 ? "Enter a stake"
                 : accaBlocked
                   ? "Getting locked odds"
-                  : `Place ${betCount === 1 ? "bet" : `${betCount} bets`}: ${usd(totalStake)} mUSDC`)}
+                  : `${betCount === 1 ? "Back it" : `Back ${betCount} lines`}: ${usd(totalStake)} mUSDC`)}
         </button>
         <p className="mt-1.5 text-center text-xs text-muted">Test money on Solana devnet. The house pays the network fee.</p>
       </div>

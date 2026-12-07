@@ -58,7 +58,7 @@ export function House() {
       <header className="space-y-2">
         <h1 className="font-display text-dl">Own the house</h1>
         <p className="max-w-prose text-muted">
-          The community pool is the bookmaker. It seeds every market, backs every acca and takes the other side of every bet. Deposit test mUSDC for shares; the bookmaker&apos;s margin raises the share price.
+          The community pool is the house. It seeds every market, backs every acca and takes the other side of every pick. Deposit test mUSDC for shares; the house margin raises the share price.
         </p>
       </header>
 
@@ -143,7 +143,7 @@ export function House() {
             <li><span className="text-chalk">Daily epoch at 06:00 CET.</span> Deposits and withdrawals convert at that day&apos;s share price, once every market and acca has settled, so nobody can jump in ahead of a known win.</li>
             <li><span className="text-chalk">Profit split 80 / 10 / 10.</span> 80% raises the share price, 10% tops up the first-loss reserve, 10% goes to the protocol, and only on profit above the previous best share price.</li>
             <li><span className="text-chalk">Losses hit the reserve first,</span> then the share price. A big daily drawdown pauses the house automatically.</li>
-            <li><span className="text-chalk">Protected like a bookmaker:</span> every goal suspends in-play markets on-chain, in-play bets wait 5 seconds, and accas are capped as a share of the pool.</li>
+            <li><span className="text-chalk">Protected like an exchange:</span> every goal suspends in-play markets on-chain, in-play picks wait 5 seconds, and accas are capped as a share of the pool.</li>
           </ul>
           <p className="mt-3 text-xs text-muted num">
             {settledNeeded ? `Next epoch after ${pool.openMarkets} open markets and ${pool.openTickets} open accas settle` : `Next epoch from ${nextEpoch.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}`}
