@@ -37,6 +37,11 @@ _Updated by the build loop every iteration. Newest entries at the top of each se
 - [ ] QA pass on production at both widths (full-cover placement, on-demand open, NBA settlement tonight) → escalate Tier 1
 
 ## Log
+### Mon 7 Dec ~14:15–14:45 CET: always something to bet in play (founder request)
+- A visitor who lands with nothing live to bet on is taken to a replay automatically: the app starts (or joins) a Premier League replay at 3× ("Nothing's live right now") with a goal window from the first minute. Once per browser session, only from the default landing; one replay per sport is shared by everyone; per-sport daily cap 12 (`REPLAY_DAILY_CAP`).
+- `/api/replay/start` now covers football (EPL/UCL) as well as NFL/NBA/NHL; "already running" means actually in progress (was: any unresolved market, which could hand out a finished replay). Launcher: Football · NFL · NBA · NHL (● = one is on, tap to join).
+- Fix: a goal window opened seconds before kick-off was closed at once (the pre-match phase counted as "window over").
+- `scripts/smoke-autoreplay.ts` (fakes "nothing live" on the first state load) passes at 1440 and 390.
 ### Mon 7 Dec ~13:45–15:30 CET: Monday plan (proof, QA, video, testers)
 - **Overnight results:** 53 in-play markets across SNF (Texans @ Steelers), 6 NBA games and an NFL replay; all settled, all 9 real games checked against ESPN finals. 5 team-wallet in-play bets verified + winnings collected (`weekend.ts verify`, now replay-aware); the Cardinals bet at ~7.3 from 17–28 down won (39–38).
 - **Suspension log** at `/proof` (+ `/api/proof`): every in-play suspension matched to the ESPN play that caused it (ESPN wall clock) and the house's on-chain `WithdrawLiquidity` (block time). First read: live median 44 s play→chain (almost all ESPN feed delay), replays median 3 s (our loop + Solana), **0 bets landed between a play and its suspension** (100 in-play bets, 168 markets).

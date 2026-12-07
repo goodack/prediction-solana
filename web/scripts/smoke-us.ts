@@ -28,7 +28,7 @@ async function run(name: "desktop" | "phone", vp: { width: number; height: numbe
   console.log(`[${name}] funded ${await waitFunded(page)}`);
   await page.screenshot({ path: `${out}/qa-${name}-1-home.png` });
   // start or join the replay
-  const launch = page.getByRole("button", { name: new RegExp(`^${league}( live)?$`, "i") }).first();
+  const launch = page.getByRole("button", { name: new RegExp(`^(● )?${league}$`, "i") }).first();
   await launch.scrollIntoViewIfNeeded();
   await launch.click();
   const block = page.locator("section[aria-labelledby=lw]");

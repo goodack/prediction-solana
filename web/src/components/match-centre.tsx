@@ -389,7 +389,8 @@ export function MatchCentre({ fixtureId }: { fixtureId?: string }) {
       <Scoreboard f={f} />
       {lg?.auto ? <GoalWindow f={f} /> : null}
       {noMarkets && !lg?.auto ? <OpenBetting f={f} /> : null}
-      {!(noMarkets && !lg?.auto) && (
+      {/* replays have no pre-match markets: don't show empty result / total blocks */}
+      {!(noMarkets && !lg?.auto) && !(f.replay && !home && !draw && !away && !ou) && (
       <>
       <MarketBlock title="Match result" note={closedNote(f, [home, draw, away])}>
         <div className="grid grid-cols-3 gap-2">

@@ -63,7 +63,7 @@ async function glide(page: Page, sel: ReturnType<Page["locator"]>) {
   await page.waitForTimeout(3500);
 
   await caption(page, `No game on right now? Replay a recent ${league} game at full in-play speed`);
-  const launch = page.getByRole("button", { name: new RegExp(`^${league}( live)?$`, "i") }).first();
+  const launch = page.getByRole("button", { name: new RegExp(`^(● )?${league}$`, "i") }).first();
   await glide(page, launch);
   await page.waitForTimeout(1200);
   await launch.click();

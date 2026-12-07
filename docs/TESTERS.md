@@ -7,8 +7,8 @@ For the founder to send to testers. Test money only (Solana devnet); nobody need
 > Can you help me test something for 10 minutes? It's a sports betting app on Solana, using test money only (no real money and no sign-up).
 >
 > 1. Open **https://accana.vercel.app** on your phone. You get 100 test mUSDC automatically.
-> 2. Tap a live game with odds, or tap **NFL replay / NBA replay** under "Bet in play any time" to replay a recent game at 3–4× speed.
-> 3. In **In play → To win**, tap a team's odds, then **Place bet** (it waits 5 seconds before it's accepted).
+> 2. If nothing is live, the app drops you into a replay of a recent match at 3× speed. You can also pick **Football / NFL / NBA / NHL** under "Bet in play any time".
+> 3. Under **In play**, tap a price (goal in the next 10 minutes, or a team to win), then **Place bet** (it waits 5 seconds before it's accepted).
 > 4. Keep watching: when someone scores, the market shows **Suspended**, then reopens with new odds. Bet again if you like.
 > 5. Afterwards, check **My bets**. Winnings can be collected there when the game ends.
 >
@@ -18,13 +18,13 @@ For the founder to send to testers. Test money only (Solana devnet); nobody need
 
 | Time | What | In-play odds |
 |---|---|---|
-| Any time | NFL / NBA / NHL replays (button in the app) | Yes, from the first play |
+| Any time | Football / NFL / NBA / NHL replays (automatic when nothing is live, or the buttons in the app) | Yes, from the first minute |
 | Mon 19:00 | NHL: Avalanche @ Islanders (betting opened) | Yes, suspend on every goal |
 | Tue 01:00–02:00 | NBA: Heat @ Pacers, Hornets @ Raptors, Nets @ Bulls | Yes, automatic |
 | Tue 02:15 | NFL Monday Night Football: Cowboys @ Seahawks | Yes, automatic, suspend on every score |
 | Tue 21:00 | Champions League | Goal windows (football) |
 
-Only one replay per sport runs at a time, and everyone shares it. If a replay is already running, the button says **NFL live** and joins it.
+**If nothing is live when a tester opens the link, the app starts (or joins) a Premier League replay and takes them straight to it** ("Nothing's live right now"), with goal windows from the first minute. Only one replay per sport runs at a time, and everyone shares it. If a replay is already running, its button shows ● (e.g. **● NFL**) and joins it.
 
 ## What to look for
 - First bet in under a minute from opening the link?

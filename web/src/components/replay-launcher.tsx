@@ -40,7 +40,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
       <h2 id="replay-h" className={`font-display ${compact ? "text-title" : "text-lead"}`}>
         Bet in play any time
       </h2>
-      <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. In-play odds suspend on-chain on every goal or score, just like the real thing.</p>
+      <p className="mt-1 text-sm text-muted">Replay a recent game at 3 to 4× speed. In-play odds suspend on-chain on every goal or score, just like the real thing. ● means one is on: tap to join.</p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         {SPORTS.map((s) => {
           const r = running(s.code);
@@ -48,10 +48,11 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
             <button
               key={s.code}
               onClick={() => start(s.code)}
+              title={r ? `Join the ${s.name} replay in progress` : `Start a ${s.name} replay`}
               disabled={busy !== null}
               className={`h-11 rounded-m px-2 text-sm font-semibold transition-colors disabled:opacity-60 ${r ? "bg-flare text-night" : "bg-faint text-chalk ring-1 ring-line hover:ring-chalk/40"}`}
             >
-              {busy === s.code ? "Starting" : r ? `${s.name} live` : s.name}
+              {busy === s.code ? "Starting" : r ? `● ${s.name}` : s.name}
             </button>
           );
         })}
