@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Accana web app
 
-## Getting Started
+The Next.js app, API, relay and live loop behind [accana.vercel.app](https://accana.vercel.app). The project overview is in the [root README](../README.md).
 
-First, run the development server:
+## Layout
+
+| Path | What |
+|---|---|
+| `src/app/` | Pages (landing at `/`, app at `/play`, suspension log at `/proof`) and API routes (`api/state`, `api/tx/{build,send}`, `api/acca/quote`, `api/replay/start`, `api/cron/tick`, `api/agent/*`, `api/mcp`) |
+| `src/components/` | UI: fixtures rail, match centre, slip, My picks, Own the house, landing |
+| `src/lib/chain/` | Accana program and pm-AMM clients, PDAs, house actions (create, seed, suspend, reprice, resolve) |
+| `src/lib/live/` | Live loop: the pure planner (`plan.ts`, `inplay.ts`) and the executor (`tick.ts`) |
+| `src/lib/feeds/` | ESPN scores and play-by-play, Polymarket fair prices, replays |
+| `src/lib/pricing/` | Acca pricing and full-cover systems |
+| `src/lib/server/` | Relay (HMAC-bound txs, in-play delay), state, suspension log |
+| `scripts/` | Ops (`ops-init`, `tick`, `replay`, `balances`), e2e and browser smoke tests, demo recorder |
+
+## Develop
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev            # http://localhost:3000
+npx vitest run      # unit tests
+pnpm lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Server config (devnet only; a mainnet RPC is refused):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Env var | Local fallback |
+|---|---|
+| `RPC_URL` | `HELIUS_DEVNET_URL` in `~/.config/matchday/rpc.env` |
+| `OPERATOR_KEY`, `SPONSOR_KEY`, `QUOTER_KEY` | `~/.config/matchday/keys/{operator,sponsor,quoter}.json` |
+| `RELAY_SECRET` | `dev-relay-secret` under `next dev` only |
+| `CRON_SECRET`, `ADMIN_TOKEN` | needed for `api/cron/tick` and `api/admin/*` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Keys are base58 or a JSON byte array. Never commit them: `.gitignore` excludes `*.env`, `keys/` and keypair files.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+Run with `CLUSTER=devnet npx tsx scripts/<name>.ts`:
+- `ops-init`: bootstrap the pool (idempotent).
+- `tick --dry | --loop SECS`: run the live loop from your machine.
+- `replay <espnId> [startsInMin] [speed]`: schedule a replay.
+- `balances`: check SOL and mUSDC on the house wallets.
+- `e2e`: run against a forked validator (`../ops/local-validator.sh` first).
+- `smoke*`, `shots`, `demo-video`: Playwright checks and captures at 390 and 1440 px.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Vercel project in region `fra1`, with a cron hitting `/api/cron/tick` every minute (`vercel.json`). Deploys run from the CLI in this folder:
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx vercel deploy --prod
+```

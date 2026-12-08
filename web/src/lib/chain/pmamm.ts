@@ -247,3 +247,61 @@ export async function fetchLp(conn: Connection, market: PublicKey, owner: Public
   const { pm } = programs(conn);
   return pm.account.lpPosition.fetchNullable(P.lpPosition(market, owner));
 }
+
+/**
+ * Our markets, read cheaply. getProgramAccounts is the scarcest call on the RPC plan (about 1/s
+ * shared by the live loop and every API instance), and the full list is ~575 markets / ~500 KB,
+ * of which only the ~70 unresolved ones can still change. So:
+ * - the first read is one full getProgramAccounts;
+ * - every `discoverMs` (or when asked) an addresses-only getProgramAccounts finds new markets;
+ * - every other read refreshes just the unresolved markets with getMultipleAccounts.
+ * Settled markets are final, so they're decoded once and kept (and dropped if the account goes).
+ */
+export class MarketBook {
+  private settled = new Map<string, MarketState>();
+  private open = new Map<string, MarketState>();
+  private discoveredAt = 0;
+
+  constructor(
+    private readonly authority: PublicKey,
+    private readonly discoverMs = 15_000,
+  ) {}
+
+  async read(conn: Connection, discover = false): Promise<MarketState[]> {
+    if (!this.discoveredAt) return this.seed(conn);
+    const { pm } = programs(conn);
+    let toFetch = [...this.open.keys()];
+    if (discover || Date.now() - this.discoveredAt >= this.discoverMs) {
+      // the Market discriminator too, as anchor's .all() adds: other account types can hold our
+      // authority at offset 8
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const disc = (pm.account.market as any).coder.accounts.memcmp((pm.account.market as any)._idlAccount.name) as { offset: number; bytes: string };
+      const rows = await conn.getProgramAccounts(pm.programId, {
+        dataSlice: { offset: 0, length: 0 },
+        filters: [{ memcmp: { offset: disc.offset, bytes: disc.bytes } }, { memcmp: { offset: 8, bytes: this.authority.toBase58() } }],
+      });
+      this.discoveredAt = Date.now();
+      const live = new Set(rows.map((r) => r.pubkey.toBase58()));
+      for (const a of this.settled.keys()) if (!live.has(a)) this.settled.delete(a);
+      toFetch = [...live].filter((a) => !this.settled.has(a));
+    }
+    const accts = toFetch.length ? await pm.account.market.fetchMultiple(toFetch.map((a) => new PublicKey(a))) : [];
+    const open = new Map<string, MarketState>();
+    toFetch.forEach((a, i) => {
+      if (!accts[i]) return; // closed since
+      const m = decodeMarket(new PublicKey(a), accts[i]);
+      if (m.resolved) this.settled.set(a, m);
+      else open.set(a, m);
+    });
+    this.open = open;
+    return [...this.settled.values(), ...this.open.values()];
+  }
+
+  private async seed(conn: Connection): Promise<MarketState[]> {
+    const all = await fetchMarketsByAuthority(conn, this.authority);
+    this.discoveredAt = Date.now();
+    this.settled = new Map(all.filter((m) => m.resolved).map((m) => [m.address, m]));
+    this.open = new Map(all.filter((m) => !m.resolved).map((m) => [m.address, m]));
+    return all;
+  }
+}

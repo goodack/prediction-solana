@@ -5,7 +5,7 @@
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import * as A from "../chain/accana";
 import * as H from "../chain/house";
-import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
+import { MarketBook, type MarketState } from "../chain/pmamm";
 import * as P from "../chain/pda";
 import { send } from "../chain/tx";
 import { fairPrices, polymarketLiveHome, type FairPrices } from "../feeds/fair";
@@ -37,6 +37,47 @@ export interface TickCtx {
 }
 
 const fairCache = new Map<string, { at: number; fair: FairPrices }>();
+let book: MarketBook | null = null;
+/** Accas, LP settlements, epoch and auto-replay: every ~15 s is plenty. */
+const CRANK_EVERY_MS = 12_000;
+let lastCrank = 0;
+
+/**
+ * Wound-down markets and cost basis change only when the loop itself acts (or a bet settles), so
+ * re-read them every 30 s rather than every tick: each is a getProgramAccounts call, the
+ * scarcest thing on the RPC plan. Cleared whenever a tick executes actions.
+ */
+const SLOW_READ_MS = 30_000;
+let slowReads: { at: number; closed: Set<string>; costBasis: Map<string, bigint> } | null = null;
+
+async function closedAndCostBasis(conn: Connection) {
+  if (slowReads && Date.now() - slowReads.at < SLOW_READ_MS) return slowReads;
+  const [closed, costBasis] = await Promise.all([A.fetchClosedMarkets(conn), A.fetchCostBasis(conn)]);
+  slowReads = { at: Date.now(), closed, costBasis };
+  return slowReads;
+}
+
+const IN_PLAY = new Set(["1H", "HT", "2H", "live"]);
+/** How far ahead a kick-off or window close makes the loop tick fast. */
+const HOT_AHEAD_SECS = 120;
+
+/**
+ * Does the loop need to tick every few seconds? Only while something can move: a game we price
+ * is in play (real or replay), a kick-off or window close is imminent, or this tick acted.
+ * Otherwise (pre-match repricing, opening tomorrow's markets, settling) a slow tick is enough,
+ * and every tick costs several getProgramAccounts calls against the RPC quota.
+ */
+export function isHot(now: number, fixtures: Fixture[], markets: MarketState[], liveIds: Set<string>, acted: boolean): boolean {
+  if (acted) return true;
+  const open = markets.filter((m) => !m.resolved);
+  const ours = new Set(open.map((m) => m.parsed?.eventId));
+  for (const f of fixtures) {
+    if (IN_PLAY.has(f.phase) && (ours.has(f.id) || liveIds.has(f.id))) return true;
+    const ko = new Date(f.kickoff).getTime() / 1000;
+    if (f.phase === "pre" && ours.has(f.id) && Math.abs(ko - now) < HOT_AHEAD_SECS) return true;
+  }
+  return open.some((m) => !m.suspended && m.endTs > now && m.endTs - now < HOT_AHEAD_SECS);
+}
 const liveFairCache = new Map<string, { at: number; fair: FairPrices }>();
 
 async function fairFor(f: Fixture, markets: MarketState[]): Promise<FairPrices> {
@@ -55,15 +96,12 @@ async function fairFor(f: Fixture, markets: MarketState[]): Promise<FairPrices> 
   return fair;
 }
 
-export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: string[] }> {
+export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: string[]; hot: boolean }> {
   const log = ctx.log ?? (() => {});
   const now = Math.floor(Date.now() / 1000);
   const authority = P.authorityPda();
-  const [markets, closed, costBasis] = await Promise.all([
-    fetchMarketsByAuthority(ctx.conn, authority),
-    A.fetchClosedMarkets(ctx.conn),
-    A.fetchCostBasis(ctx.conn),
-  ]);
+  book ??= new MarketBook(authority);
+  const [markets, { closed, costBasis }] = await Promise.all([book.read(ctx.conn), closedAndCostBasis(ctx.conn)]);
   const fixtures = await allFixtures(markets, now);
   const fair = new Map<string, FairPrices>();
   for (const f of fixtures) {
@@ -101,10 +139,12 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   );
   const actions = plan({ now, fixtures, markets, closed, fair, fairNow, costBasis, speed, liveFair });
   const errors: string[] = [];
-  if (ctx.dryRun) return { actions, errors };
+  const hot = isHot(now, fixtures, markets, liveIds, actions.length > 0);
+  if (ctx.dryRun) return { actions, errors, hot };
 
   const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
   const byAddr = new Map(markets.map((m) => [m.address, m]));
+  if (actions.length) slowReads = null; // what we're about to do changes them
   for (const a of actions) {
     try {
       if (a.type === "suspend") {
@@ -114,7 +154,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
       } else if (a.type === "create") {
         if (a.kind.startsWith("GW:") || isLiveKind(a.kind)) {
           // re-read the chain: another loop may have opened a window seconds ago
-          const fresh = await fetchMarketsByAuthority(ctx.conn, authority);
+          const fresh = await book.read(ctx.conn, true);
           const fam = a.kind.slice(0, 3);
           const busy = fresh.some((m) => m.parsed?.eventId === a.fixtureId && m.parsed.kind.startsWith(fam) && !m.resolved && !m.suspended && m.endTs > now);
           if (busy) {
@@ -145,12 +185,12 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
     }
   }
 
-  // accas, LP settlements, epoch: every ~15 s is plenty
-  if (now % 15 >= 3 && !ctx.forceCrank) return { actions, errors };
+  if (Date.now() - lastCrank < CRANK_EVERY_MS && !ctx.forceCrank) return { actions, errors, hot };
+  lastCrank = Date.now();
   await crankAccas(ctx, markets).catch((e) => errors.push(`accas: ${(e as Error).message}`));
   await crankPool(ctx, now, fixtures, markets).catch((e) => errors.push(`pool: ${(e as Error).message}`));
   await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
-  return { actions, errors };
+  return { actions, errors, hot };
 }
 
 async function crankAccas(ctx: TickCtx, markets: MarketState[]) {
@@ -224,23 +264,30 @@ async function autoReplay(ctx: TickCtx, fixtures: Fixture[], markets: MarketStat
   }
 }
 
-/** Run ticks back-to-back for ~`budgetMs` (one Vercel cron invocation). */
-export async function runLoop(ctx: TickCtx, budgetMs = 55_000, everyMs = 3_000) {
+/**
+ * Run ticks for ~`budgetMs` (one Vercel cron invocation): every `everyMs` while something is live,
+ * every `idleMs` otherwise. A tick that fails counts as hot so the next attempt comes quickly.
+ */
+export async function runLoop(ctx: TickCtx, budgetMs = 55_000, everyMs = 3_000, idleMs = 15_000) {
   const t0 = Date.now();
   let ticks = 0;
+  let hotTicks = 0;
   const errors: string[] = [];
   while (Date.now() - t0 < budgetMs) {
     const s = Date.now();
+    let hot = true;
     try {
       const r = await tick(ctx);
       errors.push(...r.errors);
+      hot = r.hot;
     } catch (e) {
       errors.push((e as Error).message);
     }
     ticks++;
-    const wait = everyMs - (Date.now() - s);
+    if (hot) hotTicks++;
+    const wait = (hot ? everyMs : idleMs) - (Date.now() - s);
     if (wait > 0 && Date.now() - t0 + wait < budgetMs) await new Promise((r) => setTimeout(r, wait));
     else if (wait > 0) break;
   }
-  return { ticks, errors: errors.slice(-20) };
+  return { ticks, hotTicks, errors: errors.slice(-20) };
 }
