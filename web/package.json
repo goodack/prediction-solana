@@ -19,6 +19,7 @@
     "@wallet-standard/features": "^1.1.1",
     "bs58": "^6.0.0",
     "next": "16.5.0",
+    "posthog-js": "^1.457.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",

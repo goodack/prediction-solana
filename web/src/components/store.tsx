@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Wallet } from "@wallet-standard/base";
 import type { FixtureView, MarketView, MeView, StateView } from "@/lib/state-types";
 import { fundBurner, loadBurner } from "@/lib/client/wallet";
+import { identifyGuest, noteConnectedWallet, noteDisconnected, track } from "@/lib/client/analytics";
 import { carryReplays } from "@/lib/client/state-merge";
 import { poll, somethingLive } from "@/lib/client/poll";
 import { connectWallet, disconnectWallet, guestSigner, installedWallets, WALLET_KEY, type AppSigner } from "@/lib/client/signer";
@@ -94,7 +95,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const fundedOnce = useRef<string | null>(null);
 
   useEffect(() => {
-    setGuest(guestSigner(loadBurner()));
+    const g = guestSigner(loadBurner());
+    setGuest(g);
+    identifyGuest(g);
     setViewState(parseHash());
     const onHash = () => setViewState(parseHash());
     window.addEventListener("hashchange", onHash);
@@ -148,7 +151,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (w || ++tries > 10) clearInterval(t);
       if (!w) return;
       const s = await connectWallet(w, true).catch(() => null);
-      if (s) setWallet({ signer: s, w });
+      if (s) {
+        setWallet({ signer: s, w });
+        noteConnectedWallet(s, true);
+      }
     }, 300);
     return () => clearInterval(t);
   }, []);
@@ -191,6 +197,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: "football" }) });
         const j = await r.json();
         if (!r.ok) return;
+        track("replay_started", { league: "football", game: j.game, source: "auto", joined: !!j.already });
         if (window.location.hash) return; // the visitor already went somewhere
         setView({ tab: "match", fixtureId: j.id });
         pushReceipt({
@@ -204,14 +211,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [state, setView, pushReceipt]);
 
-  const topUp = useCallback(async () => {
+  const topUp = useCallback(async (auto = false) => {
     if (!signer) return;
     setFunding(true);
     try {
       const r = await fundBurner(signer.publicKey.toBase58());
+      track("funds_added", { amount: r.amount, via: r.via, auto });
       pushReceipt({ title: `Added ${r.amount} test mUSDC`, detail: r.via === "faucet" ? "From the devnet faucet" : "From the house", ok: true });
       setTimeout(refreshMe, 2_000);
     } catch (e) {
+      track("funds_failed", { error: (e as Error).message, auto });
       pushReceipt({ title: "Couldn't add test money", detail: (e as Error).message, ok: false });
     } finally {
       setFunding(false);
@@ -226,7 +235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const legacy = signer.kind === "guest" && localStorage.getItem("accana-funded");
     if (me.usdc < 1 && !localStorage.getItem(key) && !legacy) {
       localStorage.setItem(key, "1");
-      topUp();
+      topUp(true);
     }
   }, [me, signer, topUp]);
 
@@ -237,8 +246,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!s) throw new Error("No Solana account in this wallet");
         localStorage.setItem(WALLET_KEY, w.name);
         setWallet({ signer: s, w });
+        noteConnectedWallet(s, false);
         pushReceipt({ title: `Connected ${w.name}`, detail: `${s.publicKey.toBase58().slice(0, 4)}…${s.publicKey.toBase58().slice(-4)} on devnet. The house pays the network fees.`, ok: true });
       } catch (e) {
+        track("wallet_connect_failed", { wallet_app: w.name, error: (e as Error).message });
         pushReceipt({ title: `Couldn't connect ${w.name}`, detail: (e as Error).message, ok: false });
       }
     },
@@ -248,6 +259,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await disconnectWallet(wallet?.w);
     localStorage.removeItem(WALLET_KEY);
     setWallet(null);
+    noteDisconnected();
   }, [wallet]);
 
   // In-play "To win": when a segment suspends and the next opens, the pick follows to the new market
@@ -273,6 +285,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const id = selectionId(a.market.address, a.side);
     setSelections((xs) => {
       if (xs.some((x) => x.id === id)) return xs.filter((x) => x.id !== id);
+      track("selection_added", { market_kind: a.market.kind, side: a.side, fixture: `${a.fixture.home.short} v ${a.fixture.away.short}`, sport: a.fixture.sport, replay: !!a.fixture.replay });
       // one selection per market
       const rest = xs.filter((x) => x.market !== a.market.address);
       return [
@@ -298,6 +311,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const r = await fetch("/api/markets/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fixtureId }) });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? "Couldn't open markets");
+        track("markets_opened", { fixture_id: fixtureId, source: j.source });
         pushReceipt({ title: "Markets are open", detail: j.source === "polymarket" ? "Priced from Polymarket" : "Priced from our model", ok: true });
       } catch (e) {
         pushReceipt({ title: "Couldn't open markets", detail: (e as Error).message, ok: false });

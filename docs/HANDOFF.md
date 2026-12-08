@@ -79,6 +79,14 @@ Devnet only. Never commit; never reuse on mainnet. Rotate Helius/Sportradar keys
 | pm-AMM faucet | `POST https://pm-amm-devnet.vercel.app/api/faucet` |
 | acca_vault (ours, devnet) | `Hkbng3DpNq2rMUpK8ep4SBLVZv6PQuxr1Uyj9vL7qTPU` |
 
+## Analytics (PostHog, added 8 Dec)
+- Dashboard: **Accana testers**, https://eu.posthog.com/project/377502/dashboard/1192743 (EU cloud). The project is shared with another site, so every Accana event has `app=accana`. Filter on that.
+- Turned on by the Vercel env var `NEXT_PUBLIC_POSTHOG_KEY` (production and preview, public). With no key, analytics is off. To move to its own PostHog project, change that var and redeploy.
+- Code: `web/src/instrumentation-client.ts` (init), `web/src/lib/client/analytics.ts` (helpers). Events go through the `/ingest` rewrite in `next.config.ts`.
+- A person is a guest wallet address (the PostHog distinct id), so it matches Solscan. A connected wallet is saved as `connected_wallet` / `wallet_app`.
+- Events: `bet_placed` (`bet_type` single/acca), `winnings_claimed`, `house_deposit`, `house_withdraw`, `house_fees_claimed`, `action_failed` (`error`), `wallet_connected`/`reconnected`/`disconnected`/`connect_failed`, `funds_added`/`funds_failed`, `replay_started`, `selection_added` and `markets_opened`, plus pageviews, autocapture and session replays (inputs masked).
+- PostHog drops headless browsers as bots, and on localhost it flags visitors as test users. To QA locally with Playwright, stub `navigator.webdriver` and `navigator.userAgentData`.
+
 ## Toolchain on this Mac
 Solana CLI 4.4.2 (`~/.local/share/solana/install/active_release/bin`, not on PATH by default), Anchor 1.2.2 via avm (`~/.avm/bin`), Rust 1.89, Node 24, pnpm. Gotcha: `anchor build` may switch the active Solana CLI version.
 
