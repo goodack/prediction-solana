@@ -32,7 +32,16 @@ https://github.com/user-attachments/assets/6642438f-b3e0-4617-928f-0e723455e8aa
 
 <br>
 
-[Try it](#try-it-in-60-seconds) · [What's new](#whats-new) · [How it works](#how-it-works) · [The hard part](#the-hard-part-pausing-a-market-that-has-no-pause) · [PREDICT pm-AMM](#predict-pm-amm-integration) · [Evidence](#evidence) · [Demo vs real](#whats-demo-and-whats-real)
+<table>
+  <tr>
+    <td><img src="docs/team/kieran.png" alt="Kieran Goodacre" width="88"></td>
+    <td><b>Built by Kieran Goodacre</b><br>Founder, Accana<br><sub>Former Head of Product, Growth & Monetisation at DAZN</sub></td>
+  </tr>
+</table>
+
+<br>
+
+[Try it](#try-it-in-60-seconds) · [What's new](#whats-new) · [How it works](#how-it-works) · [The hard part](#the-hard-part-pausing-a-market-that-has-no-pause) · [PREDICT pm-AMM](#predict-pm-amm-integration) · [Evidence](#evidence) · [Vision](#vision-from-a-house-to-an-exchange) · [Business model](#business-model)
 
 <i>Solana Perps & Prediction Markets Hackathon · main track · PREDICT pm-AMM bounty</i>
 
@@ -191,17 +200,95 @@ End to end against the real pm-AMM on a forked validator: `ops/local-validator.s
 - **The score feed is ESPN's free public feed**, which lags the stadium by 40–100 s. The 5 s delay and suspension bound the risk at feed speed. A production launch needs an official low-latency feed.
 - **The house keys are hot.** The operator and quoter keys sign on the server. The program's upgrade key is not on the server.
 
-## What's next
+## Vision: from a house to an exchange
 
-[[TODO: founder to confirm the order]]
-- **TxODDS-gated settlement.** Only a TxODDS full-time score proof can resolve a market (the CPI path was validated on 2 Dec).
-- **Cash out** (about 90% of stake straight after backing) and **void legs** for postponed matches. Both are built on a side branch, not yet in this build.
-- **Real liquidity.** Route standard picks to Polymarket depth through Jupiter, and keep accas and in-play with the house.
-- **An official low-latency feed**, then a mainnet launch with the community pool.
+Today Accana is the house: a community pool that prices and backs every market. That's where we've started, because we believe in community ownership: the people who play should be able to own the house. But a marketplace lives and dies on its supply, so **routing is essential**. The goal is a **matchday exchange** with three sources of liquidity behind one slip:
+
+| Source | What it's for | How it works |
+|---|---|---|
+| **The house** (community pool) | In-play markets, accas, anything nobody else will price | The pool seeds and backs markets, pauses them on every score, and LPs share the profit. This is what's live today. |
+| **Routed liquidity** (existing on-chain market makers) | Standard markets that already have deep books elsewhere | A pick goes to the best price available at its stake (see below). |
+| **Peer to peer** | Fans who want to set their own price | Exchange-style backing and laying, as on Betfair: one fan's pick is matched against another's, and the house takes a small commission. |
+
+The fan never chooses a source. A router prices every pick at its stake against all three, fills from the best, and the slip shows where the price came from.
+
+### Where routed liquidity comes from
+
+- **Polymarket, through Jupiter.** Jupiter Predict gives Solana users access to Polymarket's order books, the deepest liquidity in prediction markets. Accana routes a pick there when Polymarket has the better price for that stake. A first version of the router, comparing our market with Polymarket's live book, is built on a side branch.
+- **World** ([world.xyz](https://world.xyz)): like Polymarket, but native to Solana. It runs inside Phantom, and market makers quote the major sports. We'll route to it once it opens an API (it has no public SDK today).
+- **Other on-chain market makers** as they arrive. The router doesn't care where a price comes from, only that it's the best one.
+
+### Solving the cold start
+
+Every marketplace has the same problem on day one: no liquidity means no users, and no users means no liquidity. Exchanges usually die here.
+
+Routing solves it. From the first day, Accana borrows depth from Polymarket and World, which already have it, so **every market has a real price from launch**, even with no fans on the other side. The house fills the gaps routing can't: in-play windows and accas. As volume grows, peer-to-peer matches take priority, and routed and house liquidity become the backstop instead of the whole book.
+
+So the order is: routed and house liquidity get fans in, fans bring peer-to-peer volume, and that volume makes the exchange cheaper and deeper than any one source.
+
+### Many more markets
+
+Today the pool has to seed every market, so the number of markets is capped by the size of the pool. With routing and peer to peer, it isn't. That opens up:
+- every league and sport with a market on Polymarket, World or another on-chain venue
+- the long tail (lower leagues, player markets, specials), matched peer to peer
+- the house's money going where it earns most: in-play and accas
+
+### Roadmap
+
+| When | What |
+|---|---|
+| **Now** (this build) | House liquidity on PREDICT's pm-AMM, in-play pauses, accas, community pool, on devnet |
+| **Next** | TxODDS-gated settlement (only a full-time proof can resolve a market) · cash out and void legs (built on a side branch) · an official low-latency score feed |
+| **Then** | The router live on mainnet: **Polymarket via Jupiter Predict** first, **World** once its API opens, then other on-chain market makers |
+| **Later** | Peer-to-peer back and lay alongside the house and the router · the long tail of markets |
+
+## Business model
+
+Accana earns in two ways: as the **house**, through the community pool, and as the **exchange** that routes and matches picks. The house is built; the exchange lines arrive with the router and peer to peer.
+
+### As the house (built)
+
+| Revenue line | How it works | Who earns |
+|---|---|---|
+| **Market creator fee** | PREDICT's pm-AMM charges 2% on every swap, and half goes to the market's creator, our pool: **1% of all in-play volume**. | The pool |
+| **Acca margin** | About **5% per leg, compounded** (about 19% on a 4-fold), the high-street bookmaker standard. Priced in [`acca.ts`](web/src/lib/pricing/acca.ts). | The pool |
+| **The house's book** | Losing picks minus winning payouts, protected by suspension on every score, the 5 s delay, and stake caps set as a share of the pool. | The pool |
+| **Protocol fee** | **10% of pool profit, only above the high-water mark**, so Accana earns only when LPs are in profit. | Accana |
+
+Pool profit is split every day on-chain: **80% to LPs**, **10% to a first-loss reserve**, **10% to Accana**. The community owns the house; Accana is paid for running it.
+
+### As the exchange (next)
+
+| Revenue line | How it works | Who earns |
+|---|---|---|
+| **Routing fee** | Picks routed to Polymarket (through Jupiter) or World carry a small fee on top of the venue's price, or a builder/integrator share where the venue offers one. | Accana |
+| **Peer-to-peer commission** | Betfair's model: a commission on each customer's **net winnings per market**. No inventory risk, so it's the highest-quality revenue. | Accana |
+| *Later:* B2B and partners | An embeddable match widget for publishers and clubs, sponsored liquidity, promotions | Accana and partners |
+
+### Why it compounds
+
+- **Routing solves the cold start**, so fans arrive before peer-to-peer liquidity exists, and every routed pick earns from day one.
+- **The house keeps the best margins.** In-play and accas are where routing can't help, and where a bookmaker earns most.
+- **Peer to peer takes over as volume grows.** Commission without inventory risk, and no seed to put up for each new market.
+
+### Costs
+
+- **On-chain rent:** about 0.018 SOL per pm-AMM market, not recoverable. Routing and peer to peer mean the house no longer seeds every market.
+- **Gas sponsorship:** the house pays fees so fans never need SOL.
+- **An official low-latency score feed:** a licence in production, replacing ESPN's free feed.
+- **Hedging, tail only:** about 4–5% on the stakes we lay off, used only for big acca exposures.
+
+### Real money
+
+This build runs on test money. Real money starts with picks routed to venues that already offer it (Polymarket through Jupiter), with house markets added where we can operate them, or through licensed partners.
 
 ## Team
 
-**Kieran Goodacre**, founder. Former Head of Product, Growth & Monetisation at DAZN. Led the launch of DAZN pay-per-view (Canelo vs GGG III sold 1.06 million worldwide) and took NFL Game Pass onto DAZN.
+<img src="docs/team/kieran.png" alt="Kieran Goodacre" width="120" align="left">
+
+**Kieran Goodacre**, founder. Former Head of Product, Growth & Monetisation at DAZN. Led the launch of DAZN pay-per-view (Canelo vs GGG III sold 1.06 million worldwide), took NFL Game Pass onto DAZN with a free tier and moved 2 million paying subscribers across, and streamed Jake Paul vs Nate Diaz live into Meta Quest headsets.
+
+<br clear="left">
 
 ## Thanks
 
