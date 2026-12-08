@@ -10,11 +10,11 @@
 Back the next goal while you watch. Lock in Saturday's acca on Friday. Own a share of the house.<br>
 Every market pauses on-chain on every score, and every pause is public.
 
-**[Try it live](https://accana.vercel.app)** · [Launch video]([[TODO: YouTube URL]]) · [Suspension log](https://accana.vercel.app/proof) · [Program on Solscan](https://solscan.io/account/Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R?cluster=devnet)
+**[Try it live](https://accana.vercel.app)** · [Suspension log](https://accana.vercel.app/proof) · [Program on Solscan](https://solscan.io/account/Arwp3QkifhH8XTBU4HdJ8rgQnSuytncbzZAL15RPRo1R?cluster=devnet)
 
-<img src="docs/hero.gif" alt="A goal in an NHL replay: the market suspends on-chain, then a fresh market opens at the new price" width="720">
+<!-- VIDEO: replace this line with the GitHub video link (drag accana-launch-readme.mp4 into the editor) -->
 
-<sub>A goal goes in, the house pulls its liquidity on Solana, and a new market opens at the new price. Recorded on devnet.</sub>
+<sub>🔊 The 79-second launch film. Sound on.</sub>
 
 *Solana Perps & Prediction Markets Hackathon · main track · PREDICT pm-AMM bounty*
 
@@ -98,6 +98,8 @@ flowchart LR
 - **[Suspension log](web/src/lib/server/proof.ts#L214)** rebuilds the timeline from ESPN and the chain.
 
 ## The hard part: pausing a market that has no pause
+
+<p align="center"><img src="docs/hero.gif" alt="A goal in an NHL replay: the market suspends on-chain, then a fresh market opens at the new price" width="720"><br><sub>A goal goes in, the house pulls its liquidity on Solana, and a new market opens at the new price. Recorded on devnet.</sub></p>
 
 PREDICT's pm-AMM has no halt instruction, and a market must live at least 5 minutes. Pausing goes like this:
 - **Suspend = withdraw 100% of the house's liquidity.** At 99%, the market can still be traded at a stale price. The program's authority PDA is the only LP, so one [whitelisted CPI](programs/accana/src/lib.rs#L43) empties the market in a single transaction ([`suspend`](web/src/lib/chain/house.ts#L56)).
