@@ -19,10 +19,22 @@ import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-t
 import { relaySecret, server } from "./env";
 import { getState, ourMarketsWith, marketStatus } from "./state";
 import { gameShape, isInPlayKind, isLiveKind } from "../live/inplay";
+import { parseReplayId } from "../feeds/replay";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
 export const MAX_ACCA_STAKE = Number(process.env.MAX_ACCA_STAKE ?? 25);
 export const BET_DELAY_MS = Number(process.env.BET_DELAY_MS ?? 5_000);
+
+/** Per-wallet build rate limit (per server instance): every build can cost the sponsor rent. */
+const buildHits = new Map<string, number[]>();
+export function rateLimit(user: string, max = 20, windowMs = 60_000) {
+  const t = Date.now();
+  const hits = (buildHits.get(user) ?? []).filter((x) => t - x < windowMs);
+  if (hits.length >= max) throw new RelayError("Too many requests: slow down a little", 429);
+  hits.push(t);
+  buildHits.set(user, hits);
+  if (buildHits.size > 5_000) buildHits.clear();
+}
 const U = 1e6;
 
 export class RelayError extends Error {
@@ -74,6 +86,11 @@ export async function buildSingle(user: PublicKey, marketAddr: string, side: "ye
   const market = new PublicKey(marketAddr);
   const inPlay = isInPlayKind(m.parsed!.kind);
   const f = await fixtureOf(m.parsed!.eventId);
+  if (m.parsed!.kind.startsWith("GW:") && f) {
+    // the window was opened at a score; if the feed already shows another, it's about to suspend
+    const w = m.parsed!.label.match(/@(\d+)-(\d+)$/);
+    if (w && (Number(w[1]) !== f.score.home || Number(w[2]) !== f.score.away)) throw new RelayError("Market suspended", 409);
+  }
   const ixs = [
     ...M.ixOutcomeAtas(sponsor.publicKey, user, market),
     await M.ixSwap(conn, { signer: user, market, direction: side === "yes" ? "usdcToYes" : "usdcToNo", amountIn: BigInt(Math.round(amount * U)), creator: P.authorityPda() }),
@@ -113,6 +130,7 @@ export async function quoteAcca(user: PublicKey, legs: { market: string; side: 1
     const m = markets.find((x) => x.address === l.market);
     if (!m || marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("A leg is no longer available", 409);
     if (isInPlayKind(m.parsed!.kind)) throw new RelayError("In-play markets are singles only");
+    if (parseReplayId(m.parsed!.eventId)) throw new RelayError("Replays can't go in an acca: back them as singles");
     // Locked odds come from the fair price the market opened at (Polymarket), not the thin AMM
     // spot, which anyone can push for 30 s. Use whichever is shorter, and refuse legs whose spot
     // has been pushed far from fair.
@@ -178,7 +196,7 @@ export async function buildLp(user: PublicKey, kind: "lp_deposit" | "lp_withdraw
     ixs.push(await A.ixLpSettle(conn, user, BigInt(lp.pendingEpoch.toString())));
   }
   if (kind === "lp_deposit") {
-    if (!(amount && amount > 0)) throw new RelayError("Enter an amount");
+    if (!(amount && amount >= 1)) throw new RelayError("The smallest deposit is 1 mUSDC");
     ixs.push(await A.ixLpDeposit(conn, user, sponsor.publicKey, BigInt(Math.round(amount * U))));
   } else if (kind === "lp_withdraw") {
     if (!(amount && amount > 0)) throw new RelayError("Enter shares to withdraw");
