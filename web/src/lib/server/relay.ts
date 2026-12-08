@@ -17,7 +17,7 @@ import { buildTx, sendSigned, TxError } from "../chain/tx";
 import { checkFixtureExposure, priceAcca, signQuote, verifyQuote, QuoteError, type AccaQuote, type QuoteLeg } from "../pricing/acca";
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { relaySecret, server } from "./env";
-import { getState, ourMarkets, marketStatus } from "./state";
+import { getState, ourMarketsWith, marketStatus } from "./state";
 import { gameShape, isInPlayKind, isLiveKind } from "../live/inplay";
 
 export const MAX_SINGLE_STAKE = Number(process.env.MAX_SINGLE_STAKE ?? 25);
@@ -68,7 +68,7 @@ function fixtureOf(fixtureId: string) {
 export async function buildSingle(user: PublicKey, marketAddr: string, side: "yes" | "no", amount: number) {
   if (!(amount >= 1) || amount > MAX_SINGLE_STAKE) throw new RelayError(`Stake must be between 1 and ${MAX_SINGLE_STAKE} mUSDC`);
   const { conn, sponsor } = server();
-  const m = (await ourMarkets(1_000)).find((x) => x.address === marketAddr);
+  const m = (await ourMarketsWith([marketAddr])).find((x) => x.address === marketAddr);
   if (!m) throw new RelayError("Unknown market");
   if (marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("Market suspended", 409);
   const market = new PublicKey(marketAddr);
@@ -93,7 +93,7 @@ export async function buildSingle(user: PublicKey, marketAddr: string, side: "ye
 
 export async function buildClaim(user: PublicKey, marketAddr: string) {
   const { conn, sponsor } = server();
-  const m = (await ourMarkets(1_000)).find((x) => x.address === marketAddr);
+  const m = (await ourMarketsWith([marketAddr])).find((x) => x.address === marketAddr);
   if (!m || !m.resolved) throw new RelayError("Market not settled yet");
   const market = new PublicKey(marketAddr);
   const win = m.winningSide === 1 ? P.yesMint(market) : P.noMint(market);
@@ -108,7 +108,7 @@ export async function buildClaim(user: PublicKey, marketAddr: string) {
 export async function quoteAcca(user: PublicKey, legs: { market: string; side: 1 | 2 }[], stake: number) {
   if (!(stake >= 1) || stake > MAX_ACCA_STAKE) throw new RelayError(`Acca stake must be between 1 and ${MAX_ACCA_STAKE} mUSDC`);
   const { conn, quoter } = server();
-  const markets = await ourMarkets(1_000);
+  const markets = await ourMarketsWith(legs.map((l) => l.market));
   const qlegs: QuoteLeg[] = legs.map((l) => {
     const m = markets.find((x) => x.address === l.market);
     if (!m || marketStatus(m, now()) !== "open" || m.price == null) throw new RelayError("A leg is no longer available", 409);
