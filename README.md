@@ -18,7 +18,7 @@ Every market pauses on-chain on every score, and every pause is public.
 
 </div>
 
-<!-- ▼▼▼ VIDEO: delete this comment line, then drag accana-launch-readme.mp4 onto this spot in the GitHub editor. Keep one blank line above and below the link GitHub inserts. ▼▼▼ -->
+https://github.com/user-attachments/assets/6642438f-b3e0-4617-928f-0e723455e8aa
 
 <p align="center"><sub>🔊 The 79-second launch film. Sound on.</sub></p>
 
