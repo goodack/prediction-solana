@@ -5,7 +5,7 @@ import { json } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-/** Vercel cron (every minute): run the live loop for ~55 s, ticking every 3 s. */
+/** Vercel cron (every minute): run the live loop for ~55 s, ticking every 3 s while a game is live, else every 15 s. */
 export async function GET(req: Request) {
   const auth = req.headers.get("authorization");
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) return json({ error: "unauthorized" }, 401);

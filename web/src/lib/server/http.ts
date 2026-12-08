@@ -9,7 +9,10 @@ export function json(data: unknown, status = 200) {
 export function fail(e: unknown) {
   if (e instanceof RelayError) return json({ error: e.message }, e.status);
   console.error(e);
-  return json({ error: (e as Error)?.message?.slice(0, 200) ?? "error" }, 500);
+  const msg = (e as Error)?.message?.slice(0, 200) ?? "error";
+  // upstream RPC out of quota or rate-limited: a 503 says "not us, try later" (and alerts read right)
+  const upstream = /\b429\b|max usage|rate limit|too many requests/i.test(msg);
+  return json({ error: msg }, upstream ? 503 : 500);
 }
 
 export function pubkey(v: unknown): PublicKey {
