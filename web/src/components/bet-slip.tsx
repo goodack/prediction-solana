@@ -71,7 +71,7 @@ export function indicativeOdds(state: StateView | null, legs: Selection[]): numb
 }
 
 export function BetSlip({ onDone }: { onDone?: () => void }) {
-  const { selections, state, me, burner, removeSelection, clearSelections, pushReceipt, refreshMe, receipts } = useApp();
+  const { selections, state, me, signer, removeSelection, clearSelections, pushReceipt, refreshMe, receipts } = useApp();
   const fmt = usePriceFormat();
   const [stakes, setStakes] = useState<Record<string, string>>({});
   const [accaStake, setAccaStake] = useState(DEFAULT_ACCA);
@@ -103,11 +103,11 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   useEffect(() => {
     setQuote(null);
     setQuoteError(null);
-    if (!burner || !accaPossible || !(accaAmount >= 1) || accaAmount > MAX_ACCA_STAKE) return;
+    if (!signer || !accaPossible || !(accaAmount >= 1) || accaAmount > MAX_ACCA_STAKE) return;
     let alive = true;
     const t = setTimeout(async () => {
       try {
-        const q = await quoteAcca(burner.publicKey.toBase58(), legs.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), accaAmount);
+        const q = await quoteAcca(signer.publicKey.toBase58(), legs.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), accaAmount);
         if (alive) setQuote(q);
       } catch (e) {
         if (alive) setQuoteError((e as Error).message);
@@ -117,15 +117,15 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       alive = false;
       clearTimeout(t);
     };
-  }, [quoteKey, burner, accaPossible]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quoteKey, signer, accaPossible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const secsLeft = quote ? Math.max(0, quote.quote.expiry - Math.floor(now / 1000)) : 0;
   useEffect(() => {
     if (quote && secsLeft <= 2 && !busy) {
       // re-quote just before expiry so the shown odds are always placeable
       setQuote(null);
-      if (burner && accaPossible && accaAmount >= 1) {
-        quoteAcca(burner.publicKey.toBase58(), legs.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), accaAmount)
+      if (signer && accaPossible && accaAmount >= 1) {
+        quoteAcca(signer.publicKey.toBase58(), legs.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), accaAmount)
           .then(setQuote)
           .catch((e) => setQuoteError((e as Error).message));
       }
@@ -158,13 +158,13 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
   const accaBlocked = accaAmount > 0 && (!quote || !!quoteError);
 
   const placeAll = async () => {
-    if (!burner) return;
+    if (!signer) return;
     setError(null);
     for (const { s, stake } of singles) {
       if (!(stake > 0)) continue;
       setBusy(s.inPlay ? `Holding ${s.label} for the 5 s in-play delay` : `Backing ${s.label}`);
       try {
-        const sig = await signAndSend(burner, { kind: "single", market: s.market, side: s.side, amount: stake });
+        const sig = await signAndSend(signer, { kind: "single", market: s.market, side: s.side, amount: stake });
         pushReceipt({ title: `Backed: ${s.label}`, detail: `${usd(stake)} mUSDC single on ${s.fixtureName}`, sig, ok: true });
       } catch (e) {
         const msg = (e as Error).message;
@@ -175,7 +175,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
     if (accaAmount > 0 && quote) {
       setBusy(`Locking your ${FOLDS[legs.length].toLowerCase()} at ${fmtPrice(quote.quote.offeredDecimal, fmt)}`);
       try {
-        const sig = await signAndSend(burner, { kind: "acca", quote: quote.quote, sig: quote.sig });
+        const sig = await signAndSend(signer, { kind: "acca", quote: quote.quote, sig: quote.sig });
         pushReceipt({
           title: `Acca backed at ${fmtPrice(quote.quote.offeredDecimal, fmt)}`,
           detail: `${FOLDS[legs.length]}: ${usd(accaAmount)} mUSDC to return ${usd(quote.quote.payout / 1e6)}`,
@@ -197,10 +197,10 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
         const ls = c.map((i) => legs[i]);
         try {
           if (ls.length === 1) {
-            await signAndSend(burner, { kind: "single", market: ls[0].market, side: ls[0].side, amount: r.per });
+            await signAndSend(signer, { kind: "single", market: ls[0].market, side: ls[0].side, amount: r.per });
           } else {
-            const q = await quoteAcca(burner.publicKey.toBase58(), ls.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), r.per);
-            await signAndSend(burner, { kind: "acca", quote: q.quote, sig: q.sig });
+            const q = await quoteAcca(signer.publicKey.toBase58(), ls.map((l) => ({ market: l.market, side: l.side === "yes" ? 1 : 2 })), r.per);
+            await signAndSend(signer, { kind: "acca", quote: q.quote, sig: q.sig });
           }
           placed++;
         } catch (e) {
@@ -314,7 +314,7 @@ export function BetSlip({ onDone }: { onDone?: () => void }) {
       <div>
         <button
           onClick={placeAll}
-          disabled={!burner || !!busy || betCount === 0 || totalStake > balance || accaBlocked}
+          disabled={!signer || !!busy || betCount === 0 || totalStake > balance || accaBlocked}
           className="h-12 w-full rounded-m bg-flare font-semibold text-night transition-transform active:scale-[0.99] disabled:opacity-50"
         >
           {busy ??

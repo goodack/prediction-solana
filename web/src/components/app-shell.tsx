@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usd } from "@/lib/client/odds";
 import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { exportBurner } from "@/lib/client/wallet";
+import { ConnectAssistantButton } from "./connect-assistant";
+import { installedWallets, mobileWalletLinks, onWalletsChange } from "@/lib/client/signer";
 import { BetSlip, FOLD_NAMES, indicativeOdds } from "./bet-slip";
 import { FixtureList } from "./fixture-list";
 import { House } from "./house";
@@ -21,37 +23,142 @@ const TABS: { tab: View["tab"]; label: string; short?: string }[] = [
   { tab: "house", label: "Own the house", short: "House" },
 ];
 
+/** Wallets this browser can connect (Solflare first); re-lists when an extension registers late. */
+function useInstalledWallets() {
+  const [ws, setWs] = useState<ReturnType<typeof installedWallets>>([]);
+  useEffect(() => {
+    const load = () => setWs(installedWallets());
+    load();
+    return onWalletsChange(load);
+  }, []);
+  return ws;
+}
+
+const INSTALL = [
+  { name: "Solflare", href: "https://solflare.com/download" },
+  { name: "Phantom", href: "https://phantom.com/download" },
+  { name: "Backpack", href: "https://backpack.app/download" },
+];
+
+function ConnectWallet() {
+  const { connect } = useApp();
+  const wallets = useInstalledWallets();
+  const [busy, setBusy] = useState<string | null>(null);
+  const phone = typeof navigator !== "undefined" && /Android|iPhone|iPad/i.test(navigator.userAgent);
+  return (
+    <div className="mt-3 space-y-2">
+      <p className="text-xs font-medium text-muted">Use your own wallet</p>
+      {wallets.map((w) => (
+        <button
+          key={w.name}
+          onClick={async () => {
+            setBusy(w.name);
+            await connect(w);
+            setBusy(null);
+          }}
+          disabled={!!busy}
+          className="flex h-11 w-full items-center gap-3 rounded-m bg-faint px-3 text-left ring-1 ring-line hover:ring-chalk/40 disabled:opacity-60"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={w.icon} alt="" width={22} height={22} className="rounded-s" />
+          <span className="flex-1 font-medium">{busy === w.name ? `Connecting ${w.name}…` : `Connect ${w.name}`}</span>
+        </button>
+      ))}
+      {wallets.length === 0 &&
+        (phone ? (
+          <div className="grid grid-cols-2 gap-2">
+            {mobileWalletLinks(window.location.href).map((l) => (
+              <a key={l.name} href={l.href} className="grid h-11 place-items-center rounded-m bg-faint font-medium ring-1 ring-line">
+                Open in {l.name}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-muted">
+            No wallet found in this browser. Get{" "}
+            {INSTALL.map((l, i) => (
+              <span key={l.name}>
+                <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={l.href} target="_blank" rel="noreferrer">
+                  {l.name}
+                </a>
+                {i < INSTALL.length - 2 ? ", " : i === INSTALL.length - 2 ? " or " : ""}
+              </span>
+            ))}
+            . No crypto yet? Solflare lets you create one with Google or Apple.
+          </p>
+        ))}
+      <p className="text-xs text-muted">Accana runs on Solana devnet. If your wallet warns it can&apos;t preview a transaction, switch it to devnet; signing still works and the house pays the fee.</p>
+    </div>
+  );
+}
+
 function Wallet() {
-  const { me, burner, topUp, funding } = useApp();
+  const { me, signer, topUp, funding, disconnect } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  // close on Esc or a tap outside
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const click = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("keydown", key);
+    window.addEventListener("mousedown", click);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mousedown", click);
+    };
+  }, [open]);
+  const short = signer ? `${signer.publicKey.toBase58().slice(0, 4)}…${signer.publicKey.toBase58().slice(-4)}` : "";
   return (
-    <div className="relative">
+    <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-11 items-center gap-2 rounded-full bg-stand pl-4 pr-3 text-sm ring-1 ring-line hover:ring-chalk/40 lg:h-10">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {signer?.icon && <img src={signer.icon} alt={signer.label} width={18} height={18} className="rounded-s" />}
         <span className="num font-semibold">{me ? usd(me.usdc) : "–"}</span>
         <span className="text-muted">mUSDC</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-72 rounded-l bg-stand p-4 text-sm shadow-2xl ring-1 ring-line">
-          <p className="text-muted">A wallet in this browser on Solana devnet, with test money only. The house pays the network fees.</p>
-          {burner && (
-            <a className="mt-2 block truncate text-xs underline decoration-line underline-offset-2" href={`https://solscan.io/account/${burner.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
-              {burner.publicKey.toBase58()}
-            </a>
-          )}
+        <div className="absolute right-0 top-12 z-[70] max-h-[80vh] w-80 overflow-y-auto rounded-l bg-stand p-4 text-sm shadow-2xl ring-1 ring-line">
+          <div className="flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {signer?.icon && <img src={signer.icon} alt="" width={22} height={22} className="rounded-s" />}
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{signer?.label ?? "Wallet"}</div>
+              {signer && (
+                <a className="block truncate text-xs text-muted underline decoration-line underline-offset-2" href={`https://solscan.io/account/${signer.publicKey.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">
+                  {short} on devnet
+                </a>
+              )}
+            </div>
+            {signer?.kind === "wallet" && (
+              <button onClick={() => disconnect()} className="h-9 rounded-s px-2 text-xs text-muted ring-1 ring-line hover:text-chalk">
+                Disconnect
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {signer?.kind === "wallet" ? "Your wallet, on Solana devnet with test money. The house pays the network fees." : "A guest wallet in this browser, on Solana devnet with test money only. The house pays the network fees."}
+          </p>
           <button onClick={() => topUp()} disabled={funding} className="mt-3 h-10 w-full rounded-m bg-flare font-semibold text-night disabled:opacity-60">
             {funding ? "Adding test money" : "Add test mUSDC"}
           </button>
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(exportBurner());
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-            className="mt-2 h-10 w-full rounded-m bg-faint ring-1 ring-line"
-          >
-            {copied ? "Key copied" : "Copy wallet key (to use another device)"}
-          </button>
+          {signer?.kind === "guest" && (
+            <>
+              <ConnectWallet />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(exportBurner());
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+                className="mt-3 h-10 w-full rounded-m bg-faint text-xs ring-1 ring-line"
+              >
+                {copied ? "Key copied" : "Copy guest wallet key (to use another device)"}
+              </button>
+            </>
+          )}
+          <ConnectAssistantButton className="mt-2 h-10 w-full rounded-m bg-faint ring-1 ring-line" />
         </div>
       )}
     </div>
@@ -108,6 +215,10 @@ function Footer() {
   return (
     <footer className="border-t border-line px-4 py-4 text-center text-xs text-muted">
       Unofficial demo. Not affiliated with or endorsed by the Premier League, UEFA or any club. Logos are trademarks of their owners.{" "}
+      <Link href="/" className="underline decoration-line underline-offset-2 hover:text-chalk">
+        How Accana works
+      </Link>{" "}
+      ·{" "}
       <Link href="/proof" className="underline decoration-line underline-offset-2 hover:text-chalk">
         Suspension log
       </Link>

@@ -1,0 +1,181 @@
+/* Accana landing page motion + layout. Uses the app's motion identity (globals.css):
+   one signature curve (--ease-sig), the emphasised decelerate for entrances (--ease-enter),
+   and three durations: 150 / 300 / 600 ms. The signature move is the scoreboard flap. */
+
+.l-page {
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  overflow-x: clip;
+}
+
+/* Hero headline: giant stadium-signage type */
+.l-hero-type {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.84;
+  letter-spacing: -0.005em;
+  /* sized so the longest state ("is settled.") never re-wraps when the word flips */
+  font-size: clamp(3.4rem, 15.2vw, 7rem);
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .l-hero-type { font-size: min(8.9vw, 8.6rem); }
+}
+
+/* Page-load sequence: each headline line rises out of its own mask */
+.l-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+  margin-bottom: -0.04em;
+}
+@keyframes l-rise {
+  from { transform: translateY(104%); }
+  to { transform: none; }
+}
+.l-rise {
+  display: block;
+  animation: l-rise 700ms var(--ease-enter) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes l-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.l-enter {
+  animation: l-enter 600ms var(--ease-enter) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes l-card-in {
+  from { opacity: 0; transform: perspective(1200px) rotateX(14deg) translateY(32px); }
+  to { opacity: 1; transform: none; }
+}
+.l-card-in {
+  animation: l-card-in 800ms var(--ease-enter) both;
+  animation-delay: var(--d, 0ms);
+  transform-origin: 50% 0;
+}
+
+/* The state word in the headline flips like a scoreboard flap */
+@keyframes l-flap {
+  0% { transform: perspective(600px) rotateX(-88deg); opacity: 0; }
+  55% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.l-flap {
+  display: inline-block;
+  animation: l-flap 320ms var(--ease-enter) both;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+}
+
+/* Scoreline digit drop when a goal goes in */
+@keyframes l-digit {
+  0% { transform: translateY(-60%); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+.l-digit { display: inline-block; animation: l-digit 300ms var(--ease-enter) both; }
+
+/* Goal flash across the sim card (secondary layer of the suspension moment) */
+@keyframes l-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+.l-flash { animation: l-flash 900ms var(--ease-sig) both; }
+
+/* Stadium ribbon board: constant-speed ambient scroll */
+@keyframes l-ribbon {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.l-ribbon { animation: l-ribbon 48s linear infinite; }
+.l-ribbon-wrap:hover .l-ribbon { animation-play-state: paused; }
+
+/* Bet-delay ring: 5 s, linear because it is a clock */
+@keyframes l-ring {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: var(--len); }
+}
+.l-ring { animation: l-ring 2400ms linear both; }
+
+/* Liquidity drains out of the market when it suspends (exit: accelerate) */
+@keyframes l-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.l-drain { transform-origin: left center; animation: l-drain 600ms var(--ease-exit) 250ms both; }
+@keyframes l-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.l-fill { transform-origin: left center; animation: l-fill 600ms var(--ease-enter) both; animation-delay: var(--d, 0ms); }
+
+/* Revealed once in view (used sparingly: data that needs a moment to land) */
+.l-pre { opacity: 0; transform: translateY(16px); }
+.l-in { opacity: 1; transform: none; transition: opacity 600ms var(--ease-enter), transform 600ms var(--ease-enter); transition-delay: var(--d, 0ms); }
+
+/* Flow diagram: a packet travelling down each wire */
+@keyframes l-packet-x {
+  0% { left: 0; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: calc(100% - 6px); opacity: 0; }
+}
+@keyframes l-packet-y {
+  0% { top: 0; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { top: calc(100% - 6px); opacity: 0; }
+}
+.l-packet { position: absolute; width: 6px; height: 6px; border-radius: 9999px; background: var(--color-flare); }
+.l-wire.l-run .l-packet { left: -2.5px; animation: l-packet-y 1800ms cubic-bezier(0.4, 0, 0.2, 1) infinite; animation-delay: var(--d, 0ms); }
+@media (min-width: 1024px) {
+  .l-wire.l-run .l-packet { left: 0; top: -2.5px; animation-name: l-packet-x; }
+}
+
+/* Acca leg toggle: the price settles into the slip */
+@keyframes l-slot {
+  0% { transform: translateY(-8px) scale(0.96); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+.l-slot { animation: l-slot 300ms var(--ease-enter) both; }
+
+/* Lock shackle closes when the odds lock */
+@keyframes l-lock {
+  0% { transform: translateY(-3px); }
+  60% { transform: translateY(1px); }
+  100% { transform: none; }
+}
+.l-lock { animation: l-lock 300ms var(--ease-sig) both; }
+
+/* Pause marker lands at the end of the gap bar */
+@keyframes l-pop-in {
+  0% { opacity: 0; transform: scale(0.4); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: none; }
+}
+.l-pop-in { animation: l-pop-in 300ms var(--ease-sig) both; animation-delay: var(--d, 0ms); }
+
+/* Founder portrait: revealed bottom-up, like a scoreboard panel lifting */
+@keyframes l-wipe {
+  from { clip-path: inset(100% 0 0 0); transform: scale(1.04); }
+  to { clip-path: inset(0 0 0 0); transform: none; }
+}
+.l-wipe { animation: l-wipe 700ms var(--ease-enter) both; }
+
+/* Faint pitch markings behind the hero (ambient, static) */
+.l-pitch { color: rgb(243 239 230 / 0.055); }
+
+/* Nav gets a ground once the page scrolls */
+.l-nav { transition: background-color 300ms var(--ease-sig), border-color 300ms var(--ease-sig); }
+
+@media (prefers-reduced-motion: reduce) {
+  .l-rise, .l-enter, .l-card-in, .l-flap, .l-digit, .l-flash, .l-ribbon, .l-ring, .l-drain, .l-fill,
+  .l-slot, .l-lock, .l-packet, .l-wipe, .l-pop-in {
+    animation: none !important;
+  }
+  .l-flash, .l-packet { display: none; }
+  .l-pre { opacity: 1; transform: none; }
+  .l-in { transition: none; }
+}
