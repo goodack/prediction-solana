@@ -47,7 +47,7 @@ export default async function ProofPage() {
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <header className="space-y-3">
-        <Link href="/" className="text-sm text-muted hover:text-chalk">‹ Back to Accana</Link>
+        <Link href="/play" className="text-sm text-muted hover:text-chalk">‹ Back to Accana</Link>
         <h1 className="font-display text-dxl leading-none">Suspension log</h1>
         <p className="max-w-3xl text-muted">
           Every in-play market on Accana is suspended on-chain when something happens: a goal, a score, the end of a quarter. Each row below matches a suspension to the play
