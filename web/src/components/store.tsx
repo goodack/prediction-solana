@@ -4,6 +4,7 @@ import type { Keypair } from "@solana/web3.js";
 import type { FixtureView, MarketView, MeView, StateView } from "@/lib/state-types";
 import { fundBurner, loadBurner } from "@/lib/client/wallet";
 import { carryReplays } from "@/lib/client/state-merge";
+import { poll, somethingLive } from "@/lib/client/poll";
 
 export interface Selection {
   id: string;
@@ -99,7 +100,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setViewState(v);
   }, []);
 
-  // live state: every 2.5 s
+  // Is anything live? Fast polling only then (every /api/state miss costs RPC quota).
+  const liveRef = useRef(true);
+
+  // live state: every 2.5 s while something is live, else every 10 s; paused in a hidden tab
   useEffect(() => {
     let alive = true;
     let last: StateView | null = null;
@@ -113,17 +117,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!alive || (last && j.serverTime < last.serverTime)) return;
         const next: StateView = { ...j, fixtures: carryReplays(last?.fixtures, j.fixtures, seen, Date.now()) };
         last = next;
+        liveRef.current = somethingLive(next);
         setState(next);
         setStale(false);
       } catch {
         if (alive) setStale(true);
       }
     };
-    load();
-    const t = setInterval(load, 2_500);
+    const stop = poll(load, () => (liveRef.current ? 2_500 : 10_000));
     return () => {
       alive = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
 
@@ -139,9 +143,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!burner) return;
-    refreshMe();
-    const t = setInterval(refreshMe, 5_000);
-    return () => clearInterval(t);
+    return poll(refreshMe, () => (liveRef.current ? 5_000 : 15_000));
   }, [burner, refreshMe]);
 
   const pushReceipt = useCallback((r: Omit<Receipt, "id" | "at">) => {
