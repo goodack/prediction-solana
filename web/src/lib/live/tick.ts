@@ -2,7 +2,7 @@
  * One live-loop tick: read ESPN + chain → plan → execute (suspensions first) → crank accas,
  * LP settlements and the daily epoch. Safe to run concurrently/repeatedly (idempotent on-chain).
  */
-import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
 import * as A from "../chain/accana";
 import * as H from "../chain/house";
 import { MarketBook, type MarketState } from "../chain/pmamm";
@@ -187,10 +187,34 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   if (Date.now() - lastCrank < CRANK_EVERY_MS && !ctx.forceCrank) return { actions, errors, hot };
   lastCrank = Date.now();
+  await fundAuthority(ctx).catch((e) => errors.push(`rent: ${(e as Error).message}`));
   await crankAccas(ctx, markets).catch((e) => errors.push(`accas: ${(e as Error).message}`));
   await crankPool(ctx, now, fixtures, markets).catch((e) => errors.push(`pool: ${(e as Error).message}`));
   await autoReplay(ctx, fixtures, markets, now).catch((e) => errors.push(`replay: ${(e as Error).message}`));
   return { actions, errors, hot };
+}
+
+/**
+ * The authority PDA pays every new market's rent (~0.018 SOL, not recoverable). When it ran dry
+ * on 8 Dec, market creation failed with System Program error 0x1 (no replays, no in-play windows).
+ * Below 0.5 SOL, move 1 SOL across from the operator while it can spare it; log either way.
+ */
+const AUTHORITY_MIN_SOL = 0.5;
+const AUTHORITY_TOPUP_SOL = 1;
+const OPERATOR_KEEP_SOL = 0.3;
+
+async function fundAuthority(ctx: TickCtx) {
+  const auth = P.authorityPda();
+  const sol = (await ctx.conn.getBalance(auth)) / LAMPORTS_PER_SOL;
+  if (sol >= AUTHORITY_MIN_SOL) return;
+  const op = (await ctx.conn.getBalance(ctx.operator.publicKey)) / LAMPORTS_PER_SOL;
+  if (op < AUTHORITY_TOPUP_SOL + OPERATOR_KEEP_SOL) {
+    ctx.log?.(`LOW SOL: authority PDA ${sol.toFixed(3)} SOL, operator ${op.toFixed(3)} SOL: fund ${auth.toBase58()} (market rent) from the deployer`);
+    return;
+  }
+  const ix = SystemProgram.transfer({ fromPubkey: ctx.operator.publicKey, toPubkey: auth, lamports: AUTHORITY_TOPUP_SOL * LAMPORTS_PER_SOL });
+  const sig = await send(ctx.conn, [ix], [ctx.operator]);
+  ctx.log?.(`LOW SOL: authority PDA ${sol.toFixed(3)} SOL, moved ${AUTHORITY_TOPUP_SOL} SOL from the operator (${(op - AUTHORITY_TOPUP_SOL).toFixed(3)} left) ${sig}`);
 }
 
 async function crankAccas(ctx: TickCtx, markets: MarketState[]) {

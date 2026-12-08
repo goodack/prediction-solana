@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 /**
  * Suspension log: every in-play suspension, matched to the play that caused it.
  *
@@ -8,8 +9,8 @@ import "server-only";
  * same market. "Bets in the gap" are bets that landed after the play but before the suspension:
  * the exposure a slow feed leaves the house with.
  */
-import { PublicKey, type ParsedTransactionWithMeta } from "@solana/web3.js";
 import type { MarketState } from "../chain/pmamm";
+import { fetchMarketTxs, historyConnection, historyFinal, inProofScope, isRateLimited, OutOfTime, Pacer, HISTORY_CALLS_PER_SEC, type MarketTxs } from "../chain/history";
 import { fetchSummary } from "../feeds/espn";
 import { parseReplayId } from "../feeds/replay";
 import { replayRealOffset } from "../feeds/usreplay";
@@ -17,8 +18,8 @@ import { parseFixtureId, leagueByCode } from "../leagues";
 import { usReplaySource } from "../live/fixtures";
 import { isLiveKind, parseLiveLabel } from "../live/inplay";
 import { parseWindowLabel } from "../live/plan";
-import { server } from "./env";
 import { ourMarkets } from "./state";
+import snapshot from "./proof-snapshot.json";
 
 export interface SuspensionRow {
   market: string;
@@ -45,6 +46,7 @@ export interface ProofView {
   marketsChecked: number;
   betsChecked: number;
   otherClosures: number; // windows that simply ended, near-certain results (no triggering play)
+  pending: number; // in-scope markets whose history hasn't been fetched yet (rate limits); next build continues
 }
 
 export interface GapStats {
@@ -65,7 +67,6 @@ interface PlayEvent {
   text: string;
 }
 
-const LOOKBACK_SECS = 4 * 86_400;
 const END_RE = /end (of )?(period|quarter|half|game|regulation)|halftime|end regular time/i;
 const FINAL_RE = /\bend (of )?game\b|\bend regular time\b|\bfull time\b/i;
 const END_PERIOD_RE = END_RE;
@@ -160,32 +161,61 @@ async function fixtureEvents(fixtureId: string): Promise<{ match: string; league
   return out;
 }
 
-/** One market's on-chain history: the suspension and the users' bets. */
-interface MarketTxs {
-  suspend?: { ts: number; sig: string };
-  bets: number[]; // block times
-}
+/**
+ * Market histories: the shipped snapshot (settled markets, see scripts/proof-snapshot.ts), then
+ * whatever this instance has fetched since. Both are final, so neither expires.
+ */
+const SNAPSHOT = (snapshot as { markets: Record<string, MarketTxs> }).markets;
 const txCache = new Map<string, MarketTxs>();
+const known = (addr: string): MarketTxs | undefined => SNAPSHOT[addr] ?? txCache.get(addr);
 
-async function marketTxs(m: MarketState): Promise<MarketTxs> {
-  const hit = txCache.get(m.address);
-  if (hit) return hit;
-  const { conn } = server();
-  const sigs = await conn.getSignaturesForAddress(new PublicKey(m.address), { limit: 100 });
-  const ok = sigs.filter((s) => !s.err);
-  const txs: (ParsedTransactionWithMeta | null)[] = [];
-  for (let i = 0; i < ok.length; i += 25) txs.push(...(await conn.getParsedTransactions(ok.slice(i, i + 25).map((s) => s.signature), { maxSupportedTransactionVersion: 0 })));
-  const out: MarketTxs = { bets: [] };
-  txs.forEach((t, i) => {
-    const logs = (t?.meta?.logMessages ?? []).join("\n");
-    const ts = t?.blockTime ?? ok[i].blockTime ?? 0;
-    const house = logs.includes("Instruction: MarketCpi");
-    if (house && logs.includes("Instruction: WithdrawLiquidity") && (!out.suspend || ts < out.suspend.ts)) out.suspend = { ts, sig: ok[i].signature };
-    if (!house && logs.includes("Instruction: Swap")) out.bets.push(ts);
+/** Paced to public devnet's history allowance. Shared by every build on this instance. */
+const pacer = new Pacer(HISTORY_CALLS_PER_SEC);
+/**
+ * A visitor waits at most this long for histories the snapshot doesn't have; the log then shows
+ * what it has (`pending`) and the fetch carries on in the background (`after`) for up to
+ * WARM_BUDGET_MS, so the next visit on this instance gets the full log.
+ */
+const REQUEST_BUDGET_MS = 6_000;
+const WARM_BUDGET_MS = 45_000;
+let warming = false;
+/** The latest build's markets with no history yet (kept out of the public JSON). */
+let pendingMarkets: MarketState[] = [];
+
+/** Fetch unknown markets' histories, paced, until `budgetMs` runs out. Returns the ones fetched. */
+async function fetchMissing(markets: MarketState[], budgetMs: number): Promise<Map<string, MarketTxs>> {
+  const got = new Map<string, MarketTxs>();
+  const todo = markets.filter((m) => !known(m.address));
+  if (!todo.length) return got;
+  const conn = historyConnection();
+  const deadline = Date.now() + budgetMs;
+  await pool(todo, 2, async (m) => {
+    if (Date.now() > deadline) return;
+    try {
+      const t = await fetchMarketTxs(conn, m.address, pacer, deadline);
+      got.set(m.address, t);
+      if (historyFinal(m, t)) txCache.set(m.address, t);
+    } catch (e) {
+      if (e instanceof OutOfTime) return;
+      if (isRateLimited(e)) pacer.backoff(3_000);
+      else console.error(`proof: ${m.address}: ${(e as Error).message?.slice(0, 160)}`);
+    }
   });
-  // a settled market's history is final: cache it for the life of the instance
-  if (m.resolved) txCache.set(m.address, out);
-  return out;
+  return got;
+}
+
+/** After the response: keep fetching what's pending, then drop the cached view so it's rebuilt. */
+function warmInBackground(markets: MarketState[]) {
+  if (warming) return;
+  warming = true;
+  after(async () => {
+    try {
+      await fetchMissing(markets, WARM_BUDGET_MS);
+    } finally {
+      warming = false;
+      viewCache = null;
+    }
+  });
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
@@ -208,30 +238,41 @@ function stats(rows: SuspensionRow[]): GapStats {
   return { count: rows.length, median: q(0.5), p90: q(0.9), max: gaps.length ? gaps[gaps.length - 1] : null, betsInGap: rows.reduce((s, r) => s + r.betsInGap, 0) };
 }
 
-let viewCache: { at: number; view: Promise<ProofView> } | null = null;
+let viewCache: { at: number; ttl: number; view: Promise<ProofView> } | null = null;
 
-/** The log, recomputed at most every 2 minutes (settled markets are cached for good). */
-export function proofView(): Promise<ProofView> {
-  if (viewCache && Date.now() - viewCache.at < 120_000) return viewCache.view;
-  const view = buildProofView();
-  viewCache = { at: Date.now(), view };
-  view.catch(() => (viewCache = null));
-  return view;
+/**
+ * The log, recomputed at most every 2 minutes (every 20 s while histories are still loading).
+ * Call it during a request (page or route handler): it may schedule background work with `after`.
+ */
+export async function proofView(): Promise<ProofView> {
+  if (!viewCache || Date.now() - viewCache.at >= viewCache.ttl) {
+    const view = buildProofView();
+    const entry = { at: Date.now(), ttl: 120_000, view };
+    viewCache = entry;
+    view.then((v) => (entry.ttl = v.pending ? 20_000 : 120_000)).catch(() => (viewCache = null));
+  }
+  const v = await viewCache.view;
+  if (v.pending) warmInBackground(pendingMarkets);
+  return v;
 }
 
 async function buildProofView(): Promise<ProofView> {
   const now = Math.floor(Date.now() / 1000);
-  const markets = (await ourMarkets(10_000)).filter((m) => {
-    const k = m.parsed?.kind ?? "";
-    return (k.startsWith("GW:") || isLiveKind(k)) && (m.suspended || m.resolved) && now - m.startTs < LOOKBACK_SECS;
-  });
+  const markets = (await ourMarkets(10_000)).filter((m) => inProofScope(m, now));
+  // while a background fetch is running it has the pacer: render with what's known
+  const fresh = warming ? new Map<string, MarketTxs>() : await fetchMissing(markets, REQUEST_BUDGET_MS);
+  const txsOf = (addr: string) => known(addr) ?? fresh.get(addr);
+  pendingMarkets = markets.filter((m) => !txsOf(m.address));
+  const pending = pendingMarkets.length;
   let betsChecked = 0;
   let otherClosures = 0;
   const rows = (
     await pool(markets, 6, async (m): Promise<SuspensionRow | null> => {
       const k = m.parsed!.kind;
       const label = isLiveKind(k) ? parseLiveLabel(m.parsed!.label) : parseWindowLabel(m.parsed!.label);
-      const [txs, fx] = await Promise.all([marketTxs(m), fixtureEvents(m.parsed!.eventId)]);
+      const txs = txsOf(m.address);
+      if (!txs) return null; // pending: rate-limited this time
+      const fx = await fixtureEvents(m.parsed!.eventId);
       betsChecked += txs.bets.length;
       if (!txs.suspend || !label || !fx) return null;
       const S = txs.suspend.ts;
@@ -277,8 +318,9 @@ async function buildProofView(): Promise<ProofView> {
     rows,
     live: stats(rows.filter((r) => !r.replay)),
     replay: stats(rows.filter((r) => r.replay)),
-    marketsChecked: markets.length,
+    marketsChecked: markets.length - pending,
     betsChecked,
     otherClosures,
+    pending,
   };
 }

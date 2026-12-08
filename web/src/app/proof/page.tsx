@@ -68,6 +68,7 @@ export default async function ProofPage() {
         <p className="text-sm text-muted">
           On top of suspension, every in-play pick waits 5 seconds and is refused if the score or the price moved in the meantime. {p.otherClosures} more markets closed without a triggering play
           (a goal window that ran out, or a result that became near-certain). Last 4 days. Updated {time(p.generatedAt)} CET.{" "}
+          {p.pending > 0 && <>{p.pending} newer markets are still being read from the chain: refresh in a minute.{" "}</>}
           <a className="underline decoration-line underline-offset-2 hover:text-chalk" href="/api/proof">JSON</a> ·{" "}
           <a className="underline decoration-line underline-offset-2 hover:text-chalk" href={acct(ACCANA_PROGRAM_ID.toBase58())}>Program</a>
         </p>
