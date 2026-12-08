@@ -4,7 +4,7 @@ import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import * as A from "../chain/accana";
 import { ACCANA_PROGRAM_ID, MUSDC } from "../chain/config";
 import * as P from "../chain/pda";
-import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
+import { MarketBook, type MarketState } from "../chain/pmamm";
 import { allFixtures } from "../live/fixtures";
 import { parseWindowLabel } from "../live/plan";
 import { isLiveKind, parseLiveLabel } from "../live/inplay";
@@ -13,15 +13,24 @@ import { server } from "./env";
 
 const U = 1e6;
 let marketCache: { at: number; markets: MarketState[] } | null = null;
+let book: MarketBook | null = null;
 let stateCache: { at: number; state: StateView } | null = null;
 const epochCache = new Map<number, { epoch: number; price: number; pnl: number; ts: number }>();
 
-export async function ourMarkets(maxAgeMs = 2_000): Promise<MarketState[]> {
-  if (marketCache && Date.now() - marketCache.at < maxAgeMs) return marketCache.markets;
+export async function ourMarkets(maxAgeMs = 2_000, discover = false): Promise<MarketState[]> {
+  if (!discover && marketCache && Date.now() - marketCache.at < maxAgeMs) return marketCache.markets;
   const { conn } = server();
-  const markets = await fetchMarketsByAuthority(conn, P.authorityPda());
+  book ??= new MarketBook(P.authorityPda());
+  const markets = await book.read(conn, discover);
   marketCache = { at: Date.now(), markets };
   return markets;
+}
+
+/** ourMarkets, re-discovering once if any of `addrs` is missing (a market can be seconds old). */
+export async function ourMarketsWith(addrs: string[], maxAgeMs = 1_000): Promise<MarketState[]> {
+  const ms = await ourMarkets(maxAgeMs);
+  const have = new Set(ms.map((m) => m.address));
+  return addrs.every((a) => have.has(a)) ? ms : ourMarkets(0, true);
 }
 
 export function marketStatus(m: MarketState, now: number, score?: { home: number; away: number }): MarketStatus {

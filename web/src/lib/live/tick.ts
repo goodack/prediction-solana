@@ -5,7 +5,7 @@
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import * as A from "../chain/accana";
 import * as H from "../chain/house";
-import { fetchMarketsByAuthority, type MarketState } from "../chain/pmamm";
+import { MarketBook, type MarketState } from "../chain/pmamm";
 import * as P from "../chain/pda";
 import { send } from "../chain/tx";
 import { fairPrices, polymarketLiveHome, type FairPrices } from "../feeds/fair";
@@ -37,6 +37,7 @@ export interface TickCtx {
 }
 
 const fairCache = new Map<string, { at: number; fair: FairPrices }>();
+let book: MarketBook | null = null;
 /** Accas, LP settlements, epoch and auto-replay: every ~15 s is plenty. */
 const CRANK_EVERY_MS = 12_000;
 let lastCrank = 0;
@@ -99,7 +100,8 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   const log = ctx.log ?? (() => {});
   const now = Math.floor(Date.now() / 1000);
   const authority = P.authorityPda();
-  const [markets, { closed, costBasis }] = await Promise.all([fetchMarketsByAuthority(ctx.conn, authority), closedAndCostBasis(ctx.conn)]);
+  book ??= new MarketBook(authority);
+  const [markets, { closed, costBasis }] = await Promise.all([book.read(ctx.conn), closedAndCostBasis(ctx.conn)]);
   const fixtures = await allFixtures(markets, now);
   const fair = new Map<string, FairPrices>();
   for (const f of fixtures) {
@@ -152,7 +154,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
       } else if (a.type === "create") {
         if (a.kind.startsWith("GW:") || isLiveKind(a.kind)) {
           // re-read the chain: another loop may have opened a window seconds ago
-          const fresh = await fetchMarketsByAuthority(ctx.conn, authority);
+          const fresh = await book.read(ctx.conn, true);
           const fam = a.kind.slice(0, 3);
           const busy = fresh.some((m) => m.parsed?.eventId === a.fixtureId && m.parsed.kind.startsWith(fam) && !m.resolved && !m.suspended && m.endTs > now);
           if (busy) {

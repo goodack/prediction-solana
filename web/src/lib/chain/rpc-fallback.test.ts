@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchWithFallback } from "./rpc-fallback";
+import { fetchWithFallback, methodsOf } from "./rpc-fallback";
 
 const fake = (byUrl: Record<string, number | "throw">) => {
   const calls: string[] = [];
@@ -35,9 +35,49 @@ describe("fetchWithFallback", () => {
     }
   });
 
-  it("does not fall back on other errors", async () => {
-    const { f, calls } = fake({ P: 500, F: 200 });
-    expect((await fetchWithFallback("F", f)("P", {})).status).toBe(500);
+  it("falls back on 5xx and dropped connections, not on other errors", async () => {
+    for (const s of [502, "throw"] as const) {
+      const { f, calls } = fake({ P: s, F: 200 });
+      expect((await fetchWithFallback("F", f)("P", {})).status).toBe(200);
+      expect(calls).toEqual(["P", "F"]);
+    }
+    const { f, calls } = fake({ P: 400, F: 200 });
+    expect((await fetchWithFallback("F", f)("P", {})).status).toBe(400);
     expect(calls).toEqual(["P"]);
+  });
+
+  it("rethrows the primary's error when both are unreachable", async () => {
+    const { f } = fake({ P: "throw", F: "throw" });
+    await expect(fetchWithFallback("F", f)("P", {})).rejects.toThrow("down");
+  });
+
+  it("sends calls the primary can't serve straight to the fallback, batches included", async () => {
+    for (const body of [JSON.stringify({ method: "getTokenAccountsByOwner" }), JSON.stringify([{ method: "getTransaction" }, { method: "getTransaction" }])]) {
+      const { f, calls } = fake({ P: 200, F: 200 });
+      await fetchWithFallback("F", f)("P", { method: "POST", body });
+      expect(calls).toEqual(["F"]);
+    }
+  });
+
+  it("uses the primary for those calls if the fallback is down", async () => {
+    const { f, calls } = fake({ P: 200, F: "throw" });
+    const r = await fetchWithFallback("F", f)("P", { method: "POST", body: JSON.stringify({ method: "getSignaturesForAddress" }) });
+    expect(r.status).toBe(200);
+    expect(calls).toEqual(["F", "P"]);
+  });
+
+  it("keeps everything on the primary when there is no fallback", async () => {
+    const { f, calls } = fake({ P: 200 });
+    await fetchWithFallback("", f)("P", { method: "POST", body: JSON.stringify({ method: "getTransaction" }) });
+    expect(calls).toEqual(["P"]);
+  });
+});
+
+describe("methodsOf", () => {
+  it("reads single and batched JSON-RPC bodies", () => {
+    expect(methodsOf(JSON.stringify({ method: "getSlot" }))).toEqual(["getSlot"]);
+    expect(methodsOf(JSON.stringify([{ method: "a" }, { method: "b" }]))).toEqual(["a", "b"]);
+    expect(methodsOf("not json")).toEqual([]);
+    expect(methodsOf(undefined)).toEqual([]);
   });
 });
