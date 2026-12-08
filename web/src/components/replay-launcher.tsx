@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useApp } from "./store";
+import { track } from "@/lib/client/analytics";
 
 const SPORTS = [
   { code: "football", name: "Football" },
@@ -26,6 +27,7 @@ export function ReplayLauncher({ compact = false }: { compact?: boolean }) {
       const r = await fetch("/api/replay/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ league: code }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Couldn't start a replay");
+      track("replay_started", { league: code, game: j.game, source: "launcher", joined: !!j.already });
       if (!j.already) pushReceipt({ title: `Replay: ${j.game}`, detail: `Starting now at ${j.speed}× speed, with in-play odds from the first minute.`, ok: true });
       setView({ tab: "match", fixtureId: j.id });
     } catch (e) {
