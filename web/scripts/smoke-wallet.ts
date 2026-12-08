@@ -47,7 +47,7 @@ async function mockWallet(page: Page) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on("console", (m) => m.type() === "error" && console.log("[console]", m.text().slice(0, 200)));
   await mockWallet(page);
-  await page.goto(base, { waitUntil: "load" });
+  await page.goto(`${base}/play`, { waitUntil: "load" });
   await page.waitForTimeout(4000);
   await page.locator("header button", { hasText: "mUSDC" }).first().click();
   await page.waitForTimeout(500);
@@ -75,15 +75,15 @@ async function mockWallet(page: Page) {
   await slip.locator("input[inputmode=decimal]").first().fill("2");
   await page.waitForTimeout(800);
   await slip.locator("button.bg-flare").last().click();
-  await page.waitForSelector("text=/Bet placed|Not placed/", { timeout: 40_000 });
-  const receipt = await page.locator("text=/Bet placed|Not placed/").first().textContent();
+  await page.waitForSelector("text=/Backed:|Not placed|Not accepted|Couldn/", { timeout: 40_000 });
+  const receipt = await page.locator("text=/Backed:|Not placed|Not accepted|Couldn/").first().textContent();
   console.log("receipt:", receipt);
   const me = await (await fetch(`${base}/api/me?w=${kp.publicKey.toBase58()}`)).json();
   console.log("positions for the connected wallet:", me.positions.length);
   await page.screenshot({ path: `${out}/wallet-bet-desktop.png` });
   // phone: the guest menu shows "Open in Solflare / Phantom" when no wallet is injected
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148" });
-  await phone.goto(base, { waitUntil: "load" });
+  await phone.goto(`${base}/play`, { waitUntil: "load" });
   await phone.waitForTimeout(4000);
   await phone.locator("header button", { hasText: "mUSDC" }).first().click();
   await phone.waitForTimeout(500);
