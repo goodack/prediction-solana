@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usd } from "@/lib/client/odds";
 import { fmtPrice, usePriceFormat } from "@/lib/client/price-format";
 import { exportBurner } from "@/lib/client/wallet";
+import { ConnectAssistantButton } from "./connect-assistant";
 import { BetSlip, FOLD_NAMES, indicativeOdds } from "./bet-slip";
 import { FixtureList } from "./fixture-list";
 import { House } from "./house";
@@ -52,6 +53,7 @@ function Wallet() {
           >
             {copied ? "Key copied" : "Copy wallet key (to use another device)"}
           </button>
+          <ConnectAssistantButton className="mt-2 h-10 w-full rounded-m bg-faint ring-1 ring-line" />
         </div>
       )}
     </div>
