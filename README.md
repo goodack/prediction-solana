@@ -18,9 +18,11 @@ Every market pauses on-chain on every score, and every pause is public.
 
 </div>
 
+<p align="center"><img src="https://img.shields.io/badge/%F0%9F%94%8A_SOUND_ON-press_play,_then_unmute_(bottom_right)-FF5A1F?style=for-the-badge&labelColor=0A0E13" alt="Sound on: press play, then unmute (bottom right)"></p>
+
 https://github.com/user-attachments/assets/6642438f-b3e0-4617-928f-0e723455e8aa
 
-<p align="center"><sub>🔊 The 79-second launch film. Sound on.</sub></p>
+<p align="center"><b>🔊 The player starts muted. Tap the speaker icon: the commentary is half the film.</b><br><sub>The 79-second launch film.</sub></p>
 
 <div align="center">
 
