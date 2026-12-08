@@ -62,7 +62,7 @@ Accana is that layer, built on PREDICT's pm-AMM. The house is a community pool, 
 
 ## Try it in 60 seconds
 
-1. Open **[accana.vercel.app](https://accana.vercel.app)** on a phone or laptop and tap **Try it now**, or go straight to [/play](https://accana.vercel.app/play). A wallet with 100 test mUSDC is made for you and the house pays the network fees. *(Devnet demo: no sign-up, no seed phrase.)*
+1. Open **[accana.vercel.app](https://accana.vercel.app)** on a phone or laptop and tap **Try it now**, or go straight to [/play](https://accana.vercel.app/play). A wallet with 100 test mUSDC is made for you and the house pays the network fees. *(Devnet demo: no sign-up, no seed phrase.)* Prefer your own? Open the wallet menu and **Connect Solflare** (or Phantom, Backpack).
 2. If nothing is live, a football replay starts on its own. You can also start an **NFL, NBA or NHL** replay from **In play, any time**. Replays run at 3–4× with the real play-by-play.
 3. Tap a price, set a stake and back it. In-play picks are held for **5 seconds**, then checked against the score again.
 4. Wait for a score. The market shows **SUSPENDED**: the house has withdrawn its liquidity on-chain. A fresh market opens a moment later at the new price.
@@ -84,6 +84,7 @@ Also worth a tap:
 | **The house is a community pool** | LPs deposit test USDC for shares. Once a day at 06:00 CET an epoch values the pool at a fair share price. Above a high-water mark, profit splits 80% to LPs, 10% to a first-loss reserve and 10% to the protocol. Losses hit the reserve first, and a drawdown circuit-breaker stops a bad day becoming a bad month. Deposits and withdrawals queue until results are in, so nobody can front-run a known result. |
 | **Fair opening prices** | Openers come from Polymarket's live prices. A repricer pulls quiet markets back to fair. |
 | **Feels like a sports app** | Match centre, 2D pitch with line-ups, shot map and stats, search that finds results from the first letter, all major football leagues plus NFL, NBA, NHL and college. Phone-first. |
+| **Bring your own wallet** | Solflare first, then Phantom and Backpack, through the Wallet Standard. Your wallet signs; the house still pays every network fee, so you never need SOL. On a phone, **Open in Solflare / Phantom** opens Accana in the wallet's browser. The guest wallet stays for anyone who just wants to try it. |
 | **Connect your assistant** | Read-only access for ChatGPT, Claude or any agent: an [`/agents.md`](https://accana.vercel.app/agents.md) guide, `/llms.txt`, JSON endpoints and an MCP connector. Ask "how's my acca doing?" without opening the app. |
 
 ## Why Solana
@@ -170,7 +171,7 @@ Fans' picks are pm-AMM swaps, and winnings are claimed from the pm-AMM. Accas an
 | Layer | Tech |
 |---|---|
 | On-chain | Anchor (Rust), PREDICT pm-AMM, SPL Token (devnet mUSDC) |
-| App and API | Next.js 16, React 19, Tailwind, `@solana/web3.js`, `@pm-amm/sdk` |
+| App and API | Next.js 16, React 19, Tailwind, `@solana/web3.js`, `@pm-amm/sdk`, Wallet Standard ([signer](web/src/lib/client/signer.ts)) |
 | Live loop | Vercel cron + functions (fra1) |
 | Data | ESPN public scoreboard and play-by-play, Polymarket prices |
 | RPC | OrbitFlare and Helius (devnet) |
@@ -196,7 +197,7 @@ End to end against the real pm-AMM on a forked validator: `ops/local-validator.s
 
 ## What's demo and what's real
 
-- **Devnet and test money.** Balances are devnet mUSDC. The auto-created wallet with gas paid by the house is a demo convenience.
+- **Devnet and test money.** Balances are devnet mUSDC. The auto-created guest wallet is a demo convenience; a connected Solflare, Phantom or Backpack wallet works the same way (set it to devnet if it warns it can't preview the transaction).
 - **Replays are recorded games**, re-run at 3–4× through the same live loop and real on-chain markets.
 - **Some picks are ours.** The weekend picks and the Cardinals pick came from wallets we control, to exercise the product. They are not users.
 - **The score feed is ESPN's free public feed**, which lags the stadium by 40–100 s. The 5 s delay and suspension bound the risk at feed speed. A production launch needs an official low-latency feed.
