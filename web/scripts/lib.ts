@@ -28,7 +28,7 @@ export function kp(name: string): Keypair {
 
 export function rpcUrl(): string {
   loadEnv();
-  const url = process.env.RPC ?? (process.env.CLUSTER === "devnet" ? process.env.HELIUS_DEVNET_URL! : "http://127.0.0.1:18899");
+  const url = process.env.RPC ?? (process.env.CLUSTER === "devnet" ? (process.env.ORBITFLARE_DEVNET_URL || process.env.HELIUS_DEVNET_URL!) : "http://127.0.0.1:18899");
   if (url.includes("mainnet")) throw new Error("refusing to run against mainnet");
   return url;
 }

@@ -41,6 +41,21 @@ const fairCache = new Map<string, { at: number; fair: FairPrices }>();
 const CRANK_EVERY_MS = 12_000;
 let lastCrank = 0;
 
+/**
+ * Wound-down markets and cost basis change only when the loop itself acts (or a bet settles), so
+ * re-read them every 30 s rather than every tick: each is a getProgramAccounts call, the
+ * scarcest thing on the RPC plan. Cleared whenever a tick executes actions.
+ */
+const SLOW_READ_MS = 30_000;
+let slowReads: { at: number; closed: Set<string>; costBasis: Map<string, bigint> } | null = null;
+
+async function closedAndCostBasis(conn: Connection) {
+  if (slowReads && Date.now() - slowReads.at < SLOW_READ_MS) return slowReads;
+  const [closed, costBasis] = await Promise.all([A.fetchClosedMarkets(conn), A.fetchCostBasis(conn)]);
+  slowReads = { at: Date.now(), closed, costBasis };
+  return slowReads;
+}
+
 const IN_PLAY = new Set(["1H", "HT", "2H", "live"]);
 /** How far ahead a kick-off or window close makes the loop tick fast. */
 const HOT_AHEAD_SECS = 120;
@@ -84,11 +99,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
   const log = ctx.log ?? (() => {});
   const now = Math.floor(Date.now() / 1000);
   const authority = P.authorityPda();
-  const [markets, closed, costBasis] = await Promise.all([
-    fetchMarketsByAuthority(ctx.conn, authority),
-    A.fetchClosedMarkets(ctx.conn),
-    A.fetchCostBasis(ctx.conn),
-  ]);
+  const [markets, { closed, costBasis }] = await Promise.all([fetchMarketsByAuthority(ctx.conn, authority), closedAndCostBasis(ctx.conn)]);
   const fixtures = await allFixtures(markets, now);
   const fair = new Map<string, FairPrices>();
   for (const f of fixtures) {
@@ -131,6 +142,7 @@ export async function tick(ctx: TickCtx): Promise<{ actions: Action[]; errors: s
 
   const h: H.HouseCtx = { conn: ctx.conn, operator: ctx.operator };
   const byAddr = new Map(markets.map((m) => [m.address, m]));
+  if (actions.length) slowReads = null; // what we're about to do changes them
   for (const a of actions) {
     try {
       if (a.type === "suspend") {
