@@ -29,6 +29,34 @@ export class TxError extends Error {
   }
 }
 
+/**
+ * Wait for a signature over plain HTTP (getSignatureStatuses) until it's confirmed, fails, or its
+ * blockhash expires. web3.js' confirmTransaction listens on a websocket, and OrbitFlare's free
+ * devnet refuses websockets (429), so every confirm hung until block-height expiry and bets,
+ * top-ups and loop txs timed out even when they had landed. HTTP calls also get the 429 fallback.
+ */
+export async function confirmByPolling(
+  conn: Pick<Connection, "getSignatureStatuses" | "getBlockHeight">,
+  sig: string,
+  lastValidBlockHeight: number,
+  intervalMs = 700,
+): Promise<{ err: unknown }> {
+  for (let i = 1; ; i++) {
+    const s = (await conn.getSignatureStatuses([sig])).value[0];
+    if (s?.err) return { err: s.err };
+    if (s && (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized")) return { err: null };
+    // check expiry every few polls (one extra call); a last status look covers a landing in the final blocks
+    if (i % 4 === 0 && (await conn.getBlockHeight("confirmed")) > lastValidBlockHeight) {
+      const last = (await conn.getSignatureStatuses([sig])).value[0];
+      if (last?.err) return { err: last.err };
+      if (last && last.confirmationStatus !== "processed") return { err: null };
+      // no "expired" in the text: the relay maps /expired/ to "Market closed"
+      throw new TxError("Not confirmed in time: please try again");
+    }
+    await sleep(intervalMs);
+  }
+}
+
 /** Send a signed tx and wait for confirmation; throws TxError with logs on failure. */
 export async function sendSigned(conn: Connection, tx: Transaction): Promise<string> {
   // A tx rebuilt from bytes has no lastValidBlockHeight: a blockhash lives ~150 blocks.
@@ -43,14 +71,11 @@ export async function sendSigned(conn: Connection, tx: Transaction): Promise<str
     const logs: string[] = err?.logs ?? (typeof err?.getLogs === "function" ? await err.getLogs(conn).catch(() => []) : []);
     throw new TxError(errorSummary(err?.message ?? String(e), logs), logs);
   }
-  const res = await conn.confirmTransaction(
-    { signature: sig, blockhash: tx.recentBlockhash!, lastValidBlockHeight: tx.lastValidBlockHeight! },
-    "confirmed",
-  );
-  if (res.value.err) {
-    const t = await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+  const res = await confirmByPolling(conn, sig, tx.lastValidBlockHeight!);
+  if (res.err) {
+    const t = await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }).catch(() => null);
     const logs = t?.meta?.logMessages ?? [];
-    throw new TxError(errorSummary(JSON.stringify(res.value.err), logs), logs);
+    throw new TxError(errorSummary(JSON.stringify(res.err), logs), logs);
   }
   return sig;
 }
